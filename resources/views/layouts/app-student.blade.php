@@ -36,6 +36,18 @@
                 <div class="bg-yellow-400 h-20 rounded"></div>
             </div>
 
+
+
+
+
+
+
+
+
+
+
+
+
 {{-- ----------------- FIN PRUEBA ------------------ --}}
 
             <!-- Page Heading -->

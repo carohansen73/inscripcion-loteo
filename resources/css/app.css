@@ -1,9 +1,18 @@
 @import 'tailwindcss';
+/* flowbite */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+@import "flowbite/src/themes/default";
 
 @plugin '@tailwindcss/forms';
+/* Flowbite */
+@plugin "flowbite/plugin";
+
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
+/* Flowbite */
+@source "../node_modules/flowbite";
+
 
 @theme {
   --font-sans:
