@@ -50,4 +50,9 @@ class User extends Authenticatable
             'disabled' => 'boolean',
         ];
     }
+
+    public function studentProfile()
+    {
+        return $this->hasOne(StudentProfile::class);
+    }
 }
