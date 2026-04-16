@@ -12,7 +12,7 @@ class StoreStudentProfileRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return true;
     }
 
     /**
@@ -23,8 +23,7 @@ class StoreStudentProfileRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'user_id'=> 'required|exists:users,id',
-
+            //user_id lo saco porque no lo completa el usuairo
             'phone' => 'required|string|max:20',
             'birthday' => 'required|date',
             'marital_state' => 'required|string|max:50',

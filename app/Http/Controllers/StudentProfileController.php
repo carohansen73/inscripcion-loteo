@@ -37,14 +37,28 @@ class StudentProfileController extends Controller
      */
     public function store(StoreStudentProfileRequest $request, StudentProfileService $service)
     {
-        // Muevo la lógica al Service
-        $profile = $service->create($request);
+        try {
+            // Muevo la lógica al Service
+            $profile = $service->createOrUpdate($request);
 
-        // Respuesta con (URLs obtengo del model appends y accessors)
-        return response()->json([
-            'message' => 'Perfil creado',
-            'data' => $profile
-        ], 201);
+            // Respuesta con (URLs obtengo del model appends y accessors)
+            return response()->json([
+                'message' => 'Perfil creado',
+                'data' => $profile
+            ], 201);
+
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json([
+                'message' => 'Error de validación',
+                'errors' => $e->errors()
+            ], 422);
+        }  catch (\Exception $e) {
+
+            return response()->json([
+                'message' => 'Error del servidor: ' . $e->getMessage()
+            ], 500);
+        }
+
     }
 
     /**
@@ -60,21 +74,29 @@ class StudentProfileController extends Controller
      */
     public function myProfile(Request $request)
     {
-        try {
+        // try {
+          Log::info('Entró a myProfile');
+\Log::info('REQUEST', $request->all());
+\Log::info('USER', ['id' => $request->user()->id]);
 
             $profile = StudentProfile::where('user_id', $request->user()->id)->first();
+            \Log::info('Perfil encontrado', [
+    'profile' => $profile
+]);
 
             return response()->json($profile);
 
-        } catch (\Exception $e) {
+        // } catch (\Exception $e) {
 
-            Log::error($e); // (para debug)
+        //  dd($request->all());
 
-            return response()->json([
-                'error' => 'Perfil no disponible aún'
-            ], 200); //  no tirar 500 para que no sea un error critico
+        //     Log::error($e); // (para debug)
 
-        }
+        //     return response()->json([
+        //         'error' => 'Perfil no disponible aún'
+        //     ], 200); //  no tirar 500 para que no sea un error critico
+
+        // }
     }
 
     /**

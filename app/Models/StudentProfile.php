@@ -44,7 +44,7 @@ class StudentProfile extends Model
     {
         return [
             'birthday' => 'date',
-            'income' => 'decimal',
+            'income' => 'decimal:2'
         ];
     }
 
