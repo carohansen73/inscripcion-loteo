@@ -38,7 +38,7 @@ class User extends Authenticatable
     ];
 
     /**
-     * Get the attributes that should be cast.
+     * Atributos que deben ser casteados por Laravel.
      *
      * @return array<string, string>
      */
@@ -51,8 +51,33 @@ class User extends Authenticatable
         ];
     }
 
+    /**
+     * Perfil del usuario (para alumnos)
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasOne
+     */
     public function studentProfile()
     {
         return $this->hasOne(StudentProfile::class);
+    }
+
+    /**
+     * Inscripciones pertenecientes al usuario (como alumno)
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function inscriptions()
+    {
+        return $this->hasMany(Inscription::class);
+    }
+
+    /**
+     * Inscripciones evaluadas por el usuairo (como administrador)
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function evaluatedInscriptions()
+    {
+        return $this->hasMany(Inscription::class, 'admin_id');
     }
 }

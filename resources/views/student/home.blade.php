@@ -8,21 +8,20 @@
     <div class="py-12">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
 
-            <div class="bg-white overflow-hidden shadow-xs sm:rounded-lg">
-                <div class="p-6 text-gray-900">
-                    <a  href="{{ route('student.profile.index') }}">
-                        {{ __("Inscripción beca de estudio") }}
-                    </a>
+            @foreach ($scholarships as $scholarship)
+
+                <div class="bg-white overflow-hidden shadow-xs sm:rounded-lg">
+                    <div onclick="createInscription({{ $scholarship->id }})" style="cursor:pointer;" class="p-6 text-gray-900">
+
+                        <div class="p-6 text-gray-900">
+                            {{ $scholarship->type }}
+                        </div>
+                    </div>
                 </div>
-            </div>
+            @endforeach
+
 
             <div class="bg-white overflow-hidden shadow-xs sm:rounded-lg">
-                <div class="p-6 text-gray-900">
-                    {{ __("Inscripción beca de transporte") }}
-                </div>
-            </div>
-
-             <div class="bg-white overflow-hidden shadow-xs sm:rounded-lg">
                 <div class="p-6 text-gray-900">
                     {{ __("Seguimiento académico") }}
                 </div>
@@ -30,4 +29,12 @@
 
         </div>
     </div>
+
+    {{-- @push('scripts')
+        <script type="module" src="{{ Vite::asset('resources/js/inscription.js') }}"></script>
+    @endpush --}}
+
+    @vite(['resources/js/inscription.js'])
+
+    {{-- @vite(['resources/js/simulador.js', 'resources/css/simulador.css']) --}}
 </x-app-layout>

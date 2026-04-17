@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\StudentProfile;
 use App\Http\Requests\StoreStudentProfileRequest;
 use App\Http\Requests\UpdateStudentProfileRequest;
+use App\Models\Inscription;
 use App\Services\StudentProfileService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -17,9 +18,9 @@ class StudentProfileController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Inscription $inscription)
     {
-        return view('student.profile.index');
+        return view('student.profile.index', compact('inscription'));
     }
 
     /**

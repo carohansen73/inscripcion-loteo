@@ -1,14 +1,11 @@
 <x-app-student-layout>
-    {{-- @push('scripts')
-<script type="module" src="{{ Vite::asset('resources/js/filtros/filtrosDependencias.js') }}"></script>
-<script type="module" src="{{ Vite::asset('resources/js/accionesDependencias.js') }}"></script>
-@endpush --}}
+
 
     <x-slot name="header">
-        <h2 class="text-xl font-semibold">Perfil del Estudiante</h2>
+        <h2 class="text-xl font-semibold">Inscripcion beca ---</h2>
     </x-slot>
 
-
+    <div id="step-1">
         <section class="flex justify-center mt-10 mx-6">
             <div class="bg-white backdrop-blur-lg border border-gray-200 rounded-2xl p-6 shadow-xl w-full md:w-9/12">
                 <div class="text-center mb-2">
@@ -22,14 +19,14 @@
                     <input type="hidden" id="profile_id" name="profile_id">
 
                     <div class="mb-6 grid grid-cols-12 gap-4">
-                         <div class="col-span-12 sm:col-span-6">
+                        <div class="col-span-12 sm:col-span-6">
                             <label for="birthday" class="block mb-1.5 text-sm font-medium text-heading">Fecha de nacimiento</label>
                             <input type="date" id="birthday" class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500" required />
                         </div>
 
                         <div class="col-span-12 sm:col-span-6">
                             <label for="cuil" class="block mb-1.5 text-sm font-medium text-heading">cuil</label>
-                            <input type="text" id="cuil" class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 " placeholder="27311111110" required />
+                            <input type="number" id="cuil" class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 " placeholder="27311111110" required />
                         </div>
 
                         <div class="col-span-12 sm:col-span-6">
@@ -110,24 +107,15 @@
                             <input id="back_document"  type="file" accept=".jpg,.jpeg,.png,.webp,.jfif" class="cursor-pointer rounded-lg bg-neutral-secondary-medium border border border-gray-300 text-heading text-sm focus:border-primary-500 focus:ring-primary-500 block w-full placeholder:text-body">
                         </div>
 
+                        {{-- Visualizar img de dni --}}
                         <div class="col-span-12 sm:col-span-6">
-                            <div
-                                class="w-full h-48 overflow-hidden rounded-lg cursor-pointer"
-                                onclick="setImage(this)"
-                                data-modal-target="dniImageModal"
-                                data-modal-toggle="dniImageModal"
-                            >
+                            <div data-modal-target="dniImageModal" data-modal-toggle="dniImageModal" onclick="setImage(this)" class="w-full h-48 overflow-hidden rounded-lg cursor-pointer">
                                 <img id="front_preview" class="w-full h-full object-cover">
                             </div>
                         </div>
 
                         <div class="col-span-12 sm:col-span-6">
-                            <div
-                                class="w-full h-48 overflow-hidden rounded-lg cursor-pointer"
-                                onclick="setImage(this)"
-                                data-modal-target="dniImageModal"
-                                data-modal-toggle="dniImageModal"
-                            >
+                            <div data-modal-target="dniImageModal" data-modal-toggle="dniImageModal" onclick="setImage(this)" class="w-full h-48 overflow-hidden rounded-lg cursor-pointer">
                                 <img id="back_preview" class="w-full h-full object-cover">
                             </div>
                         </div>
@@ -157,61 +145,79 @@
 
 
 
-        {{-- MODAL PERFIL GURDADO --}}
-        <div id="successModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50">
-            <div class="bg-white rounded-2xl shadow-xl p-6 w-full max-w-md text-center">
+            {{-- MODAL PERFIL GURDADO --}}
+            <div id="successModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50">
+                <div class="bg-white rounded-2xl shadow-xl p-6 w-full max-w-md text-center">
 
-                <h2 class="text-xl font-bold mb-2 text-green-600">
-                    ✔ Operación exitosa
-                </h2>
+                    <h2 class="text-xl font-bold mb-2 text-green-600">
+                        ✔ Operación exitosa
+                    </h2>
 
-                <p id="successMessage" class="text-gray-600 mb-4">
-                    Perfil guardado correctamente
-                </p>
+                    <p id="successMessage" class="text-gray-600 mb-4">
+                        Perfil guardado correctamente
+                    </p>
 
-                <button onclick="closeSuccessModal()" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">
-                    Aceptar
-                </button>
+                    <button onclick="closeSuccessModal()" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">
+                        Aceptar
+                    </button>
+                </div>
             </div>
-        </div>
 
-        {{-- MODAL VER FOTO DNI --}}
-        <div id="dniImageModal" tabindex="-1" class="hidden overflow-y-auto overflow-x-hidden fixed bottom-0 right-0 left-0 z-50 justify-center items-center w-full md:inset-0 h-[calc(100%-1rem)] max-h-full">
-            <div class="relative p-4 w-full max-w-lg max-h-full">
-                <div class="relative bg-neutral-primary-soft border border-default rounded-base shadow-sm p-4 md:p-6">
-                        <button type="button" class="absolute top-3 end-2.5 text-body bg-transparent hover:bg-neutral-tertiary hover:text-heading rounded-base text-sm w-9 h-9 ms-auto inline-flex justify-center items-center" data-modal-hide="dniImageModal">
-                            <svg class="w-5 h-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18 17.94 6M18 18 6.06 6"/></svg>
-                            <span class="sr-only">Close modal</span>
-                        </button>
-                    <div class="pt-5 md:pt-5 text-center">
-                        <img id="modalImg" class="max-w-full max-h-[90%] rounded-lg">
+            {{-- MODAL VER FOTO DNI --}}
+            <div id="dniImageModal" tabindex="-1" class="hidden overflow-y-auto overflow-x-hidden fixed bottom-0 right-0 left-0 z-50 justify-center items-center w-full md:inset-0 h-[calc(100%-1rem)] max-h-full">
+                <div class="relative p-4 w-full max-w-lg max-h-full">
+                    <div class="relative bg-neutral-primary-soft border border-default rounded-base shadow-sm p-4 md:p-6">
+                            <button type="button" class="absolute top-3 end-2.5 text-body bg-transparent hover:bg-neutral-tertiary hover:text-heading rounded-base text-sm w-9 h-9 ms-auto inline-flex justify-center items-center" data-modal-hide="dniImageModal">
+                                <svg class="w-5 h-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18 17.94 6M18 18 6.06 6"/></svg>
+                                <span class="sr-only">Close modal</span>
+                            </button>
+                        <div class="pt-5 md:pt-5 text-center">
+                            <img id="modalImg" class="max-w-full max-h-[90%] rounded-lg">
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
+    </div>
 
 
 
 
-{{--
-        <script>
-
-</script> --}}
 
 
-@push('scripts')
+
+
+
+
+    <div id="step-2" class="hidden">
+        <section class="flex justify-center mt-10 mx-6">
+            <div class="bg-white backdrop-blur-lg border border-gray-200 rounded-2xl p-6 shadow-xl w-full md:w-9/12">
+                <div class="text-center mb-2">
+                    <p class="text-gray-400">Paso 2</p>
+                    <h2 class="text-xl font-bold text-gray-800 mb-2">Mis datos académicos</h2>
+                    <p class="text-gray-600">Complete la informacion con sus datos academicos actuales</p>
+                </div>
+
+                aca irian los inputs
+
+                <button type="button" onclick="prevStep()">Atrás</button>
+                <button type="button" onclick="guardarAcademico()">Siguiente</button>
+            </div>
+        </section>
+    </div>
+
+<script>
+    const INSCRIPTION_ID = {{ $inscription->id }};
+</script>
+
+{{-- @push('scripts')
+    <script type="module" src="{{ Vite::asset('resources/js/studentProfile.js') }}"></script>
+@endpush --}}
+{{-- @push('scripts')
     @vite('resources/js/studentProfile.js')
-@endpush
+@endpush --}}
 
 
-
-
-
-
-
-
-
-
+   @vite(['resources/js/studentProfile.js'])
 
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.3.0/datepicker.min.js"></script>

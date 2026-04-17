@@ -16,7 +16,7 @@ return new class extends Migration
             $table->foreignId('user_id') //creo el campo
                   ->unique() // 1 a 1
                   ->constrained() //vinculo a users.id
-                  ->onDelete('cascade');
+                  ->restrictOnDelete();
 
             $table->string('phone');
             $table->date('birthday');

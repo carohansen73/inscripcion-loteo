@@ -7,7 +7,10 @@ export default defineConfig({
             input: [
                 'resources/css/app.css',
                 'resources/js/app.js',
-                'resources/js/studentProfile.js'],
+                'resources/js/studentProfile.js',
+                'resources/js/inscription.js',
+                'resources/js/utils.js',
+            ],
             refresh: true,
         }),
 
