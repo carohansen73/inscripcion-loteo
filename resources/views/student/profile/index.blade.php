@@ -200,7 +200,7 @@
                 aca irian los inputs
 
                 <button type="button" onclick="prevStep()">Atrás</button>
-                <button type="button" onclick="guardarAcademico()">Siguiente</button>
+                <button type="button" onclick="guardarPerfilAcademico()">Siguiente</button>
             </div>
         </section>
     </div>

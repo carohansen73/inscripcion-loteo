@@ -45,7 +45,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // para put obtengo id del usuario
         const id = document.getElementById('profile_id').value;
 
-        let url = '`/api/inscriptions/${INSCRIPTION_ID}/student-profile`';
+        let url = `/api/inscriptions/${INSCRIPTION_ID}/student-profile`;
 
         // si tngo id es update, sino store
         // if (id) {

@@ -39,20 +39,32 @@ class InscriptionController extends Controller
      */
     public function store(StoreInscriptionRequest $request)
     {
+        try {
+
+            $profile = $this->inscriptionService->create($request);
+
+            // Respuesta con (URLs obtengo del model appends y accessors)
+            return response()->json([
+                'message' => 'Perfil creado',
+                'data' => $profile
+            ], 201);
 
 
-        $profile = $this->inscriptionService->create($request);
+            $request->validate([
+                'status' => ['required', Rule::in(ScholarshipStatus::all())],
+            ]);
 
-        // Respuesta con (URLs obtengo del model appends y accessors)
-        return response()->json([
-            'message' => 'Perfil creado',
-            'data' => $profile
-        ], 201);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json([
+                'message' => 'Error de validación',
+                'errors' => $e->errors()
+            ], 422);
+        }  catch (\Exception $e) {
 
-
-        $request->validate([
-            'status' => ['required', Rule::in(ScholarshipStatus::all())],
-        ]);
+            return response()->json([
+                'message' => 'Error del servidor: ' . $e->getMessage()
+            ], 500);
+        }
 
         //   en service
         // $scholarship->status = ScholarshipStatus::EN_PROCESO;
