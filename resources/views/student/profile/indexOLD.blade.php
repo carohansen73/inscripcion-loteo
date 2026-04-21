@@ -7,7 +7,36 @@
 
     <div id="step-1">
         <section class="flex justify-center mt-10 mx-6">
-            <div class="bg-white backdrop-blur-lg border border-gray-200 rounded-2xl p-6 shadow-xl w-full md:w-9/12">
+            <div class="bg-white backdrop-blur-lg border border-gray-200 rounded-2xl  shadow-xl w-full md:w-9/12">
+                {{-- Header del card con pasos --}}
+                <div class="mb-6 grid grid-cols-5 gap-4 bg-gray-200 rounded-t-2xl">
+                    <div class="col-span-1 flex justify-center items-center py-4">
+                        <div class="h-5 w-5 rounded-full bg-gray-300 flex items-center justify-center text-xs me-1"> 1 </div>
+                        <div> Perfil </div>
+                    </div>
+                     <div class="col-span-1 flex justify-center items-center py-4">
+                        <div class="h-5 w-5 rounded-full bg-gray-300 flex items-center justify-center text-xs me-1"> 2 </div>
+                        <div> Académica </div>
+                    </div>
+                     <div class="col-span-1 flex justify-center items-center py-4">
+                        <div class="h-5 w-5 rounded-full bg-gray-300 flex items-center justify-center text-xs me-1"> 3 </div>
+                        <div> Madre </div>
+                    </div>
+                     <div class="col-span-1 flex justify-center items-center py-4">
+                        <div class="h-5 w-5 rounded-full bg-gray-300 flex items-center justify-center text-xs me-1"> 4 </div>
+                        <div> Padre </div>
+                    </div>
+                     <div class="col-span-1 flex justify-center items-center py-4">
+                        <div class="h-5 w-5 rounded-full bg-gray-300 flex items-center justify-center text-xs me-1"> 5 </div>
+                        <div> Adicional </div>
+                    </div>
+
+
+                </div>
+
+                <div class="p-6">
+
+                {{-- Titulo del paso --}}
                 <div class="text-center mb-2">
                     <p class="text-gray-400">Paso 1</p>
                     <h2 class="text-xl font-bold text-gray-800 mb-2">Mi perfil de estudiante</h2>
@@ -139,7 +168,7 @@
                         </button>
                     </div>
                 </form>
-
+            </div>
             </div>
         </section>
 

@@ -3,14 +3,27 @@ document.addEventListener('DOMContentLoaded', () => {
     const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
     console.log(document.cookie);
 
-    /* ---------------------------------------------------------------------------------------------
-    -------------------------------------------- PASO 1 --------------------------------------------
-    --------------------------------------------------------------------------------------------- */
+
 
     // Eventos
-    document.getElementById('studentProfileForm').addEventListener('submit', guardarPerfil);
-    //  Inicializar datos de perfil
-    getProfile();
+    const formStep1 = document.getElementById('studentProfileForm');
+    if (formStep1) {
+        formStep1.addEventListener('submit', guardarPerfil);
+        //  Inicializar datos de perfil
+        getProfile();
+    }
+
+    const formStep2 = document.getElementById('academicForm');
+    if (formStep2) {
+        formStep2.addEventListener('submit', guardarPerfil);
+        //  Inicializar datos academicos
+        //getProfile();
+    }
+
+
+     /* ---------------------------------------------------------------------------------------------
+    -------------------------------------------- PASO 1 --------------------------------------------
+    --------------------------------------------------------------------------------------------- */
 
 
     // Obtener datos de  perfil desde DB(GET)
@@ -84,7 +97,7 @@ document.addEventListener('DOMContentLoaded', () => {
             fillForm(result.data);
             openSuccessModal( id ? 'Perfil actualizado correctamente' : 'Perfil creado correctamente');
             console.log(' Guardado OK', result);
-            nextStep();
+            goToStep(CURRENT_STEP + 1);
 
         } catch (error) {
             console.error('Error guardando perfil:', error);
@@ -185,31 +198,26 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     // Cerrar modal para mostrar foto dni
-    document.getElementById('dniImageModal').addEventListener('hidden.tw.modal', () => {
-        document.activeElement.blur();
-    });
+    let dniModal = document.getElementById('dniImageModal');
+    if (dniModal) {
+        dniModal.addEventListener('hidden.tw.modal', () => {
+                document.activeElement.blur();
+            });
+    }
+
 
 
 
     /** ---------------------------------------------------------------------------------------------
      *  Manejo de pasos en el wizard
      *  --------------------------------------------------------------------------------------------- */
-    let currentStep = 1;
 
-    //Mostrar u ocultar form del paso por el que va
-    function showStep(step) {
-        document.querySelectorAll('[id^="step-"]').forEach(el => el.classList.add('hidden'));
-        document.getElementById(`step-${step}`).classList.remove('hidden');
-        currentStep = step;
+
+    window.goToStep = function(step) {
+        window.location.href = `/inscripciones/${INSCRIPTION_ID}/paso/${step}`;
     }
 
-    window.nextStep = function () {
-        showStep(currentStep + 1);
-    };
 
-    window.prevStep = function () {
-        showStep(currentStep - 1);
-    };
 
 
     /** --------------------------------------------------------------------------------------------
@@ -264,9 +272,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Respuesta exitosa
             fillAcademicForm(result.data);
-            openSuccessModal( id ? 'Datos académicos actualizados correctamente' : 'Perfil académico creado correctamente');
+           //  openSuccessModal( id ? 'Datos académicos actualizados correctamente' : 'Perfil académico creado correctamente');
             console.log(' Guardado OK', result);
-            nextStep();
+            goToStep(3);
 
         } catch (error) {
             console.error('Error guardando datos académicos:', error);

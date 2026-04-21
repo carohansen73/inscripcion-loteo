@@ -21,7 +21,6 @@ class Scholarship extends Model
     {
         return [
             'active' => 'boolean',
-            'code' => 'char:1'
         ];
     }
 }

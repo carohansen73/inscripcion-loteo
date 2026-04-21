@@ -32,7 +32,7 @@ import { getCsrfToken } from './utils';
 
             console.log(result);
             // Respuesta exitosa
-            window.location.href = `/inscripciones/${result.data.id}/paso-1`;
+            window.location.href = `/inscripciones/${result.data.id}/paso/1`;
 
         } catch (error) {
             console.error('Error creando inscripción:', error);

@@ -21,9 +21,40 @@ class InscriptionController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index($inscriptionId, $step)
     {
-        //
+        $inscription = Inscription::findOrFail($inscriptionId);
+
+        if($inscription->scholarship->code === 'T'){
+            $totalSteps = 3;
+            $stepTitles = [
+                1 => 'Perfil',
+                2 =>  'Académica',
+                3 => 'Tutor responsable',
+            ];
+        } else {
+            $totalSteps = 5;
+            $stepTitles = [
+                1 => 'Perfil',
+                2 =>  'Académica',
+                3 => 'Tutora/madre',
+                4 => 'Tutor/padre',
+                5 => 'Adicional',
+            ];
+        }
+
+        // Cntorlar que no sea un paso inválido
+        if ($step > $totalSteps) {
+            return redirect()->route('inscripciones.wizard', [$inscriptionId, 1]);
+        }
+
+        return view('student.inscription.wizard', [
+            'inscription' => $inscription,
+            'currentStep' => (int)$step,
+            'totalSteps' => $totalSteps,
+            'stepTitles' => $stepTitles,
+            'viewStep' => "student.inscription.steps.step{$step}"
+        ]);
     }
 
     /**
