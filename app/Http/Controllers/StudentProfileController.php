@@ -28,9 +28,7 @@ class StudentProfileController extends Controller
      */
     public function create()
     {
-         return view('ui.guardavidas.create', compact(
-            'playas', 'puestos', 'guardavida'
-        ));
+        //
     }
 
     /**
@@ -77,13 +75,13 @@ class StudentProfileController extends Controller
     {
         // try {
           Log::info('Entró a myProfile');
-\Log::info('REQUEST', $request->all());
-\Log::info('USER', ['id' => $request->user()->id]);
+        \Log::info('REQUEST', $request->all());
+        \Log::info('USER', ['id' => $request->user()->id]);
 
-            $profile = StudentProfile::where('user_id', $request->user()->id)->first();
-            \Log::info('Perfil encontrado', [
-    'profile' => $profile
-]);
+                    $profile = StudentProfile::where('user_id', $request->user()->id)->first();
+                    \Log::info('Perfil encontrado', [
+            'profile' => $profile
+        ]);
 
             return response()->json($profile);
 

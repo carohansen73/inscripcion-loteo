@@ -6,6 +6,7 @@ use App\Enums\ScholarshipStatus;
 use App\Models\Inscription;
 use App\Http\Requests\StoreInscriptionRequest;
 use App\Http\Requests\UpdateInscriptionRequest;
+use App\Models\RequiredFile;
 use App\Services\InscriptionService;
 use Illuminate\Validation\Rule;
 
@@ -32,6 +33,7 @@ class InscriptionController extends Controller
                 2 =>  'Académica',
                 3 => 'Tutor responsable',
             ];
+
         } else {
             $totalSteps = 5;
             $stepTitles = [
@@ -48,14 +50,46 @@ class InscriptionController extends Controller
             return redirect()->route('inscripciones.wizard', [$inscriptionId, 1]);
         }
 
+        // Traigo los archivos requeridos en cada paso, según tipo de inscripción
+        $requiredFiles = RequiredFile::where('scholarship_id', $inscription->scholarship->id)
+                ->where('step', $step)
+                ->get();
+
+
         return view('student.inscription.wizard', [
             'inscription' => $inscription,
             'currentStep' => (int)$step,
             'totalSteps' => $totalSteps,
             'stepTitles' => $stepTitles,
+            'requiredFiles' => $requiredFiles,
             'viewStep' => "student.inscription.steps.step{$step}"
         ]);
     }
+
+
+    /**
+     * Enviar inscripción a revisión
+     */
+    public function sendInscription($inscription){
+        // Validar grupos excluyentes (para madre/padre, ausencia o haberes)
+        $groups = RequiredFile::where('scholarship_id', $inscription->scholarship_id)
+            ->whereNotNull('exclusive_group')
+            ->get()
+            ->groupBy('exclusive_group');
+
+        foreach ($groups as $groupName => $groupFiles) {
+            $fileTypeIds = $groupFiles->pluck('file_type_id')->toArray();
+
+            $uploaded = collect($files)->keys()
+                ->intersect($fileTypeIds)
+                ->count();
+
+            if ($uploaded !== 1) {
+                throw new \Exception("Debe subir exactamente uno de los archivos del grupo: {$groupName}");
+            }
+        }
+    }
+
 
     /**
      * Show the form for creating a new resource.

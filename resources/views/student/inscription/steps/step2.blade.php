@@ -21,3 +21,4 @@
         </div>
     </div>
 </section>
+ @vite(['resources/js/studentAcademic.js'])

@@ -44,7 +44,7 @@ class Inscription extends Model
     //usar asi $scholarship->status_label
 
     /**
-     * Usuario que realizó la isncripción
+     * Usuario que realizó la inscripción
      *
      * @return void
      */
@@ -71,5 +71,21 @@ class Inscription extends Model
     public function scholarship()
     {
         return $this->belongsTo(Scholarship::class);
+    }
+
+     /**
+     * Relación: datos académicos de la persona que realizó la inscripción.
+     */
+    public function academic()
+    {
+        return $this->hasOne(InscriptionAcademic::class);
+    }
+
+     /**
+     * Relación: una inscripción puede tener muchos archivos asociados
+     */
+    public function files()
+    {
+        return $this->hasMany(InscriptionFile::class);
     }
 }
