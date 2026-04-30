@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\InscriptionAcademicController;
 use App\Http\Controllers\InscriptionController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RequiredFileController;
 use App\Http\Controllers\StudentProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -52,7 +54,11 @@ Route::middleware('auth')->prefix('api')->group(function () {
 
 
     // Paso 2 - Datos académicos
-    // Route::post('/inscriptions/{inscription}/academic', [InscriptionAcademicController::class, 'store']);
+    Route::post('/inscriptions/{inscription}/academic', [InscriptionAcademicController::class, 'store']);
+    Route::get('/inscriptions/{inscription}/academic', [InscriptionAcademicController::class, 'show']);
+
+    //Get archivos requeridos por tipo de inscripción, paso y periodo
+    Route::get('/inscriptions/{inscription}/required-files', [RequiredFileController::class, 'index']);
 
 });
 

@@ -1,36 +1,35 @@
+/* ---------------------------------------------------------------------------------------------
+    -------------------------------------------- PASO 1 --------------------------------------------
+    --------------------------------------------------------------------------------------------- */
+
+import { getCsrfToken, goToStep, showErrors, openSuccessModal, showSuccessInBtn, showNetworkError } from './utils';
+
+import GLightbox from 'glightbox';
+import 'glightbox/dist/css/glightbox.css';
+
 document.addEventListener('DOMContentLoaded', () => {
 
-    const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-    console.log(document.cookie);
-
-
+    const csrfToken = getCsrfToken();
+    // console.log(document.cookie);
+    // Inicia la instancia una vez de Glohtbox para ampliar fotos dle dni
+    const lightbox = GLightbox({ selector: '[data-glightbox]' });
 
     // Eventos
     const formStep1 = document.getElementById('studentProfileForm');
     if (formStep1) {
-        formStep1.addEventListener('submit', guardarPerfil);
-        //  Inicializar datos de perfil
+        //  Cargar datos de perfil al entrar al paso 1
         getProfile();
+        formStep1.addEventListener('submit', guardarPerfil);
+
     }
 
-    const formStep2 = document.getElementById('academicForm');
-    if (formStep2) {
-        formStep2.addEventListener('submit', guardarPerfil);
-        //  Inicializar datos academicos
-        //getProfile();
-    }
-
-
-     /* ---------------------------------------------------------------------------------------------
-    -------------------------------------------- PASO 1 --------------------------------------------
-    --------------------------------------------------------------------------------------------- */
-
-
-    // Obtener datos de  perfil desde DB(GET)
+    // GET: Obtener datos de  perfil desde API
     async function getProfile() {
-        console.log ('entra a get profile');
         try {
-            const response = await fetch(`/api/inscriptions/${INSCRIPTION_ID}/student-profile`);
+            const response = await fetch(`/api/inscriptions/${INSCRIPTION_ID}/student-profile`, {
+                headers: { 'Accept': 'application/json' },
+                credentials: 'same-origin',
+            });
 
             if (!response.ok) {
                 throw new Error('Error HTTP: ' + response.status);
@@ -38,26 +37,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const result = await response.json();
 
-           if (result) {
-            console.log(result);
-                fillForm(result);
+            if (result) {
+                console.log(result.data);
+                fillForm(result.data);
             }
 
         } catch (error) {
             console.error('Error cargando perfil:', error);
+            showNetworkError('Error cargando datos de perfil.');
         }
     }
 
-    // Guardar perfil (Paso 1)
-    async function guardarPerfil(e) {
 
+    // PosT: Guardar/ actualizar perfil (Paso 1)
+    async function guardarPerfil(e) {
         e.preventDefault();
 
-        // Recopilo datos del formulario paso 1
-        const data = getFormData();
         // para put obtengo id del usuario
-        const id = document.getElementById('profile_id').value;
-
+        const profileId = document.getElementById('profile_id').value;
         let url = `/api/inscriptions/${INSCRIPTION_ID}/student-profile`;
 
         // si tngo id es update, sino store
@@ -77,7 +74,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     'Accept': 'application/json'
                 },
                 credentials: 'same-origin',
-                body:data
+                body: getFormData(),
             });
 
             const result = await response.json();
@@ -86,8 +83,10 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!response.ok) {
                 console.log("Respuesta error: ", result);
                 if(response.status === 422  &&  result.errors) {
+                    // Errores de validación Laravel
                     showErrors(result.errors)
                 } else {
+                    // TODO: mostrar error genérico al usuario
                     console.log("Error inesperado: ", result.message);
                 }
                 return;
@@ -95,17 +94,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Respuesta exitosa
             fillForm(result.data);
-            openSuccessModal( id ? 'Perfil actualizado correctamente' : 'Perfil creado correctamente');
-            console.log(' Guardado OK', result);
-            goToStep(CURRENT_STEP + 1);
+            // openSuccessModal( profileId  ? 'Perfil actualizado correctamente' : 'Perfil guardado correctamente');
+            // console.log(' Guardado OK', result);
+            // goToStep(CURRENT_STEP + 1);
+
+            showSuccessInBtn('Guardado', () => goToStep(CURRENT_STEP + 1));
 
         } catch (error) {
-            console.error('Error guardando perfil:', error);
+            // Error de red o fallo antes de recibir respuesta
+            console.error('Error de red al guardar perfil:', error);
+            showNetworkError();
         }
     }
 
 
-    // Llenar el form con los datos del perfil del estudiante
+    // Llenar el form con datos existentes
     function fillForm(data) {
         document.getElementById('profile_id').value = data.id ?? '';
         document.getElementById('phone').value = data.phone ?? '';
@@ -121,34 +124,45 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('apartment').value = data.apartment ?? '';
         document.getElementById('city').value = data.city ?? '';
         document.getElementById('postcode').value = data.postcode ?? '';
-
         document.getElementById('cuil').value = data.cuil ?? '';
+
         if (data.front_document_url) {
             document.getElementById('front_preview').src = data.front_document_url;
         }
         if (data.back_document_url) {
             document.getElementById('back_preview').src = data.back_document_url;
         }
-    }
 
+        // Para ampliar fotos del dni:
+        // Actualiza el href del link
+        if (data.front_document_url) {
+            document.getElementById('front_preview').src = data.front_document_url;
+            document.getElementById('front_preview_link').href = data.front_document_url;
+        }
+        if (data.back_document_url) {
+            document.getElementById('back_preview').src = data.back_document_url;
+            document.getElementById('back_preview_link').href = data.back_document_url;
+        }
+
+        // Recarga el lightbox para que tome los nuevos href
+        lightbox.reload();
+    }
 
     // Recopilar datos del formulario
     function getFormData() {
         const formData = new FormData();
-              formData.append('birthday', document.getElementById('birthday').value);
-        formData.append('phone', document.getElementById('phone').value);
-        formData.append('marital_state', document.getElementById('marital_state').value);
-        formData.append('occupation', document.getElementById('occupation').value);
-        formData.append('income', document.getElementById('income').value);
-        formData.append('street', document.getElementById('street').value);
-        formData.append('number', document.getElementById('number').value);
-        formData.append('floor', document.getElementById('floor').value);
-        formData.append('apartment', document.getElementById('apartment').value);
-        formData.append('city', document.getElementById('city').value);
-        formData.append('postcode', document.getElementById('postcode').value);
-        formData.append('cuil', document.getElementById('cuil').value);
 
-       const frontFile = document.getElementById('front_document').files[0];
+        const campos = [
+            'birthday', 'phone', 'marital_state', 'occupation',
+            'income', 'street', 'number', 'floor',
+            'apartment', 'city', 'postcode', 'cuil',
+        ];
+
+        campos.forEach(campo => {
+            formData.append(campo, document.getElementById(campo).value);
+        });
+
+        const frontFile = document.getElementById('front_document').files[0];
         if (frontFile) {
             formData.append('front_document', frontFile);
         }
@@ -163,23 +177,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 
-    /* *** MODALES *** */
-
-    // Modal exito
-    function openSuccessModal(message = 'operación realizada correctamente') {
-        const modal = document.getElementById('successModal');
-         const text = document.getElementById('successMessage');
-
-        text.textContent = message;
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-
-        setTimeout(() => {
-            closeSuccessModal();
-        }, 5000);
-    }
-
-    // Cerrar modal exito
+    // TODO la tngo q correr a utils.js
     window.closeSuccessModal = function() {
         const modal = document.getElementById('successModal');
         if (modal) {
@@ -189,122 +187,8 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
 
-    // Modal para mostrar foto dni
-    window.setImage = function (container) {
-        const img = container.querySelector("img");
-        const modalImg = document.getElementById("modalImg");
-
-        modalImg.src = img.src;
-    };
-
-    // Cerrar modal para mostrar foto dni
-    let dniModal = document.getElementById('dniImageModal');
-    if (dniModal) {
-        dniModal.addEventListener('hidden.tw.modal', () => {
-                document.activeElement.blur();
-            });
-    }
 
 
-
-
-    /** ---------------------------------------------------------------------------------------------
-     *  Manejo de pasos en el wizard
-     *  --------------------------------------------------------------------------------------------- */
-
-
-    window.goToStep = function(step) {
-        window.location.href = `/inscripciones/${INSCRIPTION_ID}/paso/${step}`;
-    }
-
-
-
-
-    /** --------------------------------------------------------------------------------------------
-     * PASO 2
-     * --------------------------------------------------------------------------------------------- */
-
-     // Guardar datos academicos (Paso 2)
-    async function guardarPerfilAcademico(e) {
-
-        e.preventDefault();
-
-        // Recopilo datos del formulario paso 2
-        const data = getAcademicFormData();
-        // para put obtengo id del usuario
-        // const id = document.getElementById('profile_id').value;
-
-        let url = '/perfil-estudiante';
-        let method = 'POST';
-
-        // si tngo id es update, sino store
-        // if (id) {
-        //     url = `/student-profile/${id}`;
-        //     method = 'POST';
-        //     data.append('_method', 'PUT');
-        //     //Hago post y cambio a put xq sino no lo acepta laravel
-        // }
-
-        // Hacer insert/update
-        try {
-            const response = await fetch(`/api/inscriptions/${INSCRIPTION_ID}/academic`, {
-                method: 'POST',
-                headers: {
-                    'X-CSRF-TOKEN': csrfToken,
-                    'Accept': 'application/json'
-                },
-                credentials: 'same-origin',
-                body:data
-            });
-
-            const result = await response.json();
-
-            //  Prosesar/mostrar respuesta erronea
-            if (!response.ok) {
-                console.log("Respuesta error: ", result);
-                if(response.status === 422  &&  result.errors) {
-                    showErrors(result.errors)
-                } else {
-                    console.log("Error inesperado: ", result.message);
-                }
-                return;
-            }
-
-            // Respuesta exitosa
-            fillAcademicForm(result.data);
-           //  openSuccessModal( id ? 'Datos académicos actualizados correctamente' : 'Perfil académico creado correctamente');
-            console.log(' Guardado OK', result);
-            goToStep(3);
-
-        } catch (error) {
-            console.error('Error guardando datos académicos:', error);
-        }
-    }
-
-
-
-
-    /** --------------------------------------------------------------------------------------------
-     * estas funcionalidades creo q puedo reutilizarlas para todos los forms (chequear)
-     * -------------------------------------------------------------------------------------------- */
-
-    // Mostrar errores en carga de datos del form
-    function showErrors(errors) {
-
-        if (!errors) return;
-
-        // limpiar errores previos
-        document.querySelectorAll('[id^="error-"]').forEach(el => el.textContent = '');
-
-        // recorrer errores y mostrarlos debajo del input
-        Object.keys(errors).forEach(field => {
-            const errorElement = document.getElementById(`error-${field}`);
-
-            if (errorElement) {
-                errorElement.textContent = errors[field][0]; // primer error
-            }
-        });
-    }
 })
 
 

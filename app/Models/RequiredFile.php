@@ -21,6 +21,7 @@ class RequiredFile extends Model
         'step',
         'is_required',
         'exclusive_group',
+        'period',
     ];
 
      /**

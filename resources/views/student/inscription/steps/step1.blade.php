@@ -9,7 +9,7 @@
     @csrf
     <input type="hidden" id="profile_id" name="profile_id">
 
-    <div class="mb-6 grid grid-cols-12 gap-4">
+    <div class="my-6 grid grid-cols-12 gap-4">
         <div class="col-span-12 sm:col-span-6">
             <label for="birthday" class="block mb-1.5 text-sm font-medium text-heading">Fecha de nacimiento</label>
             <input type="date" id="birthday" class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500" required />
@@ -98,30 +98,18 @@
             <input id="back_document"  type="file" accept=".jpg,.jpeg,.png,.webp,.jfif" class="cursor-pointer rounded-lg bg-neutral-secondary-medium border border border-gray-300 text-heading text-sm focus:border-primary-500 focus:ring-primary-500 block w-full placeholder:text-body">
         </div>
 
-        {{-- Visualizar img de dni --}}
+        {{-- Fotos del dni --}}
         <div class="col-span-12 sm:col-span-6">
-            <div data-modal-target="dniImageModal" data-modal-toggle="dniImageModal" onclick="setImage(this)" class="w-full h-48 overflow-hidden rounded-lg cursor-pointer">
-                <img id="front_preview" class="w-full h-full object-cover">
-            </div>
+            <a href="#" id="front_preview_link" data-glightbox="title: Frente DNI">
+                <img id="front_preview" class="w-full h-48 object-cover rounded-lg cursor-zoom-in hover:opacity-90 transition-opacity">
+            </a>
         </div>
 
         <div class="col-span-12 sm:col-span-6">
-            <div data-modal-target="dniImageModal" data-modal-toggle="dniImageModal" onclick="setImage(this)" class="w-full h-48 overflow-hidden rounded-lg cursor-pointer">
-                <img id="back_preview" class="w-full h-full object-cover">
-            </div>
+            <a href="#" id="back_preview_link" data-glightbox="title: Dorso DNI">
+                <img id="back_preview" class="w-full h-48 object-cover rounded-lg cursor-zoom-in hover:opacity-90 transition-opacity">
+            </a>
         </div>
-
-        {{-- <div class="col-span-12 sm:col-span-6">
-            <div class="w-full h-48 overflow-hidden rounded-lg cursor-pointer" onclick="openImage(this)">
-                <img id="front_preview" class="w-full h-full object-cover">
-            </div>
-        </div>
-
-        <div class="col-span-12 sm:col-span-6">
-            <div class="w-full h-48 overflow-hidden rounded-lg cursor-pointer" onclick="openImage(this)">
-                <img id="back_preview" class="w-full h-full object-cover">
-            </div>
-        </div> --}}
     </div>
 
     <div class="flex items-center justify-end mt-4">
@@ -131,6 +119,13 @@
     </div>
 </form>
 
+
+
+
+
+
+
+@vite(['resources/js/studentProfile.js'])
 
 
 

@@ -7,6 +7,13 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class StoreAcademicStudyRequest extends FormRequest
 {
+
+    protected int $scholarshipId;
+
+    public function __construct (int $scholarshipId = 0) {
+        parent::__construct();
+        $this->scholarshipId = $scholarshipId;
+    }
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -22,7 +29,7 @@ class StoreAcademicStudyRequest extends FormRequest
      */
     public function rules(): array
     {
-        $inscription = $this->route('inscription');
+
 
         $rules = [
             'career' => 'required|string|max:255',
@@ -34,7 +41,7 @@ class StoreAcademicStudyRequest extends FormRequest
             'owns_car' => 'required|boolean',
         ];
 
-        $requiredFiles = \App\Models\RequiredFile::where('scholarship_id', $inscription->scholarship_id)
+        $requiredFiles = \App\Models\RequiredFile::where('scholarship_id', $this->scholarshipId)
             ->where('step', 2)
             ->with('fileType')
             ->get();

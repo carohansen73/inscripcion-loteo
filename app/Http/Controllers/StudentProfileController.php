@@ -74,16 +74,19 @@ class StudentProfileController extends Controller
     public function myProfile(Request $request)
     {
         // try {
-          Log::info('Entró a myProfile');
+        Log::info('Entró a myProfile');
         \Log::info('REQUEST', $request->all());
         \Log::info('USER', ['id' => $request->user()->id]);
 
-                    $profile = StudentProfile::where('user_id', $request->user()->id)->first();
-                    \Log::info('Perfil encontrado', [
+        $profile = StudentProfile::where('user_id', $request->user()->id)->first();
+        \Log::info('Perfil encontrado', [
             'profile' => $profile
         ]);
 
-            return response()->json($profile);
+        return response()->json([
+            'data' => $profile,
+            'message' => 'OK'
+        ]);
 
         // } catch (\Exception $e) {
 

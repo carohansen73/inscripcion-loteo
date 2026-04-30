@@ -10,6 +10,7 @@ use App\Http\Requests\UpdateInscriptionAcademicRequest;
 use App\Models\Inscription;
 use App\Services\InscriptionAcademicService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class InscriptionAcademicController extends Controller
 {
@@ -62,6 +63,8 @@ class InscriptionAcademicController extends Controller
         // formData.append('period', 'inicial'); //en seguimiento formData.append('period', 'seguimiento');
         // formData.append('file_3', archivoAnalitico);
 
+         Log::info('Inscription recibida:', ['inscription' => $inscription]);
+    Log::info('Request data:', $request->all());
 
 
         if ($inscription->user_id !== auth()->id()) {
@@ -70,9 +73,9 @@ class InscriptionAcademicController extends Controller
 
         // 1 validar con cada tipo de request
         if ( $inscription->scholarship->code === 'E') {
-            $data = validator($request->all(), (new StoreAcademicStudyRequest())->rules())->validate();
+            $data = validator($request->all(), (new StoreAcademicStudyRequest($inscription->scholarship_id))->rules())->validate();
         } else if( $inscription->scholarship->code === 'T' ) {
-            $data = validator($request->all(), (new StoreAcademicTransportRequest())->rules())->validate();
+            $data = validator($request->all(), (new StoreAcademicTransportRequest($inscription->scholarship_id))->rules())->validate();
         } else {
             return response()->json(['message' => 'Tipo de beca inválido'], 422);
         }
@@ -90,8 +93,13 @@ class InscriptionAcademicController extends Controller
         // tomo el periodo dle post, y si no viene uso inicial
         // xq para seguimiento voy a hacer otra function
         $period = $request->input('period', 'inicial');
+
         // Hago el insert or update
-        $academic = $this->service->save($inscription, $data, $files);
+        try {
+            $academic = $this->service->save($inscription, $data, $files);
+        } catch (\Exception $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
 
         return response()->json([
             'success' => true,
@@ -102,9 +110,22 @@ class InscriptionAcademicController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(InscriptionAcademic $inscriptionAcademic)
+    // public function show(InscriptionAcademic $inscriptionAcademic)
+    public function show(Request $request, Inscription $inscription)
     {
-        //
+        // try {
+        Log::info('Entró a show en AcademicController');
+        \Log::info('REQUEST', $request->all());
+        \Log::info('USER', ['id' => $request->user()->id]);
+
+        $academicData = InscriptionAcademic::where('inscription_id', $inscription->id)->first();
+        \Log::info('Inscripción academica encontrada', [
+            'academicData' => $academicData
+        ]);
+
+        return response()->json([
+            'data' => $academicData // si es null, devuelve { data: null }
+        ]);
     }
 
     /**

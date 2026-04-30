@@ -5,11 +5,14 @@
         <h2 class="text-xl font-semibold">Inscripcion beca {{$inscription->tipo->type ?? ''}}</h2>
     </x-slot>
 
+    <div id="networkError">
+    </div>
+
     <section class="flex justify-center mt-10 mx-6">
         <div class="bg-white backdrop-blur-lg border border-gray-200 rounded-2xl  shadow-xl w-full md:w-9/12">
 
 
-                    {{-- HEADER PASOS --}}
+            {{-- HEADER PASOS --}}
             <div class="mb-6 grid grid-cols-{{ $totalSteps }} gap-4 bg-gray-200 rounded-t-2xl">
                 @for ($i = 1; $i <= $totalSteps; $i++)
                     <div class="flex justify-center items-center py-4">
@@ -21,7 +24,7 @@
                         ">
                             {{ $i }}
                         </div>
-                        <div>
+                        <div class="hidden md:block">
                             {{ $stepTitles[$i] }}
                         </div>
                     </div>
@@ -65,20 +68,7 @@
                 </div>
             </div>
 
- {{-- MODAL VER FOTO DNI --}}
-            <div id="dniImageModal" tabindex="-1" class="hidden overflow-y-auto overflow-x-hidden fixed bottom-0 right-0 left-0 z-50 justify-center items-center w-full md:inset-0 h-[calc(100%-1rem)] max-h-full">
-                <div class="relative p-4 w-full max-w-lg max-h-full">
-                    <div class="relative bg-neutral-primary-soft border border-default rounded-base shadow-sm p-4 md:p-6">
-                            <button type="button" class="absolute top-3 end-2.5 text-body bg-transparent hover:bg-neutral-tertiary hover:text-heading rounded-base text-sm w-9 h-9 ms-auto inline-flex justify-center items-center" data-modal-hide="dniImageModal">
-                                <svg class="w-5 h-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18 17.94 6M18 18 6.06 6"/></svg>
-                                <span class="sr-only">Close modal</span>
-                            </button>
-                        <div class="pt-5 md:pt-5 text-center">
-                            <img id="modalImg" class="max-w-full max-h-[90%] rounded-lg">
-                        </div>
-                    </div>
-                </div>
-            </div>
+
 
 
 
@@ -95,7 +85,7 @@
 @endpush --}}
 
 
-   @vite(['resources/js/studentProfile.js'])
+
 
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.3.0/datepicker.min.js"></script>
