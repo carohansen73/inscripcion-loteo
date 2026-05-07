@@ -20,15 +20,36 @@
                 </div>
             @endforeach
 
-
-            <div class="bg-white overflow-hidden shadow-xs sm:rounded-lg">
-                <div class="p-6 text-gray-900">
-                    {{ __("Seguimiento académico") }}
-                </div>
-            </div>
-
         </div>
     </div>
+
+
+
+
+
+
+
+
+
+
+
+
+ {{-- Sección 3: Cards de inscripciones --}}
+    <x-inscription-cards :scholarships="$scholarships" />
+
+
+
+
+ {{-- Sección 4: Contacto (reutilizable en otras vistas) --}}
+    <x-contact-form title="¿Tenés dudas?" action="/becas/contacto" />
+
+
+
+
+
+
+
+
 
     {{-- @push('scripts')
         <script type="module" src="{{ Vite::asset('resources/js/inscription.js') }}"></script>

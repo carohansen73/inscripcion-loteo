@@ -25,8 +25,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/inicio', [HomeController::class, 'index'])->name('home');
 
     /* Todos los pasos */
-     Route::get('/inscripciones/{inscription}/paso/{step}', [InscriptionController::class, 'index'])
+    Route::get('/inscripciones/{inscription}/paso/{step}', [InscriptionController::class, 'index'])
         ->name('inscripciones.wizard');
+
+    Route::get('/contacto/enviar', [InscriptionController::class, 'index'])
+        ->name('contacto.enviar');
 
 
     /*
