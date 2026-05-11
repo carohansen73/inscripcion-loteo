@@ -1,4 +1,3 @@
-
 <section class="py-12">
     <div class="my-6 grid grid-cols-12  items-stretch">
 
@@ -74,7 +73,15 @@
                             name="email"
                             id="email"
                             value="{{ old('email') }}"
-                            class="block py-2.5 px-0 w-full text-sm text-white bg-transparent border-0 border-b-2 border-gray-500 appearance-none focus:outline-none focus:ring-0 focus:border-sky-500 peer"
+                            class="w-full
+                                rounded-2xl
+                                border border-slate-200
+                                bg-white
+                                px-4 py-3
+                                focus:ring-4
+                                focus:ring-sky-100
+                                focus:border-sky-500
+                                transition"
                             placeholder=" "
                             required
                         />
@@ -143,7 +150,7 @@
     <div class="my-6 grid grid-cols-12 items-stretch gap-4 p-6">
 
         <div class="col-span-12 sm:col-span-4 ">
-            <div class="bg-neutral-primary-soft h-full max-w-sm p-6 rounded-base shadow-xs relative overflow-hidden flex flex-col items-center justify-center text-center">
+            <div class="bg-neutral-primary-soft h-full max-w-sm p-6 rounded-2xl shadow-xs relative overflow-hidden flex flex-col items-center justify-center text-center">
                 <a href="#"  class="mb-3">
                     <svg class="w-28 h-28 text-sky-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" >
                     <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" />
@@ -157,7 +164,7 @@
         </div>
 
        <div class="col-span-12 sm:col-span-4 ">
-            <div class="bg-neutral-primary-soft h-full max-w-sm p-6 rounded-base shadow-xs relative overflow-hidden flex flex-col items-center justify-center text-center">
+            <div class="bg-neutral-primary-soft h-full max-w-sm p-6 rounded-2xl shadow-xs relative overflow-hidden flex flex-col items-center justify-center text-center">
                 <a href="#" class="mb-3">
                     <svg class="w-28 h-28 text-sky-700" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 0 0 6 3.75v16.5a2.25 2.25 0 0 0 2.25 2.25h7.5A2.25 2.25 0 0 0 18 20.25V3.75a2.25 2.25 0 0 0-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" />
@@ -171,7 +178,7 @@
         </div>
 
         <div class="col-span-12 sm:col-span-4 ">
-            <div class="bg-neutral-primary-soft h-full  max-w-sm p-6 rounded-base shadow-xs relative overflow-hidden flex flex-col items-center justify-center text-center">
+            <div class="bg-neutral-primary-soft h-full  max-w-sm p-6 rounded-2xl shadow-xs relative overflow-hidden flex flex-col items-center justify-center text-center">
                 <a href="#"  class="mb-3">
                     <svg class="w-28 h-28 text-pink-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />

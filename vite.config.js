@@ -6,6 +6,7 @@ export default defineConfig({
         laravel({
             input: [
                 'resources/css/app.css',
+                'resources/scss/app.scss',
                 'resources/js/app.js',
                 'resources/js/studentProfile.js',
                 'resources/js/inscription.js',

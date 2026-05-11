@@ -30,12 +30,14 @@
 
 
 
+ {{-- Sección 1: Hero --}}
+    <x-hero-home />
 
 
 
 
  {{-- Sección 3: Cards de inscripciones --}}
-    <x-inscription-cards :scholarships="$scholarships" />
+    <x-inscription-cards-2 :scholarships="$scholarships" />
 
 
 

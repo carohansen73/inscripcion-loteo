@@ -9,7 +9,7 @@
     </div>
 
     <section class="flex justify-center mt-10 mx-6">
-        <div class="bg-white backdrop-blur-lg border border-gray-200 rounded-2xl  shadow-xl w-full md:w-9/12">
+        <div class="bg-white backdrop-blur-lg border border-gray-200 rounded-2xl border border-slate-100 shadow-xl w-full md:w-9/12">
 
 
             {{-- HEADER PASOS --}}

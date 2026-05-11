@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ContactoController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InscriptionAcademicController;
 use App\Http\Controllers\InscriptionController;
@@ -28,18 +29,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/inscripciones/{inscription}/paso/{step}', [InscriptionController::class, 'index'])
         ->name('inscripciones.wizard');
 
-    Route::get('/contacto/enviar', [InscriptionController::class, 'index'])
+    /* Mail desde la sección de contacto */
+    Route::get('/contacto/enviar', [ContactoController::class, 'enviar'])
         ->name('contacto.enviar');
-
-
-    /*
-    Route::get('/inscripciones/{inscription}/paso-1', [StudentProfileController::class, 'index'])
-        ->name('inscripciones.paso1');
-
-        // Paso 2
-    Route::get('/inscripciones/{inscription}/paso-2', [InscriptionAcademicController::class, 'index'])
-        ->name('inscripciones.paso2');
-    */
 });
 
 
