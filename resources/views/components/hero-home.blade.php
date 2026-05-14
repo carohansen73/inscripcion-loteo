@@ -3,11 +3,15 @@
     <!-- GRID -->
     <div class="absolute inset-0 hero-grid opacity-20"></div>
 
-    <!-- MANCHAS -->
-    {{-- <div class="hero-blur hero-blur-1"></div>
-    <div class="hero-blur hero-blur-2"></div> --}}
 
-    <div class="container mx-auto px-8 md:px-16 py-16 relative z-10  bg-gradient-to-r from-slate-50 to-indigo-100">
+
+
+    <div class="container mx-auto px-8 md:px-16 py-16 relative z-10  bg-gradient-to-r from-amber-50 to-indigo-50">
+        <!-- MANCHAS TRANSPARENTES -->
+        <div class="hero-blur hero-blur-1"></div>
+        {{-- <div class="hero-blur hero-blur-2"></div> --}}
+
+        <!-- MANCHA GRANDE -->
        <div class="hero-blob">
             <svg viewBox="0 0 900 700" preserveAspectRatio="none">
                 <path
@@ -31,20 +35,17 @@
                 />
             </svg>
         </div>
-
-
-
         <svg width="0" height="0">
             <defs>
                 <linearGradient id="blobGradient" x1="0%" y1="100%" x2="100%" y2="0%">
                     <!-- pink-400 -->
-            <stop offset="0%" stop-color="#f472b6"/>
+                    <stop offset="0%" stop-color="#f472b6"/>
 
-            <!-- violet-400 -->
-            <stop offset="45%" stop-color="#a78bfa"/>
+                    <!-- violet-400 -->
+                    <stop offset="45%" stop-color="#a78bfa"/>
 
-            <!-- indigo-400 -->
-            <stop offset="100%" stop-color="#818cf8"/>
+                    <!-- indigo-400 -->
+                    <stop offset="100%" stop-color="#818cf8"/>
                 </linearGradient>
             </defs>
         </svg>
@@ -62,10 +63,7 @@
             </linearGradient>
         </defs> --}}
 
-
-
-
-        <div class="grid lg:grid-cols-3 gap-4 items-center">
+        <div class="grid lg:grid-cols-3 gap-4 items-center z-10">
 
             <!-- IZQUIERDA -->
             <div class="md:col-span-2">
@@ -113,19 +111,17 @@
 
                 <div class="flex flex-wrap gap-4">
 
-                    <button class="bg-indigo-500 hover:bg-indigo-400 text-white transition px-6 py-4 rounded-2xl font-semibold">
+                    <button class="bg-indigo-500 hover:bg-indigo-400 text-white transition px-6 py-4 rounded-2xl font-semibold cursor-pointer">
                         Quiero mi beca →
                     </button>
 
-                    <button class="border border-indigo/20 hover:bg-indigo/10 transition px-6 py-4 rounded-2xl font-semibold">
+                    <button class="border border-indigo/20 hover:bg-indigo/10 transition px-6 py-4 rounded-2xl font-semibold cursor-pointer">
                         Ver requisitos
                     </button>
 
                 </div>
 
             </div>
-
-
 
             <!-- DERECHA -->
             {{-- <div class="relative flex justify-center">
@@ -164,16 +160,12 @@
     <!-- MARQUEE -->
     <div class="marquee-wrapper bg-indigo-500 z-50">
         <div class="marquee-content">
-            <span class="mx-6"> • BECA DE TRANSPORTE</span>
-            <span class="mx-6"> • SEGUIMIENTO ACADÉMICO </span>
-            <span class="mx-6"> • INSCRIPCIÓN HASTA 31/03 </span>
-            <span class="mx-6"> • BECA DE ESTUDIO </span>
-            <span class="mx-6"> • BECA DE TRANSPORTE </span>
-            <span class="mx-6"> • SEGUIMIENTO ACADÉMICO </span>
-
-
-
-
+            <span class="mx-12"> • BECA DE TRANSPORTE</span>
+            <span class="mx-12"> • SEGUIMIENTO ACADÉMICO </span>
+            <span class="mx-12"> • INSCRIPCIÓN HASTA 31/03 </span>
+            <span class="mx-12"> • BECA DE ESTUDIO </span>
+            <span class="mx-12"> • BECA DE TRANSPORTE </span>
+            <span class="mx-12"> • SEGUIMIENTO ACADÉMICO </span>
 
         </div>
     </div>

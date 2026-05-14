@@ -3,6 +3,13 @@
 //     min-height: 100vh;
 // }
 
+h1{
+    font-family: "inter", sans-serif;
+  font-weight: 800;
+  font-style: normal;
+  letter-spacing: 25;
+}
+
 /* GRID */
 
 .hero-grid {
@@ -24,10 +31,12 @@
 .hero-blur-1 {
     width: 400px;
     height: 400px;
-    background: rgba(0, 174, 255, 0.415);
+    background: #e0e7ff;
 
     top: -100px;
     left: -100px;
+
+    z-index: -1;
 }
 
 .hero-blur-2 {
