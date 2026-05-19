@@ -30,7 +30,7 @@ class InscriptionController extends Controller
             $totalSteps = 3;
             $stepTitles = [
                 1 => 'Perfil',
-                2 =>  'Académica',
+                2 => 'Académica',
                 3 => 'Tutor responsable',
             ];
 
@@ -38,7 +38,7 @@ class InscriptionController extends Controller
             $totalSteps = 5;
             $stepTitles = [
                 1 => 'Perfil',
-                2 =>  'Académica',
+                2 => 'Académica',
                 3 => 'Tutora/madre',
                 4 => 'Tutor/padre',
                 5 => 'Adicional',
