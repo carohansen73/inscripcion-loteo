@@ -144,7 +144,13 @@ class ParentProfileTest extends TestCase
 
     public function test_rechaza_un_dni_que_ya_es_de_otra_persona(): void
     {
-        Profile::factory()->parent()->create(['dni' => '20111222']);
+        // Progenitor de otro alumno (compartirlo entre hermanos esta pendiente, ver ESTADO.md)
+        $otherParent = Profile::factory()->parent()->create(['dni' => '20111222']);
+        ProfileRelationship::create([
+            'profile_id' => Profile::factory()->create()->id,
+            'related_profile_id' => $otherParent->id,
+            'relationship' => ProfileRelationship::MOTHER,
+        ]);
 
         $this->actingAs($this->user)
             ->postJson($this->url(), $this->parentData())
@@ -219,10 +225,11 @@ class ParentProfileTest extends TestCase
         Storage::disk('public')->assertExists($path);
     }
 
-    public function test_pasar_de_presente_a_ausente_borra_los_datos_personales(): void
+    /** Por ahora no se borra nada: marcar ausente solo desenlaza (ver "Pendiente de hacer" en ESTADO.md) */
+    public function test_pasar_de_presente_a_ausente_desenlaza_pero_no_borra_el_perfil(): void
     {
         $this->actingAs($this->user)->postJson($this->url(), $this->parentData())->assertOk();
-        $this->assertDatabaseHas('profiles', ['dni' => '20111222']);
+        $motherId = Profile::where('dni', '20111222')->value('id');
 
         $this->actingAs($this->user)->post($this->url(), [
             'parent_type' => 'mother',
@@ -231,11 +238,14 @@ class ParentProfileTest extends TestCase
             'absence_certificate' => UploadedFile::fake()->create('declaracion.pdf', 100, 'application/pdf'),
         ], ['Accept' => 'application/json'])->assertOk();
 
-        $this->assertDatabaseMissing('profiles', ['dni' => '20111222']);
-        $this->assertTrue(ProfileRelationship::firstOrFail()->is_absent);
+        $this->assertDatabaseHas('profiles', ['id' => $motherId, 'dni' => '20111222']);
+
+        $relation = ProfileRelationship::firstOrFail();
+        $this->assertTrue($relation->is_absent);
+        $this->assertNull($relation->related_profile_id);
     }
 
-    public function test_pasar_de_ausente_a_presente_borra_el_certificado(): void
+    public function test_pasar_de_ausente_a_presente_conserva_el_certificado_y_no_lo_muestra(): void
     {
         $this->actingAs($this->user)->post($this->url(), [
             'parent_type' => 'mother',
@@ -245,13 +255,38 @@ class ParentProfileTest extends TestCase
         ], ['Accept' => 'application/json'])->assertOk();
         $path = ProfileRelationship::value('absence_certificate_url');
 
-        $this->actingAs($this->user)->postJson($this->url(), $this->parentData())->assertOk();
+        $this->actingAs($this->user)->postJson($this->url(), $this->parentData())
+            ->assertOk()
+            ->assertJsonPath('data.is_absent', false)
+            ->assertJsonPath('data.absence_reason', null)
+            ->assertJsonPath('data.absence_certificate_url', null);
 
-        Storage::disk('public')->assertMissing($path);
+        Storage::disk('public')->assertExists($path);
         $relation = ProfileRelationship::firstOrFail();
         $this->assertFalse($relation->is_absent);
-        $this->assertNull($relation->absence_certificate_url);
         $this->assertNotNull($relation->related_profile_id);
+    }
+
+    public function test_al_volver_a_cargar_al_progenitor_se_reutiliza_su_perfil_huerfano(): void
+    {
+        $this->actingAs($this->user)->postJson($this->url(), $this->parentData())->assertOk();
+        $motherId = Profile::where('dni', '20111222')->value('id');
+
+        $this->actingAs($this->user)->post($this->url(), [
+            'parent_type' => 'mother',
+            'is_absent' => '1',
+            'absence_reason' => 'fallecido',
+            'absence_certificate' => UploadedFile::fake()->create('acta.pdf', 100, 'application/pdf'),
+        ], ['Accept' => 'application/json'])->assertOk();
+
+        // Mismo DNI otra vez: no es un duplicado, es el mismo perfil que quedó sin enlazar
+        $this->actingAs($this->user)
+            ->postJson($this->url(), $this->parentData(['occupation' => 'Jubilada']))
+            ->assertOk();
+
+        $this->assertSame(2, Profile::count()); // alumno + madre (no se creó otra)
+        $this->assertSame($motherId, ProfileRelationship::firstOrFail()->related_profile_id);
+        $this->assertSame('Jubilada', Profile::find($motherId)->occupation);
     }
 
     /* ------------------------------ Dueño de la inscripcion ------------------------------ */
