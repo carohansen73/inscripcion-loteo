@@ -2,136 +2,40 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\StudentProfile;
 use App\Http\Requests\StoreStudentProfileRequest;
-use App\Http\Requests\UpdateStudentProfileRequest;
 use App\Models\Inscription;
+use App\Models\Profile;
 use App\Services\StudentProfileService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
-use Intervention\Image\ImageManager;
-use Intervention\Image\Drivers\Gd\Driver;
 
 class StudentProfileController extends Controller
 {
     /**
-     * Display a listing of the resource.
+     * Crea o actualiza el perfil del alumno logueado.
+     *
+     * La inscripción define qué campos se exigen (estudio pide domicilio, transporte no).
+     * Los errores de validación (incluido CUIL repetido) salen como 422 por el handler de Laravel.
      */
-    public function index(Inscription $inscription)
+    public function store(StoreStudentProfileRequest $request, Inscription $inscription, StudentProfileService $service): JsonResponse
     {
-        return view('student.profile.index', compact('inscription'));
-    }
+        $profile = $service->createOrUpdate($request);
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        //
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(StoreStudentProfileRequest $request, StudentProfileService $service)
-    {
-        try {
-            // Muevo la lógica al Service
-            $profile = $service->createOrUpdate($request);
-
-            // Respuesta con (URLs obtengo del model appends y accessors)
-            return response()->json([
-                'message' => 'Perfil creado',
-                'data' => $profile
-            ], 201);
-
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            return response()->json([
-                'message' => 'Error de validación',
-                'errors' => $e->errors()
-            ], 422);
-        }  catch (\Exception $e) {
-
-            return response()->json([
-                'message' => 'Error del servidor: ' . $e->getMessage()
-            ], 500);
-        }
-
-    }
-
-    /**
-     * para q el admin vea un perfil.
-     */
-    public function show(StudentProfile $studentProfile)
-    {
-        return response()->json($studentProfile);
-    }
-
-     /**
-     * perfil de estudiante del usuario logueado.
-     */
-    public function myProfile(Request $request)
-    {
-        // try {
-        Log::info('Entró a myProfile');
-        \Log::info('REQUEST', $request->all());
-        \Log::info('USER', ['id' => $request->user()->id]);
-
-        $profile = StudentProfile::where('user_id', $request->user()->id)->first();
-        \Log::info('Perfil encontrado', [
-            'profile' => $profile
-        ]);
-
+        // URLs de las imágenes: vienen de los accessors/appends del modelo
         return response()->json([
+            'message' => 'Perfil guardado correctamente',
             'data' => $profile,
-            'message' => 'OK'
-        ]);
-
-        // } catch (\Exception $e) {
-
-        //  dd($request->all());
-
-        //     Log::error($e); // (para debug)
-
-        //     return response()->json([
-        //         'error' => 'Perfil no disponible aún'
-        //     ], 200); //  no tirar 500 para que no sea un error critico
-
-        // }
+        ], $profile->wasRecentlyCreated ? 201 : 200);
     }
 
     /**
-     * Show the form for editing the specified resource.
+     * Devuelve el perfil del alumno logueado (data = null si todavía no lo completó).
      */
-    public function edit(StudentProfile $studentProfile)
+    public function myProfile(Request $request): JsonResponse
     {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(UpdateStudentProfileRequest $request, StudentProfile $studentProfile, StudentProfileService $service)
-    {
-        $profile = $service->update($studentProfile, $request->validated());
-
         return response()->json([
-            'message' => 'Perfil actualizado',
-            'data' => $profile
+            'data' => Profile::where('user_id', $request->user()->id)->first(),
+            'message' => 'OK',
         ]);
     }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(StudentProfile $studentProfile)
-    {
-        //
-    }
-
-
-
-
-
 }

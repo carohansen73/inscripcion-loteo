@@ -11,10 +11,11 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            $table->string('lastname')->after('name');
-            $table->string('dni')->after('lastname');
-            $table->boolean('disabled')->default(false)->after('email');
+        Schema::table('inscriptions', function (Blueprint $table) {
+            $table->foreignId('payee_profile_id')  // quien cobra la beca
+                ->nullable()
+                ->constrained('profiles')
+                ->restrictOnDelete();
         });
     }
 
@@ -23,8 +24,8 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            $table->dropColumn(['lastname', 'dni', 'disabled']);
+        Schema::table('inscriptions', function (Blueprint $table) {
+            $table->dropColumn(['payee_profile_id']);
         });
     }
 };

@@ -22,24 +22,34 @@ class StoreStudentProfileRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
-            //user_id lo saco porque no lo completa el usuairo
+        $rules = [
+            'cuil' => 'required|string|max:15',
+            'name' => 'required|string|max:100',
+            'lastname' => 'required|string|max:100',
+
             'phone' => 'required|string|max:20',
             'birthday' => 'required|date',
-            'marital_state' => 'required|string|max:50',
-            'occupation' => 'required|string|max:100',
-            'income' => 'nullable|numeric|min:0',
 
-            'street' => 'required|string|max:255',
-            'number' => 'required|string|max:10',
-            'floor' => 'nullable|string|max:10',
-            'apartment' => 'nullable|string|max:10',
             'city' => 'required|string|max:255',
             'postcode' => 'nullable|string|max:10',
 
-            'cuil' => 'nullable|string|max:15',
             'front_document' => 'nullable|image|mimes:jpg,jpeg,png,webp,jfif|max:5120',
             'back_document' => 'nullable|image|mimes:jpg,jpeg,png,webp,jfif|max:5120',
         ];
+
+        // La inscripción llega como modelo (el controller la tipa), define qué campos se exigen
+        if ($this->route('inscription')->scholarship->code === 'E') {
+            $rules = array_merge($rules, [
+                'marital_state' => 'required|string|max:50',
+                'occupation'    => 'required|string|max:100',
+                'income'        => 'nullable|numeric|min:0',
+                'street'        => 'required|string|max:255',
+                'number'        => 'required|string|max:10',
+                'floor'         => 'nullable|string|max:10',
+                'apartment'     => 'nullable|string|max:10',
+            ]);
+        }
+
+        return $rules;
     }
 }

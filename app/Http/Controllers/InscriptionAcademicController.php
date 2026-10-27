@@ -63,8 +63,8 @@ class InscriptionAcademicController extends Controller
         // formData.append('period', 'inicial'); //en seguimiento formData.append('period', 'seguimiento');
         // formData.append('file_3', archivoAnalitico);
 
-         Log::info('Inscription recibida:', ['inscription' => $inscription]);
-    Log::info('Request data:', $request->all());
+            Log::info('Inscription recibida:', ['inscription' => $inscription]);
+            Log::info('Request data:', $request->all());
 
 
         if ($inscription->user_id !== auth()->id()) {

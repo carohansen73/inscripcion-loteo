@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 
-class StudentProfile extends Model
+class Profile extends Model
 {
-    /** @use HasFactory<\Database\Factories\StudentProfileFactory> */
+    //
+    /** @use HasFactory<\Database\Factories\ProfileFactory> */
     use HasFactory;
 
     /**
@@ -16,7 +17,12 @@ class StudentProfile extends Model
      * @var list<string>
      */
     protected $fillable = [
+        'name',
+        'lastname',
+
         'user_id',
+        'dni', // solo familiares: el DNI del alumno vive en users.dni
+        'profile_type',
         'phone',
         'birthday',
         'marital_state',
@@ -34,6 +40,7 @@ class StudentProfile extends Model
         'front_document',
         'back_document',
     ];
+
 
     /**
      * Campos que Laravel debe castear (convertir).
@@ -53,6 +60,12 @@ class StudentProfile extends Model
         'back_document_url'
     ];
 
+     /*
+    |--------------------------------------------------------------------------
+    | RELACIONES
+    |--------------------------------------------------------------------------
+    */
+
     /**
      * Relación: pertenece a un usuario
      */
@@ -62,13 +75,16 @@ class StudentProfile extends Model
     }
 
     /**
-     * Accessor
-     * Devuelve el nombre completo del usuario
+     * Relaciones con familiares
+     *
+     * @return void
      */
-    public function getFullNameAttribute()
+    public function relationships()
     {
-        return $this->user->name . ' ' . $this->user->lastname;
+        return $this->hasMany(ProfileRelationship::class);
     }
+
+
 
     public function getFrontDocumentUrlAttribute()
     {
@@ -84,13 +100,23 @@ class StudentProfile extends Model
             : null;
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | HELPERS
+    |--------------------------------------------------------------------------
+    */
+
     /**
      *  Helper
      * Devuelve dirección completa formateada
      */
     public function getFullAddressAttribute()
     {
-        return "{$this->street} {$this->number}, {$this->city}";
+        return "{$this->street} {$this->number} {$this->floor} {$this->apartment}, {$this->city}";
     }
 
+    public function getDocumentoAttribute()
+    {
+        return $this->user?->dni ?? $this->dni;
+    }
 }

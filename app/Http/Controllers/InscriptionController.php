@@ -55,6 +55,20 @@ class InscriptionController extends Controller
                 ->where('step', $step)
                 ->get();
 
+        /* TODO
+        estudio: chequeo si ya tiene un familiar y que agregue el otro (x transporte o x estudio de años anteriores)
+        transporte (si tiene 2 familiares q seleccione uno). o si tiene ade años anteriores
+        $familiaresExistentes = Familiar::where('student_id', $inscription->student_id)->get();
+        */
+
+        // Para pasar madre o padre en pasos 3 y 4
+        $scholarshipCode = $inscription->scholarship->code;
+        $viewStep = $this->resolveStepView($scholarshipCode, $step);
+        $parentType = match(true) {
+            $scholarshipCode !== 'T' && $step === 3 => 'mother',
+            $scholarshipCode !== 'T' && $step === 4 => 'father',
+            default => null,
+        };
 
         return view('student.inscription.wizard', [
             'inscription' => $inscription,
@@ -62,8 +76,20 @@ class InscriptionController extends Controller
             'totalSteps' => $totalSteps,
             'stepTitles' => $stepTitles,
             'requiredFiles' => $requiredFiles,
-            'viewStep' => "student.inscription.steps.step{$step}"
+            'viewStep' => $viewStep,
+            'parentType'    => $parentType ?? null,
         ]);
+    }
+
+
+    private function resolveStepView(string $scholarshipCode, int $step): string
+    {
+        return match(true) {
+            $scholarshipCode === 'T' && $step === 3 => "student.inscription.steps.step3-transport",
+            $scholarshipCode !== 'T' && $step === 3,
+            $scholarshipCode !== 'T' && $step === 4 => "student.inscription.steps.step3-study",
+            default => "student.inscription.steps.step{$step}"
+        };
     }
 
 

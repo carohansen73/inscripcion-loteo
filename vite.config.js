@@ -9,6 +9,7 @@ export default defineConfig({
                 'resources/scss/app.scss',
                 'resources/js/app.js',
                 'resources/js/studentProfile.js',
+                'resources/js/parentProfile.js',
                 'resources/js/inscription.js',
                 'resources/js/utils.js',
             ],

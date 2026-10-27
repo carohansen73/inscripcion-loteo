@@ -58,28 +58,16 @@ class FileTypeSeeder extends Seeder
                 'label'       => 'Negativa ANSES / Recibo de Haberes - Madre',
                 'description' => 'Negativa de ANSES o recibo de haberes/jubilación de la madre.',
             ],
+
             // id 8
-            // ex not_mother
-            [
-                'name'        => 'mother_absence_certificate',
-                'label'       => 'Declaración Jurada / Acta de Defunción - Madre',
-                'description' => 'Declaración jurada de inexistencia de vínculo o acta de defunción de la madre.',
-            ],
-            // id 9
             // ex father_negative
             [
                 'name'        => 'father_income_certificate',
                 'label'       => 'Negativa ANSES / Recibo de Haberes - Padre',
                 'description' => 'Negativa de ANSES o recibo de haberes/jubilación del padre.',
             ],
-            // id 10
-            // ex not_father
-            [
-                'name'        => 'father_absence_certificate',
-                'label'       => 'Declaración Jurada / Acta de Defunción - Padre',
-                'description' => 'Declaración jurada de inexistencia de vínculo o acta de defunción del padre.',
-            ],
-            // id 11
+
+            // id 9
             [
                 'name'        => 'applicant_income_certificate',
                 'label'       => 'Negativa ANSES / Recibo de Haberes - Inscripto',
@@ -87,14 +75,14 @@ class FileTypeSeeder extends Seeder
             ],
             // Seguimiento academico
 
-            // id 12
+            // id 10
             [
                 'name'        => 'approved_subjects',
                 'label'       => 'Materias aprobadas',
                 'description' => 'Documentación que acredite las materias aprobadas hasta el momento.',
             ],
 
-            // id 13
+            // id 11
             [
                 'name'        => 'in_progress_subjects',
                 'label'       => 'Materias cursandose actualmente',

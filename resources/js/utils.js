@@ -65,6 +65,15 @@ export function openSuccessModal(message = 'operación realizada correctamente')
     }, 5000);
 }
 
+export function closeSuccessModal() {
+    const modal = document.getElementById('successModal');
+    if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+};
+
+
 /* en lugar de mostarr el modal de exito puedo modificar el texto del boton guardar!*/
 
 export function showSuccessInBtn(message, onDone) {

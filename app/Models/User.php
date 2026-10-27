@@ -19,8 +19,8 @@ class User extends Authenticatable
      * @var list<string>
      */
     protected $fillable = [
-        'name',
-        'lastname',
+        // 'name',
+        // 'lastname',
         'dni',
         'email',
         'password',
@@ -56,9 +56,19 @@ class User extends Authenticatable
      *
      * @return \Illuminate\Database\Eloquent\Relations\HasOne
      */
-    public function studentProfile()
+    public function profile()
     {
-        return $this->hasOne(StudentProfile::class);
+        return $this->hasOne(Profile::class);
+    }
+
+    /**
+     * Nombre para mostrar: "Nombre Apellido" del perfil, o el email si todavía no lo completó.
+     */
+    public function getDisplayNameAttribute(): string
+    {
+        $profile = $this->profile;
+
+        return $profile ? trim("{$profile->name} {$profile->lastname}") : $this->email;
     }
 
     /**
