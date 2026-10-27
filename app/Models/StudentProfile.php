@@ -65,10 +65,10 @@ class StudentProfile extends Model
      * Accessor
      * Devuelve el nombre completo del usuario
      */
-    public function getFullNameAttribute()
-    {
-        return $this->user->name . ' ' . $this->user->lastname;
-    }
+    // public function getFullNameAttribute()
+    // {
+    //     return $this->user->name . ' ' . $this->user->lastname;
+    // }
 
     public function getFrontDocumentUrlAttribute()
     {

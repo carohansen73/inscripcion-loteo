@@ -44,15 +44,16 @@ Route::middleware('auth')->prefix('api')->group(function () {
     Route::post('/inscriptions', [InscriptionController::class, 'store']);
 
     // Paso 1 - Perfil del estudiante
-    Route::get('/inscriptions/{inscription}/student-profile', [StudentProfileController::class, 'myProfile']);
+    Route::get('/inscriptions/{inscription}/student-profile/me', [StudentProfileController::class, 'myProfile']);
     Route::post('/inscriptions/{inscription}/student-profile', [StudentProfileController::class, 'store']);
+    Route::get('/inscriptions/{inscription}/student-profile', [StudentProfileController::class, 'show']);
 
 
     // Paso 2 - Datos académicos
     Route::post('/inscriptions/{inscription}/academic', [InscriptionAcademicController::class, 'store']);
     Route::get('/inscriptions/{inscription}/academic', [InscriptionAcademicController::class, 'show']);
 
-    //Get archivos requeridos por tipo de inscripción, paso y periodo
+    // Get archivos requeridos por tipo de inscripción, paso y periodo
     Route::get('/inscriptions/{inscription}/required-files', [RequiredFileController::class, 'index']);
 
 });

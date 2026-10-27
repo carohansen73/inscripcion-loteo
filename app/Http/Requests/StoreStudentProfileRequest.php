@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Inscription;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -22,24 +23,40 @@ class StoreStudentProfileRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
-            //user_id lo saco porque no lo completa el usuairo
+        $rules = [
+            'cuil' => 'required|string|max:15',
+            'name' => 'required|string|max:100',
+            'lastname' => 'required|string|max:100',
+
             'phone' => 'required|string|max:20',
             'birthday' => 'required|date',
-            'marital_state' => 'required|string|max:50',
-            'occupation' => 'required|string|max:100',
-            'income' => 'nullable|numeric|min:0',
 
-            'street' => 'required|string|max:255',
-            'number' => 'required|string|max:10',
-            'floor' => 'nullable|string|max:10',
-            'apartment' => 'nullable|string|max:10',
             'city' => 'required|string|max:255',
             'postcode' => 'nullable|string|max:10',
 
-            'cuil' => 'nullable|string|max:15',
             'front_document' => 'nullable|image|mimes:jpg,jpeg,png,webp,jfif|max:5120',
             'back_document' => 'nullable|image|mimes:jpg,jpeg,png,webp,jfif|max:5120',
         ];
+
+        // El controller no tipa el parámetro, así que la ruta trae el id y no el modelo
+        $inscription = $this->route('inscription');
+        if (! $inscription instanceof Inscription) {
+            $inscription = Inscription::findOrFail($inscription);
+        }
+        $isStudy = $inscription->scholarship->code === 'E';
+
+        if ($isStudy) {
+            $rules = array_merge($rules, [
+                'marital_state' => 'required|string|max:50',
+                'occupation'    => 'required|string|max:100',
+                'income'        => 'nullable|numeric|min:0',
+                'street'        => 'required|string|max:255',
+                'number'        => 'required|string|max:10',
+                'floor'         => 'nullable|string|max:10',
+                'apartment'     => 'nullable|string|max:10',
+            ]);
+        }
+
+        return $rules;
     }
 }

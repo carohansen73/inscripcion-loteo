@@ -6,6 +6,7 @@ use App\Models\StudentProfile;
 use App\Http\Requests\StoreStudentProfileRequest;
 use App\Http\Requests\UpdateStudentProfileRequest;
 use App\Models\Inscription;
+use App\Models\Profile;
 use App\Services\StudentProfileService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -15,21 +16,6 @@ use Intervention\Image\Drivers\Gd\Driver;
 
 class StudentProfileController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index(Inscription $inscription)
-    {
-        return view('student.profile.index', compact('inscription'));
-    }
-
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        //
-    }
 
     /**
      * Store a newly created resource in storage.
@@ -42,7 +28,7 @@ class StudentProfileController extends Controller
 
             // Respuesta con (URLs obtengo del model appends y accessors)
             return response()->json([
-                'message' => 'Perfil creado',
+                'message' => 'Perfil creado correctamente',
                 'data' => $profile
             ], 201);
 
@@ -57,31 +43,22 @@ class StudentProfileController extends Controller
                 'message' => 'Error del servidor: ' . $e->getMessage()
             ], 500);
         }
-
-    }
-
-    /**
-     * para q el admin vea un perfil.
-     */
-    public function show(StudentProfile $studentProfile)
-    {
-        return response()->json($studentProfile);
     }
 
      /**
-     * perfil de estudiante del usuario logueado.
+     * Devuelve el perfil del estudiante logueado.
      */
     public function myProfile(Request $request)
     {
         // try {
-        Log::info('Entró a myProfile');
-        \Log::info('REQUEST', $request->all());
-        \Log::info('USER', ['id' => $request->user()->id]);
+        // Log::info('Entró a myProfile');
+        // \Log::info('REQUEST', $request->all());
+        // \Log::info('USER', ['id' => $request->user()->id]);
 
-        $profile = StudentProfile::where('user_id', $request->user()->id)->first();
-        \Log::info('Perfil encontrado', [
-            'profile' => $profile
-        ]);
+        $profile = Profile::where('user_id', $request->user()->id)->first();
+        // \Log::info('Perfil encontrado', [
+        //     'profile' => $profile
+        // ]);
 
         return response()->json([
             'data' => $profile,
@@ -102,36 +79,11 @@ class StudentProfileController extends Controller
     }
 
     /**
-     * Show the form for editing the specified resource.
+     * Devuelve cualquier perfil por ID (para q el admin vea un perfil).
      */
-    public function edit(StudentProfile $studentProfile)
+    public function show(Profile $profile)
     {
-        //
+        return response()->json(['data' => $profile]);
     }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(UpdateStudentProfileRequest $request, StudentProfile $studentProfile, StudentProfileService $service)
-    {
-        $profile = $service->update($studentProfile, $request->validated());
-
-        return response()->json([
-            'message' => 'Perfil actualizado',
-            'data' => $profile
-        ]);
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(StudentProfile $studentProfile)
-    {
-        //
-    }
-
-
-
-
 
 }

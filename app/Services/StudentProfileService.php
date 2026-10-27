@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Http\Requests\StoreStudentProfileRequest;
+use App\Models\Profile;
 use App\Models\StudentProfile;
 use Illuminate\Support\Facades\Storage;
 use Intervention\Image\ImageManager;
@@ -11,25 +13,28 @@ use Exception;
 class StudentProfileService {
 
 
-    public function createOrUpdate($request){
+    public function createOrUpdate(StoreStudentProfileRequest $request): Profile{
 
         // Validación de datos en request
         $validated = $request->validated();
         $userId = auth()->id();
 
-        $profile = StudentProfile::where('user_id', $userId)->first();
+        // Buscar si ya está inscripto
+        $profile = Profile::where('user_id', $userId)->first();
 
-        // Si ya existe el perfil del usuairo hace update, sino create
+        // Si ya existe hacer update filtrando nulls
         if($profile) {
-            $profile->update($validated);
+            $profile->update($this->filterNulls($validated));
         } else{
+            // Perfil nuevo: Create. 1- verifico que no exista ese cuil
             if (StudentProfile::where('cuil', $validated['cuil'])->exists()) {
-                throw new Exception('Ya existe un perfil con ese CUIL');
+                throw new \Exception('Ya existe un perfil con ese CUIL');
             }
 
-            $profile = StudentProfile::create([
+            $profile = Profile::create([
                     ...$validated,
-                    'user_id' => $userId
+                    'user_id' => $userId,
+                    'profile_type' => 'student',
                 ]);
         }
 
@@ -48,36 +53,23 @@ class StudentProfileService {
         return $profile;
     }
 
-    // public function update($request, StudentProfile $profile)
-    // {
-    //     $validated = $request->validated();
+    /**
+     * Filtrar nulls para no pisar campos existentes con null.
+     * TODO: Si neceita borrar un campo se maneja con un endpoint separado
+     * @param [array] $data
+     * @return array $data
+     */
+    private function filterNulls(array $data): array {
+        return array_filter($data, fn($value) => !is_null($value));
+    }
 
-    //     $profile->update($validated);
-
-    //     // 🔥 también manejar imágenes en update
-    //     if ($request->hasFile('front_document')) {
-    //         // opcional: borrar la anterior
-    //         if ($profile->front_document) {
-    //             Storage::disk('public')->delete($profile->front_document);
-    //         }
-
-    //         $profile->front_document = $this->storeImage($request->file('front_document'));
-    //     }
-
-    //     if ($request->hasFile('back_document')) {
-    //         if ($profile->back_document) {
-    //             Storage::disk('public')->delete($profile->back_document);
-    //         }
-
-    //         $profile->back_document = $this->storeImage($request->file('back_document'));
-    //     }
-
-    //     $profile->save();
-
-    //     return $profile;
-    // }
-
-     function storeImage($file) {
+    /**
+     * Almacenar imagenes en public/documents
+     *
+     * @param [file] $file
+     * @return string $path
+     */
+    function storeImage($file): string {
         $manager = new ImageManager(new Driver());
 
         $image = $manager->read($file)
@@ -90,5 +82,7 @@ class StudentProfileService {
 
         return $path;
     }
+
+
 
 }

@@ -22,3 +22,12 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Documentacion local (info sensible, solo seguimiento local)
+CLAUDE.md
+/docs/*
+/.claude/
+
+# Dumps y backups
+*.sql
+*.sql.gz

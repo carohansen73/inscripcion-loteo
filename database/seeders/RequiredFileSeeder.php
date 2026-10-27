@@ -59,17 +59,10 @@ class RequiredFileSeeder extends Seeder
             ],
 
             // Paso 3 - Madre // o certificado ausencia o haberes
+            // TODO ver como hago lo de ausencia o haberes ------------------------------
             [
                 'scholarship_id'  => 1,
                 'file_type_id'    => 7, // (ingresos o negativa)
-                'step'            => 3,
-                'is_required'     => true,
-                'exclusive_group' => 'mother_docs', // o certificado ausencia o haberes
-                'period'          => 'inicial',
-            ],
-            [
-                'scholarship_id'  => 1,
-                'file_type_id'    => 8, // ausencia
                 'step'            => 3,
                 'is_required'     => true,
                 'exclusive_group' => 'mother_docs', // o certificado ausencia o haberes
@@ -79,25 +72,17 @@ class RequiredFileSeeder extends Seeder
             // Paso 4 - Padre // o certificado ausencia o haberes
             [
                 'scholarship_id'  => 1,
-                'file_type_id'    => 9, // (ingresos o negativa)
+                'file_type_id'    => 8, // (ingresos o negativa)
                 'step'            => 4,
                 'is_required'     => true,
                 'exclusive_group' => 'father_docs', // certificado ausencia o haberes
-                'period'          => 'inicial',
-            ],
-            [
-                'scholarship_id'  => 1,
-                'file_type_id'    => 10, // ausencia
-                'step'            => 4,
-                'is_required'     => true,
-                'exclusive_group' => 'father_docs', // o certificado ausencia o haberes excluyente
                 'period'          => 'inicial',
             ],
 
             // Paso 5
             [
                 'scholarship_id'  => 1,
-                'file_type_id'    => 11, // ingresos o negativa anses del estudiante
+                'file_type_id'    => 9, // ingresos o negativa anses del estudiante
                 'step'            => 5,
                 'is_required'     => true,
                 'exclusive_group' => null,
@@ -123,7 +108,7 @@ class RequiredFileSeeder extends Seeder
             ],
             [
                 'scholarship_id'  => 1,
-                'file_type_id'    => 12, // Materias aprobadas
+                'file_type_id'    => 10, // Materias aprobadas
                 'step'            => null,
                 'is_required'     => true,
                 'exclusive_group' => null,
@@ -131,7 +116,7 @@ class RequiredFileSeeder extends Seeder
             ],
             [
                 'scholarship_id'  => 1,
-                'file_type_id'    => 13, // Materias cursandose
+                'file_type_id'    => 11, // Materias cursandose
                 'step'            => null,
                 'is_required'     => true,
                 'exclusive_group' => null,

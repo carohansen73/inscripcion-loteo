@@ -19,8 +19,8 @@ class User extends Authenticatable
      * @var list<string>
      */
     protected $fillable = [
-        'name',
-        'lastname',
+        // 'name',
+        // 'lastname',
         'dni',
         'email',
         'password',
@@ -52,13 +52,23 @@ class User extends Authenticatable
     }
 
     /**
-     * Perfil del usuario (para alumnos)
+     * TODO BORRAR
+     *  ahora con la tabla profile!!!!!!
      *
-     * @return \Illuminate\Database\Eloquent\Relations\HasOne
      */
     public function studentProfile()
     {
         return $this->hasOne(StudentProfile::class);
+    }
+
+     /**
+     * Perfil del usuario (para alumnos)
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasOne
+     */
+    public function Profile()
+    {
+        return $this->hasOne(Profile::class);
     }
 
     /**

@@ -10,14 +10,25 @@
     <input type="hidden" id="profile_id" name="profile_id">
 
     <div class="my-6 grid grid-cols-12 gap-4">
+
+        {{-- aGREGO NOMBRE APELLIDO Y DNI AL PERFIL! --}}
         <div class="col-span-12 sm:col-span-6">
-            <label for="birthday" class="block mb-1.5 text-sm font-medium text-heading">Fecha de nacimiento</label>
-            <input type="date" id="birthday" class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500" required />
+            <label for="name" class="block mb-1.5 text-sm font-medium text-heading">Nombre</label>
+            <input type="text" id="name" class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 " required />
+        </div>
+        <div class="col-span-12 sm:col-span-6">
+            <label for="lastname" class="block mb-1.5 text-sm font-medium text-heading">Apellido</label>
+            <input type="text" id="lastname" class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 " required />
         </div>
 
         <div class="col-span-12 sm:col-span-6">
             <label for="cuil" class="block mb-1.5 text-sm font-medium text-heading">cuil</label>
             <input type="number" id="cuil" class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 " placeholder="27311111110" required />
+        </div>
+
+        <div class="col-span-12 sm:col-span-6">
+            <label for="birthday" class="block mb-1.5 text-sm font-medium text-heading">Fecha de nacimiento</label>
+            <input type="date" id="birthday" class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500" required />
         </div>
 
         <div class="col-span-12 sm:col-span-6">
@@ -53,8 +64,13 @@
 
 
         <div class="col-span-12 sm:col-span-6">
-            <label for="income" class="block mb-1.5 text-sm font-medium text-heading">income</label>
+            <label for="income" class="block mb-1.5 text-sm font-medium text-heading">Ingresos mensuales</label>
             <input type="text" id="income" class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 " placeholder="800000" required />
+        </div>
+
+        {{-- Dirección --}}
+        <div class="col-span-12">
+            <p class="text-sm font-medium text-heading mb-2">Domicilio</p>
         </div>
 
         <div class="col-span-12 sm:col-span-4">
@@ -99,13 +115,13 @@
         </div>
 
         {{-- Fotos del dni --}}
-        <div class="col-span-12 sm:col-span-6">
+        <div class="col-span-12 sm:col-span-6 hidden" id="front_preview_container">
             <a href="#" id="front_preview_link" data-glightbox="title: Frente DNI">
                 <img id="front_preview" class="w-full h-48 object-cover rounded-lg cursor-zoom-in hover:opacity-90 transition-opacity">
             </a>
         </div>
 
-        <div class="col-span-12 sm:col-span-6">
+        <div class="col-span-12 sm:col-span-6 hidden" id="back_preview_container">
             <a href="#" id="back_preview_link" data-glightbox="title: Dorso DNI">
                 <img id="back_preview" class="w-full h-48 object-cover rounded-lg cursor-zoom-in hover:opacity-90 transition-opacity">
             </a>
@@ -119,19 +135,5 @@
     </div>
 </form>
 
-
-
-
-
-
-
+@vite(['resources/js/profile.js'])
 @vite(['resources/js/studentProfile.js'])
-
-
-
-
-
-
-
-
-
