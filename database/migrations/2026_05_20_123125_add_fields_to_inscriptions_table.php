@@ -25,7 +25,8 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('inscriptions', function (Blueprint $table) {
-            $table->dropColumn(['payee_profile_id']);
+            // Primero la clave foránea y su índice, después la columna
+            $table->dropConstrainedForeignId('payee_profile_id');
         });
     }
 };
