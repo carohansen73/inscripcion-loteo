@@ -18,9 +18,9 @@
         @method('patch')
 
         <div>
-            <x-input-label for="name" :value="__('Name')" />
-            <x-text-input id="name" name="name" type="text" class="mt-1 block w-full" :value="old('name', $user->name)" required autofocus autocomplete="name" />
-            <x-input-error class="mt-2" :messages="$errors->get('name')" />
+            <x-input-label for="dni" value="DNI" />
+            <x-text-input id="dni" type="text" class="mt-1 block w-full bg-gray-100" :value="$user->dni" disabled />
+            <p class="mt-1 text-sm text-gray-500">El DNI no se puede modificar. Si es incorrecto, comuníquese con la administración.</p>
         </div>
 
         <div>

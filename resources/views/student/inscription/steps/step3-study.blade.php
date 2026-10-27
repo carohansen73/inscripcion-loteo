@@ -33,8 +33,8 @@
                 <select id="absence_reason" name="absence_reason"
                         class="block w-full rounded-lg border border-gray-300 bg-white p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500">
                     <option value="">Seleccione un motivo</option>
-                    <option value="deceased">Fallecido/a</option>
-                    <option value="no_contact">Sin contacto</option>
+                    <option value="fallecido">Fallecido/a</option>
+                    <option value="no_relacion">Sin contacto</option>
                 </select>
             </div>
 
@@ -225,4 +225,4 @@
 <script>
     const PARENT_TYPE = "{{ $parentType }}";
 </script>
-@vite(['resources/js/parentProfileEstudio.js'])
+@vite(['resources/js/parentProfile.js'])

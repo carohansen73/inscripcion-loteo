@@ -64,8 +64,9 @@ export function createProfileForm(config) {
                 if (!response.ok) throw new Error('Error HTTP: ' + response.status);
 
                 const result = await response.json();
-                if (result) {
-                    // console.log(result.data);
+
+                // data = null cuando la persona todavía no cargó este perfil: el form queda vacío
+                if (result?.data) {
                     fillForm(result.data);
                 }
 
@@ -152,9 +153,9 @@ export function createProfileForm(config) {
                 if (data[urlKey]) {
                     if (preview) preview.src          = data[urlKey];
                     if (link)    link.href             = data[urlKey];
-                    if (container_preview) container.classList.remove('hidden');
+                    if (container_preview) container_preview.classList.remove('hidden');
                 } else {
-                    if (container_preview) container.classList.add('hidden');
+                    if (container_preview) container_preview.classList.add('hidden');
                 }
             });
 

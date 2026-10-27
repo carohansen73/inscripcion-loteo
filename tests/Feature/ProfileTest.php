@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Profile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -28,7 +29,6 @@ class ProfileTest extends TestCase
         $response = $this
             ->actingAs($user)
             ->patch('/profile', [
-                'name' => 'Test User',
                 'email' => 'test@example.com',
             ]);
 
@@ -38,9 +38,37 @@ class ProfileTest extends TestCase
 
         $user->refresh();
 
-        $this->assertSame('Test User', $user->name);
         $this->assertSame('test@example.com', $user->email);
         $this->assertNull($user->email_verified_at);
+    }
+
+    public function test_el_dni_no_se_puede_modificar_desde_el_perfil(): void
+    {
+        $user = User::factory()->create(['dni' => '30111222']);
+
+        $this
+            ->actingAs($user)
+            ->patch('/profile', [
+                'email' => $user->email,
+                'dni' => '99999999',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('30111222', $user->refresh()->dni);
+    }
+
+    public function test_el_menu_muestra_el_nombre_del_perfil_o_el_email(): void
+    {
+        $user = User::factory()->create(['email' => 'ana@example.com']);
+
+        $this->assertSame('ana@example.com', $user->display_name);
+
+        Profile::factory()->create(['user_id' => $user->id, 'name' => 'Ana', 'lastname' => 'Perez']);
+
+        $user = $user->fresh();
+
+        $this->assertSame('Ana Perez', $user->display_name);
+        $this->actingAs($user)->get('/profile')->assertOk()->assertSee('Ana Perez');
     }
 
     public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged(): void
@@ -50,7 +78,6 @@ class ProfileTest extends TestCase
         $response = $this
             ->actingAs($user)
             ->patch('/profile', [
-                'name' => 'Test User',
                 'email' => $user->email,
             ]);
 

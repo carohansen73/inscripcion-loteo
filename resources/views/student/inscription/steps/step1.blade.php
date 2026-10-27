@@ -135,5 +135,5 @@
     </div>
 </form>
 
-@vite(['resources/js/profile.js'])
+{{-- studentProfile.js importa profile.js: no se registra como entry aparte --}}
 @vite(['resources/js/studentProfile.js'])

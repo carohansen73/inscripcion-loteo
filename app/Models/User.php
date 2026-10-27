@@ -52,23 +52,23 @@ class User extends Authenticatable
     }
 
     /**
-     * TODO BORRAR
-     *  ahora con la tabla profile!!!!!!
-     *
-     */
-    public function studentProfile()
-    {
-        return $this->hasOne(StudentProfile::class);
-    }
-
-     /**
      * Perfil del usuario (para alumnos)
      *
      * @return \Illuminate\Database\Eloquent\Relations\HasOne
      */
-    public function Profile()
+    public function profile()
     {
         return $this->hasOne(Profile::class);
+    }
+
+    /**
+     * Nombre para mostrar: "Nombre Apellido" del perfil, o el email si todavía no lo completó.
+     */
+    public function getDisplayNameAttribute(): string
+    {
+        $profile = $this->profile;
+
+        return $profile ? trim("{$profile->name} {$profile->lastname}") : $this->email;
     }
 
     /**

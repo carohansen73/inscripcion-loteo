@@ -7,7 +7,7 @@ import { createProfileForm } from './profile';
 // Armo el config para pasarle a profile
 createProfileForm({
     formId: 'studentProfileForm',
-    getUrl: `/api/inscriptions/${INSCRIPTION_ID}/student-profile`,
+    getUrl: `/api/inscriptions/${INSCRIPTION_ID}/student-profile/me`,
     saveUrl: `/api/inscriptions/${INSCRIPTION_ID}/student-profile`,
     fields: [
         'name', 'lastname', 'cuil',

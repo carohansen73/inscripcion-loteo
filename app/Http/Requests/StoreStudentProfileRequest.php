@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests;
 
-use App\Models\Inscription;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -38,14 +37,8 @@ class StoreStudentProfileRequest extends FormRequest
             'back_document' => 'nullable|image|mimes:jpg,jpeg,png,webp,jfif|max:5120',
         ];
 
-        // El controller no tipa el parámetro, así que la ruta trae el id y no el modelo
-        $inscription = $this->route('inscription');
-        if (! $inscription instanceof Inscription) {
-            $inscription = Inscription::findOrFail($inscription);
-        }
-        $isStudy = $inscription->scholarship->code === 'E';
-
-        if ($isStudy) {
+        // La inscripción llega como modelo (el controller la tipa), define qué campos se exigen
+        if ($this->route('inscription')->scholarship->code === 'E') {
             $rules = array_merge($rules, [
                 'marital_state' => 'required|string|max:50',
                 'occupation'    => 'required|string|max:100',

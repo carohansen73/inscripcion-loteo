@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 class Profile extends Model
 {
     //
-      /** @use HasFactory<\Database\Factories\StudentProfileFactory> */
+    /** @use HasFactory<\Database\Factories\ProfileFactory> */
     use HasFactory;
 
     /**
@@ -21,6 +21,8 @@ class Profile extends Model
         'lastname',
 
         'user_id',
+        'dni', // solo familiares: el DNI del alumno vive en users.dni
+        'profile_type',
         'phone',
         'birthday',
         'marital_state',
