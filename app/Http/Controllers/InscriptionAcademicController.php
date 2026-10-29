@@ -10,7 +10,6 @@ use App\Http\Requests\UpdateInscriptionAcademicRequest;
 use App\Models\Inscription;
 use App\Services\InscriptionAcademicService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
 
 class InscriptionAcademicController extends Controller
 {
@@ -63,10 +62,6 @@ class InscriptionAcademicController extends Controller
         // formData.append('period', 'inicial'); //en seguimiento formData.append('period', 'seguimiento');
         // formData.append('file_3', archivoAnalitico);
 
-            Log::info('Inscription recibida:', ['inscription' => $inscription]);
-            Log::info('Request data:', $request->all());
-
-
         if ($inscription->user_id !== auth()->id()) {
             abort(403);
         }
@@ -113,15 +108,7 @@ class InscriptionAcademicController extends Controller
     // public function show(InscriptionAcademic $inscriptionAcademic)
     public function show(Request $request, Inscription $inscription)
     {
-        // try {
-        Log::info('Entró a show en AcademicController');
-        \Log::info('REQUEST', $request->all());
-        \Log::info('USER', ['id' => $request->user()->id]);
-
         $academicData = InscriptionAcademic::where('inscription_id', $inscription->id)->first();
-        \Log::info('Inscripción academica encontrada', [
-            'academicData' => $academicData
-        ]);
 
         return response()->json([
             'data' => $academicData // si es null, devuelve { data: null }
