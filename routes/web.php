@@ -22,7 +22,7 @@ Route::get('/', function () {
 
 /*   ---   RUTAS PANTALLAS   ---   */
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'verified'])->group(function () {
     // Inscripción
     Route::get('/inicio', [HomeController::class, 'index'])->name('home');
 
@@ -40,7 +40,7 @@ Route::middleware('auth')->group(function () {
 
 // resource → incluye vistas (create, edit) / apiResource → solo endpoints API
 // Si paso las rutas a api.php no usa csrf, para seguridad debo agregar + Sanctum -> ver a futuro o dejar asi!
-Route::middleware('auth')->prefix('api')->group(function () {
+Route::middleware(['auth', 'verified'])->prefix('api')->group(function () {
     // Crear inscripción
     Route::post('/inscriptions', [InscriptionController::class, 'store']);
 

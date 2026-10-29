@@ -1,0 +1,33 @@
+{{--
+    Botón de la identidad visual. Con `href` se dibuja como enlace, sin `href` como botón.
+    Variantes: primary (indigo), outline (borde), gradient (rosa → indigo). Tamaños: md, lg.
+--}}
+@props([
+    'variant' => 'primary',
+    'size' => 'md',
+    'href' => null,
+])
+
+@php
+    $variants = [
+        'primary' => 'bg-brand text-white hover:bg-brand-light',
+        'outline' => 'border border-brand/20 text-slate-800 hover:bg-brand/10',
+        'gradient' => 'bg-brand-gradient text-white hover:opacity-90',
+    ];
+
+    $sizes = [
+        'md' => 'px-5 py-3 text-sm rounded-xl',
+        'lg' => 'px-6 py-4 rounded-2xl',
+    ];
+
+    $classes = 'inline-flex items-center justify-center gap-2 font-semibold transition cursor-pointer '
+        .'focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 '
+        .($variants[$variant] ?? $variants['primary']).' '
+        .($sizes[$size] ?? $sizes['md']);
+@endphp
+
+@if ($href)
+    <a href="{{ $href }}" {{ $attributes->merge(['class' => $classes]) }}>{{ $slot }}</a>
+@else
+    <button {{ $attributes->merge(['type' => 'button', 'class' => $classes]) }}>{{ $slot }}</button>
+@endif

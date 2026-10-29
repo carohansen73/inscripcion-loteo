@@ -13,7 +13,8 @@
 
 
             {{-- HEADER PASOS --}}
-            <div class="mb-6 grid grid-cols-{{ $totalSteps }} gap-4 bg-gray-200 rounded-t-2xl">
+            <div class="mb-6 grid gap-4 bg-gray-200 rounded-t-2xl"
+                 style="grid-template-columns: repeat({{ $totalSteps }}, minmax(0, 1fr))">
                 @for ($i = 1; $i <= $totalSteps; $i++)
                     <div class="flex justify-center items-center py-4">
                         <div class="

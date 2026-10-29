@@ -72,7 +72,7 @@ class InscriptionFlowTest extends TestCase
             'email' => 'ana@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
-        ])->assertRedirect(route('dashboard', absolute: false));
+        ])->assertRedirect(route('home', absolute: false));
 
         $this->assertAuthenticated();
         $this->assertDatabaseHas('users', ['dni' => '30111222', 'email' => 'ana@example.com']);
