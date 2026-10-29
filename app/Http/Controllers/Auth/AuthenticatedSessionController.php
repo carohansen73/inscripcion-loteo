@@ -26,19 +26,10 @@ class AuthenticatedSessionController extends Controller
     {
         $request->authenticate();
 
-        // Si el user está deshabilitado no dejo que inicie sesión.
-        if (Auth::user()->disabled) {
-            Auth::logout();
-
-            return back()->withErrors([
-                'email' => 'Usuario deshabilitado.',
-            ]);
-        }
-
         $request->session()->regenerate();
 
         // if ($request->user()->role === 'admin') {
-              return redirect()->intended(route('home', absolute: false));
+        return redirect()->intended(route('home', absolute: false));
         // }
 
         // return redirect()->intended(route('home', absolute: false));

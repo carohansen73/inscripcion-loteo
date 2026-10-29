@@ -26,7 +26,6 @@ class User extends Authenticatable implements MustVerifyEmail
         'dni',
         'email',
         'password',
-        'disabled',
     ];
 
     /**
@@ -49,8 +48,23 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
-            'disabled' => 'boolean',
+            'disabled_at' => 'datetime',
         ];
+    }
+
+    public function isDisabled(): bool
+    {
+        return $this->disabled_at !== null;
+    }
+
+    public function disable(): void
+    {
+        $this->forceFill(['disabled_at' => now()])->save();
+    }
+
+    public function enable(): void
+    {
+        $this->forceFill(['disabled_at' => null])->save();
     }
 
     /**

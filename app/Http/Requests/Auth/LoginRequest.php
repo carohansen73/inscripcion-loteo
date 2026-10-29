@@ -50,6 +50,14 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        if (Auth::user()->isDisabled()) {
+            Auth::logout();
+
+            throw ValidationException::withMessages([
+                'email' => __('account.disabled'),
+            ]);
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 
