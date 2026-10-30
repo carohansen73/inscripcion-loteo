@@ -27,6 +27,17 @@ class CallFactory extends Factory
         ];
     }
 
+    /**
+     * Seguimiento de mitad de año abierto ahora.
+     */
+    public function followUpOpen(): static
+    {
+        return $this->state(fn () => [
+            'follow_up_opens_at' => now()->subDay(),
+            'follow_up_closes_at' => now()->addWeek(),
+        ]);
+    }
+
     public function closed(): static
     {
         return $this->state(fn () => [

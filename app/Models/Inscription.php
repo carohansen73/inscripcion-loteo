@@ -27,7 +27,6 @@ class Inscription extends Model
         'career',
         'career_year',
         'institution_id',
-        'institution_other',
         'establishment_city',
         'housing',
         'has_vehicle',

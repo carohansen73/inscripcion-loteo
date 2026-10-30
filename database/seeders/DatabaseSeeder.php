@@ -14,6 +14,10 @@ class DatabaseSeeder extends Seeder
         $this->call([
             RoleSeeder::class,
             ScholarshipSeeder::class,
+            CallSeeder::class,
+            InstitutionSeeder::class,
+            DocumentTypeSeeder::class,
+            DocumentRequirementSeeder::class,
         ]);
     }
 }

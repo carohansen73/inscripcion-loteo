@@ -22,6 +22,8 @@ class Call extends Model
         'name',
         'opens_at',
         'closes_at',
+        'follow_up_opens_at',
+        'follow_up_closes_at',
     ];
 
     protected function casts(): array
@@ -29,6 +31,8 @@ class Call extends Model
         return [
             'opens_at' => 'datetime',
             'closes_at' => 'datetime',
+            'follow_up_opens_at' => 'datetime',
+            'follow_up_closes_at' => 'datetime',
         ];
     }
 
@@ -37,6 +41,20 @@ class Call extends Model
         $at ??= now();
 
         return $at->greaterThanOrEqualTo($this->opens_at) && $at->lessThan($this->closes_at);
+    }
+
+    /**
+     * Seguimiento de mitad de año (solo Estudio). Sin fechas cargadas, está cerrado.
+     */
+    public function isFollowUpOpen(?CarbonInterface $at = null): bool
+    {
+        if ($this->follow_up_opens_at === null || $this->follow_up_closes_at === null) {
+            return false;
+        }
+
+        $at ??= now();
+
+        return $at->greaterThanOrEqualTo($this->follow_up_opens_at) && $at->lessThan($this->follow_up_closes_at);
     }
 
     public function inscriptions(): HasMany

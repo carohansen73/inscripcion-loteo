@@ -180,6 +180,14 @@ class SchemaTest extends TestCase
         $this->assertFalse(Call::factory()->notOpenYet()->create()->isOpen());
     }
 
+    public function test_el_seguimiento_esta_abierto_solo_entre_sus_fechas(): void
+    {
+        $this->assertTrue(Call::factory()->followUpOpen()->create()->isFollowUpOpen());
+        $this->assertFalse(Call::factory()->create()->isFollowUpOpen(), 'Sin fechas está cerrado');
+        $this->assertFalse(Call::factory()->followUpOpen()->create()->isFollowUpOpen(now()->addMonth()));
+        $this->assertFalse(Call::factory()->followUpOpen()->create()->isFollowUpOpen(now()->subWeek()));
+    }
+
     public function test_un_requisito_no_se_repite_para_la_misma_beca_tipo_y_sujeto(): void
     {
         $requirement = DocumentRequirement::factory()->create();
