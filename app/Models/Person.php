@@ -57,6 +57,15 @@ class Person extends Model
         return $name === '' ? null : $name;
     }
 
+    /**
+     * Menor de edad (config/becas.php). Sin fecha de nacimiento se considera menor
+     */
+    public function isMinor(): bool
+    {
+        return $this->birth_date === null
+            || $this->birth_date->age < config('becas.majority_age');
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

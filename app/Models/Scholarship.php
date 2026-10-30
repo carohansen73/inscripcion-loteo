@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ScholarshipType;
 use Database\Factories\ScholarshipFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -29,6 +30,11 @@ class Scholarship extends Model
         return [
             'is_active' => 'boolean',
         ];
+    }
+
+    public function type(): ScholarshipType
+    {
+        return ScholarshipType::fromScholarship($this);
     }
 
     public function documentRequirements(): HasMany
