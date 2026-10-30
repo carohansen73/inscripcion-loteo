@@ -4,7 +4,7 @@
     <x-scholarship-cards :scholarships="$scholarships" />
 
     {{-- Contacto (reutilizable en otras vistas) --}}
-    <x-contact-form title="¿Tenés dudas?" action="/becas/contacto" />
+    <x-contact-form />
 
     @vite(['resources/js/inscription.js'])
 </x-app-layout>

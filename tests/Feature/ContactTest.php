@@ -1,0 +1,81 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Mail\ContactInquiry;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+use Tests\TestCase;
+
+class ContactTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /**
+     * @param  array<string, string>  $override
+     * @return array<string, string>
+     */
+    private function datos(array $override = []): array
+    {
+        return array_merge([
+            'nombre' => 'Ana Pérez',
+            'email' => 'ana@example.com',
+            'telefono' => '2983 55-5555',
+            'mensaje' => '¿Hasta cuándo puedo inscribirme?',
+        ], $override);
+    }
+
+    public function test_la_consulta_se_manda_por_mail_con_el_nombre_en_el_asunto(): void
+    {
+        Mail::fake();
+
+        $this->post('/contacto', $this->datos())->assertSessionHas('contacto_ok');
+
+        Mail::assertSent(ContactInquiry::class, function (ContactInquiry $mail) {
+            return $mail->nombre === 'Ana Pérez'
+                && $mail->hasReplyTo('ana@example.com')
+                && $mail->envelope()->subject === 'Consulta de becas — Ana Pérez';
+        });
+    }
+
+    public function test_exige_los_datos_y_no_manda_nada_si_son_invalidos(): void
+    {
+        Mail::fake();
+
+        $this->post('/contacto', $this->datos(['email' => 'no-es-un-mail']))->assertSessionHasErrors('email');
+        $this->post('/contacto', $this->datos(['mensaje' => '']))->assertSessionHasErrors('mensaje');
+        $this->post('/contacto', $this->datos(['telefono' => 'llamame']))->assertSessionHasErrors('telefono');
+        $this->post('/contacto', $this->datos(['nombre' => "Ana\r\nBcc: otro@example.com"]))->assertSessionHasErrors('nombre');
+
+        Mail::assertNothingSent();
+    }
+
+    public function test_nombre_email_telefono_y_mensaje_son_obligatorios(): void
+    {
+        $this->post('/contacto', [])
+            ->assertSessionHasErrors(['nombre', 'email', 'telefono', 'mensaje']);
+    }
+
+    public function test_el_formulario_de_la_home_apunta_a_la_ruta_de_contacto(): void
+    {
+        $this->withoutVite();
+
+        $this->actingAs(User::factory()->create())
+            ->get('/inicio')
+            ->assertSee('action="'.route('contacto.enviar').'"', false)
+            ->assertSee('name="mensaje"', false);
+    }
+
+    public function test_limita_a_5_consultas_por_hora_desde_la_misma_ip(): void
+    {
+        Mail::fake();
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/contacto', $this->datos())->assertSessionHas('contacto_ok');
+        }
+
+        $this->post('/contacto', $this->datos())->assertStatus(429);
+        Mail::assertSentCount(5);
+    }
+}

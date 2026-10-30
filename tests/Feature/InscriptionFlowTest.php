@@ -25,6 +25,7 @@ class InscriptionFlowTest extends TestCase
     use DatabaseTruncation;
 
     private const ESTUDIO = 1;
+
     private const TRANSPORTE = 2;
 
     protected function setUp(): void
@@ -363,5 +364,4 @@ class InscriptionFlowTest extends TestCase
             ->postJson("/api/inscriptions/{$inscription->id}/academic", $this->academicData(['career' => '']))
             ->assertStatus(422);
     }
-
 }

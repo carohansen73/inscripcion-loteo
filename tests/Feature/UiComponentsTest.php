@@ -33,6 +33,13 @@ class UiComponentsTest extends TestCase
             ->assertSee('type="submit"', false);
     }
 
+    public function test_el_boton_tiene_destello_solo_si_se_pide(): void
+    {
+        $this->blade('<x-ui.button shine>Ok</x-ui.button>')->assertSee('btn-shine', false);
+        $this->blade('<x-ui.button shine href="/x">Ok</x-ui.button>')->assertSee('btn-shine', false);
+        $this->blade('<x-ui.button>Ok</x-ui.button>')->assertDontSee('btn-shine', false);
+    }
+
     public function test_el_badge_tiene_version_con_borde_y_punto(): void
     {
         $this->blade('<x-ui.badge tone="accent">Etiqueta</x-ui.badge>')

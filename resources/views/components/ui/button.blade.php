@@ -1,11 +1,13 @@
 {{--
     Botón de la identidad visual. Con `href` se dibuja como enlace, sin `href` como botón.
     Variantes: primary (indigo), outline (borde), gradient (rosa → indigo). Tamaños: md, lg.
+    `shine` agrega el destello de luz al pasar el mouse (clase btn-shine en resources/css/app.css).
 --}}
 @props([
     'variant' => 'primary',
     'size' => 'md',
     'href' => null,
+    'shine' => false,
 ])
 
 @php
@@ -23,7 +25,8 @@
     $classes = 'inline-flex items-center justify-center gap-2 font-semibold transition cursor-pointer '
         .'focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 '
         .($variants[$variant] ?? $variants['primary']).' '
-        .($sizes[$size] ?? $sizes['md']);
+        .($sizes[$size] ?? $sizes['md'])
+        .($shine ? ' btn-shine' : '');
 @endphp
 
 @if ($href)

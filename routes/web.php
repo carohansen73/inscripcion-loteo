@@ -30,10 +30,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/inscripciones/{inscription}/paso/{step}', [InscriptionController::class, 'index'])
         ->name('inscripciones.wizard');
 
-    /* Mail desde la sección de contacto */
-    Route::get('/contacto/enviar', [ContactoController::class, 'enviar'])
-        ->name('contacto.enviar');
 });
+
+/* Mail desde la sección de contacto (pública: va a estar en la home sin sesión) */
+Route::post('/contacto', [ContactoController::class, 'enviar'])
+    ->middleware('throttle:contact')
+    ->name('contacto.enviar');
 
 
 /*   ---   RUTAS API   ---   */

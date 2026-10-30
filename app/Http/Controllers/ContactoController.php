@@ -2,36 +2,24 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ContactRequest;
 use App\Mail\ContactInquiry;
-use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Mail;
 
 class ContactoController extends Controller
 {
-    public function enviar(Request $request)
+    public function enviar(ContactRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'nombre'   => 'required|string|max:100',
-            'apellido' => 'required|string|max:100',
-            'email'    => 'required|email|max:200',
-            'telefono' => 'nullable|string|max:30',
-            'mensaje'  => 'required|string|max:2000',
-        ], [
-            'nombre.required'   => 'El nombre es obligatorio.',
-            'apellido.required' => 'El apellido es obligatorio.',
-            'email.required'    => 'El email es obligatorio.',
-            'email.email'       => 'El email no tiene un formato válido.',
-            'mensaje.required'  => 'Por favor escribí tu consulta.',
-        ]);
+        $datos = $request->validated();
 
-        Mail::to('becas@tresarroyos.gov.ar')->send(new ContactInquiry(
-            nombre:   $validated['nombre'],
-            apellido: $validated['apellido'],
-            email:    $validated['email'],
-            telefono: $validated['telefono'] ?? '',
-            mensaje:  $validated['mensaje'],
+        Mail::to('carolina.hansen@tresarroyos.gov.ar')->send(new ContactInquiry(
+            nombre: $datos['nombre'],
+            email: $datos['email'],
+            telefono: $datos['telefono'],
+            mensaje: $datos['mensaje'],
         ));
 
-        return back()->with('contacto_ok', true);
+        return redirect(url()->previous().'#contacto')->with('contacto_ok', true);
     }
 }

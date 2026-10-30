@@ -1,8 +1,8 @@
 {{-- Sección de contacto sobre fondo oscuro. --}}
-<x-ui.section tone="dark">
-    <div class="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-12 pb-16">
+<x-ui.section tone="dark" id="contacto">
+    <div class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-5 gap-12 pb-16">
 
-        <div>
+        <div class="md:col-span-2">
             <h2 class="font-display text-3xl font-bold text-white mb-3">¿Necesitás ayuda?</h2>
             <p class="text-sm text-neutral-400 leading-relaxed mb-10 max-w-xs">
                 Nuestro equipo está listo para ayudarte.
@@ -28,14 +28,34 @@
             </x-ui.icon-item>
         </div>
 
-        <div class="bg-neutral-900 border border-neutral-800 rounded-2xl p-7 flex flex-col gap-3.5">
-            <x-ui.input dark id="contact-name" placeholder="Nombre completo" />
-            <x-ui.input dark type="email" id="contact-email" placeholder="Tu email" />
-            <x-ui.textarea dark id="contact-message" placeholder="¿En qué podemos ayudarte?" />
+        <form method="POST" action="{{ route('contacto.enviar') }}"
+              class="md:col-span-3 bg-neutral-900 border border-neutral-800 rounded-2xl p-7 flex flex-col gap-3.5">
+            @csrf
 
-            <x-ui.button variant="gradient" class="w-full" onclick="handleContactSubmit()">
+            @if (session('contacto_ok'))
+                <p role="status" class="text-sm rounded-xl bg-emerald-950 border border-emerald-800 text-emerald-300 px-4 py-3">
+                    ¡Listo! Recibimos tu consulta y te respondemos por email.
+                </p>
+            @endif
+
+            @if ($errors->any())
+                <ul role="alert" class="text-sm rounded-xl bg-red-950 border border-red-800 text-red-300 px-4 py-3 list-disc list-inside">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            @endif
+
+            <x-ui.input dark name="nombre" :value="old('nombre')" placeholder="Nombre y apellido" aria-label="Nombre y apellido" autocomplete="name" required />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <x-ui.input dark type="email" name="email" :value="old('email')" placeholder="Tu email" aria-label="Email" autocomplete="email" required />
+                <x-ui.input dark type="tel" name="telefono" :value="old('telefono')" placeholder="Tu teléfono (WhatsApp)" aria-label="Teléfono (WhatsApp)" autocomplete="tel" inputmode="tel" required />
+            </div>
+            <x-ui.textarea dark name="mensaje" placeholder="¿En qué podemos ayudarte?" aria-label="Mensaje" required>{{ old('mensaje') }}</x-ui.textarea>
+
+            <x-ui.button variant="gradient" type="submit" class="w-full" shine>
                 Enviar mensaje
             </x-ui.button>
-        </div>
+        </form>
     </div>
 </x-ui.section>

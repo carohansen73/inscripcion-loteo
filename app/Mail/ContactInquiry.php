@@ -3,7 +3,6 @@
 namespace App\Mail;
 
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
@@ -18,12 +17,11 @@ class ContactInquiry extends Mailable
      * Create a new message instance.
      */
     public function __construct(public string $nombre,
-        public string $apellido,
         public string $email,
         public string $telefono,
-        public string $mensaje,)
+        public string $mensaje, )
     {
-      //
+        //
     }
 
     /**
@@ -33,7 +31,7 @@ class ContactInquiry extends Mailable
     {
         return new Envelope(
             replyTo: [$this->email],
-            subject: 'Consulta de becas — {$this->nombre} {$this->apellido}',
+            subject: "Consulta de becas — {$this->nombre}",
         );
     }
 

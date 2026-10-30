@@ -75,6 +75,22 @@ class RegistrationTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_limita_a_10_registros_por_hora_desde_la_misma_ip(): void
+    {
+        for ($i = 1; $i <= 10; $i++) {
+            $this->post('/register', $this->datos([
+                'dni' => (string) (30000000 + $i),
+                'email' => "alumno{$i}@example.com",
+            ]));
+            auth()->logout();
+        }
+
+        $this->post('/register', $this->datos(['dni' => '30000099', 'email' => 'otro@example.com']))
+            ->assertStatus(429);
+
+        $this->assertDatabaseMissing('users', ['dni' => '30000099']);
+    }
+
     public function test_email_repetido_no_registra(): void
     {
         User::factory()->create(['email' => 'test@example.com']);

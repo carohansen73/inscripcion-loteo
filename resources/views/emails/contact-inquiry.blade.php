@@ -7,18 +7,16 @@
     <table style="width:100%; border-collapse: collapse; margin-top: 16px;">
         <tr>
             <td style="padding: 8px 0; font-weight: bold; width: 140px;">Nombre:</td>
-            <td>{{ $nombre }} {{ $apellido }}</td>
+            <td>{{ $nombre }}</td>
         </tr>
         <tr>
             <td style="padding: 8px 0; font-weight: bold;">Email:</td>
             <td><a href="mailto:{{ $email }}">{{ $email }}</a></td>
         </tr>
-        @if($telefono)
         <tr>
-            <td style="padding: 8px 0; font-weight: bold;">Teléfono:</td>
+            <td style="padding: 8px 0; font-weight: bold;">Teléfono (WhatsApp):</td>
             <td>{{ $telefono }}</td>
         </tr>
-        @endif
     </table>
 
     <hr style="margin: 20px 0; border-color: #e5e7eb;">

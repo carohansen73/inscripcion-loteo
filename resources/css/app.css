@@ -41,6 +41,41 @@
   background: linear-gradient(135deg, var(--color-accent), var(--color-brand));
 }
 
+/* Animación destello de luz para botones.
+   No se muestra si la persona pidió menos movimiento en su sistema. */
+@keyframes shine-sweep {
+  from { transform: translateX(-150%) skewX(-20deg); }
+  to { transform: translateX(300%) skewX(-20deg); }
+}
+
+@utility btn-shine {
+  position: relative;
+  overflow: hidden;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 50%;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.45), transparent);
+    transform: translateX(-150%) skewX(-20deg);
+  }
+
+  &:hover::after,
+  &:focus-visible::after {
+    animation: shine-sweep 0.8s ease-in-out;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      display: none;
+    }
+  }
+}
+
 /*
   The default border color has changed to `currentcolor` in Tailwind CSS v4,
   so we've added these compatibility styles to make sure everything still

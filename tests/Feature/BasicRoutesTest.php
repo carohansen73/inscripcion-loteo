@@ -2,14 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Mail\ContactInquiry;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 /**
- * Red de seguridad de las rutas principales: acceso, contacto y configuracion de seguridad.
+ * Red de seguridad de las rutas principales: acceso y configuracion de seguridad.
  */
 class BasicRoutesTest extends TestCase
 {
@@ -30,7 +28,7 @@ class BasicRoutesTest extends TestCase
 
     public function test_las_pantallas_privadas_redirigen_al_login(): void
     {
-        foreach (['/inicio', '/dashboard', '/profile', '/inscripciones/1/paso/1', '/contacto/enviar'] as $url) {
+        foreach (['/inicio', '/dashboard', '/profile', '/inscripciones/1/paso/1'] as $url) {
             $this->get($url)->assertRedirect(route('login'));
         }
     }
@@ -60,38 +58,6 @@ class BasicRoutesTest extends TestCase
         $this->actingAs(User::factory()->create())->post('/logout')->assertRedirect('/');
 
         $this->assertGuest();
-    }
-
-    /* ------------------------------ Contacto ------------------------------ */
-
-    public function test_el_formulario_de_contacto_envia_el_mail_a_becas(): void
-    {
-        Mail::fake();
-
-        $this->actingAs(User::factory()->create())
-            ->get('/contacto/enviar?'.http_build_query([
-                'nombre' => 'Ana',
-                'apellido' => 'Perez',
-                'email' => 'ana@example.com',
-                'telefono' => '2983555555',
-                'mensaje' => 'Quiero consultar los requisitos.',
-            ]))
-            ->assertSessionHas('contacto_ok');
-
-        Mail::assertSent(ContactInquiry::class, fn (ContactInquiry $mail) => $mail->hasTo('becas@tresarroyos.gov.ar')
-            && $mail->hasReplyTo('ana@example.com')
-            && $mail->nombre === 'Ana');
-    }
-
-    public function test_el_formulario_de_contacto_valida_los_campos(): void
-    {
-        Mail::fake();
-
-        $this->actingAs(User::factory()->create())
-            ->get('/contacto/enviar')
-            ->assertSessionHasErrors(['nombre', 'apellido', 'email', 'mensaje']);
-
-        Mail::assertNothingSent();
     }
 
     /* ------------------------------ Configuracion de Laravel 13 ------------------------------ */
