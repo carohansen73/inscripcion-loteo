@@ -5,6 +5,4 @@
 
     {{-- Contacto (reutilizable en otras vistas) --}}
     <x-contact-form />
-
-    @vite(['resources/js/inscription.js'])
 </x-app-layout>

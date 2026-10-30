@@ -3,19 +3,22 @@
 namespace Database\Seeders;
 
 use App\Models\Scholarship;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class ScholarshipSeeder extends Seeder
 {
     /**
-     * Run the database seeds.
+     * Idempotente: se puede correr todas las veces que haga falta.
      */
     public function run(): void
     {
-         Scholarship::insert([
-            ['code' => 'E', 'type' => 'estudio' ],
-            ['code' => 'T', 'type' => 'transporte' ],
-        ]);
+        $scholarships = [
+            ['code' => 'study', 'name' => 'Beca de Estudio', 'sort' => 1],
+            ['code' => 'transport', 'name' => 'Beca de Transporte', 'sort' => 2],
+        ];
+
+        foreach ($scholarships as $scholarship) {
+            Scholarship::updateOrCreate(['code' => $scholarship['code']], $scholarship);
+        }
     }
 }

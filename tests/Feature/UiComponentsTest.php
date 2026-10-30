@@ -103,12 +103,12 @@ class UiComponentsTest extends TestCase
             ->assertDontSee('marquee-content', false);
     }
 
-    public function test_la_home_muestra_una_tarjeta_por_beca_con_su_id(): void
+    public function test_la_home_muestra_una_tarjeta_por_beca_activa(): void
     {
         $this->withoutVite();
 
-        $estudio = Scholarship::create(['code' => 'E', 'type' => 'estudio']);
-        $transporte = Scholarship::create(['code' => 'T', 'type' => 'transporte']);
+        Scholarship::factory()->study()->create();
+        Scholarship::factory()->transport()->create();
 
         $this->actingAs(User::factory()->create())
             ->get('/inicio')
@@ -116,9 +116,20 @@ class UiComponentsTest extends TestCase
             ->assertSee('Beca estudio')
             ->assertSee('Beca transporte')
             ->assertSee('Seguimiento académico')
-            ->assertSee("createInscription({$estudio->id})", false)
-            ->assertSee("createInscription({$transporte->id})", false)
             ->assertSee('Tu futuro', false)
             ->assertSee('¿Necesitás ayuda?');
+    }
+
+    public function test_la_home_no_muestra_las_becas_inactivas(): void
+    {
+        $this->withoutVite();
+
+        Scholarship::factory()->study()->create();
+        Scholarship::factory()->transport()->create(['is_active' => false]);
+
+        $this->actingAs(User::factory()->create())
+            ->get('/inicio')
+            ->assertSee('Apoyo económico para estudios superiores')
+            ->assertDontSee('Subsidio para movilidad al establecimiento');
     }
 }

@@ -3,8 +3,11 @@
 namespace App\Http\Requests\Auth;
 
 use App\Models\User;
+use App\Services\UserRegistrationService;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 class RegisterRequest extends FormRequest
@@ -30,7 +33,15 @@ class RegisterRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'dni' => ['required', 'regex:/^\d{7,8}$/', 'unique:users,dni'],
+            // Repetido solo si ya tiene cuenta: una persona declarada por otro (sin usuario) puede registrarse.
+            'dni' => [
+                'required',
+                'regex:/^\d{7,8}$/',
+                Rule::unique('people', 'document_number')
+                    ->where(fn (Builder $query) => $query
+                        ->where('document_type', UserRegistrationService::DOCUMENT_TYPE)
+                        ->whereNotNull('user_id')),
+            ],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'password' => ['required', 'confirmed', Password::defaults()],
         ];

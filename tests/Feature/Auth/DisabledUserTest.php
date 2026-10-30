@@ -37,13 +37,13 @@ class DisabledUserTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_en_la_api_un_usuario_deshabilitado_recibe_401(): void
+    public function test_en_pedidos_json_un_usuario_deshabilitado_recibe_401(): void
     {
         $user = User::factory()->create();
         $this->actingAs($user);
         $user->disable();
 
-        $this->postJson('/api/inscriptions', [])->assertUnauthorized();
+        $this->getJson('/inicio')->assertUnauthorized();
         $this->assertGuest();
     }
 

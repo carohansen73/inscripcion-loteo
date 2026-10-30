@@ -2,90 +2,97 @@
 
 namespace App\Models;
 
+use Database\Factories\InscriptionFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * Inscripción de un alumno en una convocatoria (lo común a las dos becas). No tiene estado propio:
+ * el estado está en cada beca pedida (`InscriptionScholarship`).
+ */
 class Inscription extends Model
 {
-    /** @use HasFactory<\Database\Factories\InscriptionFactory> */
-    use HasFactory;
+    /** @use HasFactory<InscriptionFactory> */
+    use HasFactory, SoftDeletes;
 
     /**
-     * Campos asignables de manera masiva.
+     * Solo lo que completa el alumno. Referencia, cuenta, asignación y envío los fijan los servicios.
      *
      * @var list<string>
      */
     protected $fillable = [
-        'user_id',
-        'scholarship_id',
-        'year',
-        'student_comment',
-        'status',
-        'admin_id',
-        'observation',
+        'career',
+        'career_year',
+        'institution_id',
+        'institution_other',
+        'establishment_city',
+        'housing',
+        'has_vehicle',
+        'ticket_price',
+        'occupation',
+        'declared_income',
+        'applicant_note',
     ];
 
-    /**
-     * Campos que Laravel debe castear (convertir).
-     *
-     * @return array<string, string>
-     */
     protected function casts(): array
     {
         return [
-            'year' => 'integer',
+            'has_vehicle' => 'boolean',
+            'ticket_price' => 'decimal:2',
+            'declared_income' => 'decimal:2',
+            'snapshot' => 'array',
+            'submitted_at' => 'datetime',
         ];
     }
 
-    public function getStatusLabelAttribute()
+    public function call(): BelongsTo
     {
-        return \App\Enums\ScholarshipStatus::labels()[$this->status] ?? $this->status;
-    }
-    //usar asi $scholarship->status_label
-
-    /**
-     * Usuario que realizó la inscripción
-     *
-     * @return void
-     */
-    public function user()
-    {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(Call::class);
     }
 
-    /**
-     * Administrador que evaluó la inscripción
-     *
-     * @return void
-     */
-    public function admin()
+    public function applicant(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'admin_id');
+        return $this->belongsTo(Person::class, 'applicant_person_id');
+    }
+
+    public function institution(): BelongsTo
+    {
+        return $this->belongsTo(Institution::class);
+    }
+
+    public function paymentAccount(): BelongsTo
+    {
+        return $this->belongsTo(PaymentAccount::class);
     }
 
     /**
-     * Tipo de beca asociada a la inscripción
-     *
-     * @return void
+     * Administrador que la atiende (solo lo ve la administración).
      */
-    public function scholarship()
+    public function assignedTo(): BelongsTo
     {
-        return $this->belongsTo(Scholarship::class);
+        return $this->belongsTo(User::class, 'assigned_to');
     }
 
-     /**
-     * Relación: datos académicos de la persona que realizó la inscripción.
-     */
-    public function academic()
+    public function scholarships(): HasMany
     {
-        return $this->hasOne(InscriptionAcademic::class);
+        return $this->hasMany(InscriptionScholarship::class);
     }
 
-     /**
-     * Relación: una inscripción puede tener muchos archivos asociados
-     */
-    public function files()
+    public function householdMembers(): HasMany
     {
-        return $this->hasMany(InscriptionFile::class);
+        return $this->hasMany(HouseholdMember::class);
+    }
+
+    public function documents(): HasMany
+    {
+        return $this->hasMany(Document::class);
+    }
+
+    public function events(): HasMany
+    {
+        return $this->hasMany(InscriptionEvent::class);
     }
 }

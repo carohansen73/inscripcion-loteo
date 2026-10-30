@@ -2,7 +2,9 @@
 
 namespace Database\Factories;
 
+use App\Models\Call;
 use App\Models\Inscription;
+use App\Models\Person;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -11,14 +13,13 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 class InscriptionFactory extends Factory
 {
     /**
-     * Define the model's default state.
-     *
      * @return array<string, mixed>
      */
     public function definition(): array
     {
         return [
-            //
+            'call_id' => Call::factory(),
+            'applicant_person_id' => Person::factory(),
         ];
     }
 }

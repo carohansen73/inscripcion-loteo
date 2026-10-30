@@ -2,36 +2,15 @@
 
 namespace App\Enums;
 
-class ScholarshipStatus
+/**
+ * Único estado de cada beca pedida en una inscripción (inscription_scholarships.status). Los valores se guardan en español.
+ */
+enum ScholarshipStatus: string
 {
-    const EN_PROCESO = 'EN_PROCESO';
-    const REVISION_PENDIENTE = 'REVISION_PENDIENTE';
-    const INCOMPLETA = 'INCOMPLETA';
-    const ACTUALIZADA = 'ACTUALIZADA';
-    const RECHAZADA = 'RECHAZADA';
-    const ACEPTADA = 'ACEPTADA';
-
-    public static function all()
-    {
-        return [
-            self::EN_PROCESO,
-            self::REVISION_PENDIENTE,
-            self::INCOMPLETA,
-            self::ACTUALIZADA,
-            self::RECHAZADA,
-            self::ACEPTADA,
-        ];
-    }
-
-    public static function labels()
-    {
-        return [
-            self::EN_PROCESO => 'En proceso',
-            self::REVISION_PENDIENTE => 'Revisión pendiente',
-            self::INCOMPLETA => 'Incompleta',
-            self::ACTUALIZADA => 'Actualizada',
-            self::RECHAZADA => 'Rechazada',
-            self::ACEPTADA => 'Aceptada',
-        ];
-    }
+    case Borrador = 'borrador';
+    case EnRevision = 'en_revision';
+    case Incompleta = 'incompleta';
+    case Aprobada = 'aprobada';
+    case Rechazada = 'rechazada';
+    case Vencida = 'vencida';
 }

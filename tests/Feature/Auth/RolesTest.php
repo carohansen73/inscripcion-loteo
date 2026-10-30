@@ -44,7 +44,7 @@ class RolesTest extends TestCase
             'password_confirmation' => 'password',
         ]);
 
-        $this->assertTrue(User::firstWhere('dni', '30111222')->hasRole(UserRole::Member));
+        $this->assertTrue(User::firstWhere('email', 'ana@example.com')->hasRole(UserRole::Member));
     }
 
     public function test_un_member_no_entra_a_rutas_de_admin(): void

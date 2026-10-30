@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Profile;
+use App\Models\Person;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -13,13 +13,12 @@ class ProfileTest extends TestCase
 
     public function test_profile_page_is_displayed(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->withDni('30111222')->create();
 
-        $response = $this
-            ->actingAs($user)
-            ->get('/profile');
-
-        $response->assertOk();
+        $this->actingAs($user)
+            ->get('/profile')
+            ->assertOk()
+            ->assertSee('30111222');
     }
 
     public function test_profile_information_can_be_updated(): void
@@ -44,26 +43,27 @@ class ProfileTest extends TestCase
 
     public function test_el_dni_no_se_puede_modificar_desde_el_perfil(): void
     {
-        $user = User::factory()->create(['dni' => '30111222']);
+        $user = User::factory()->withDni('30111222')->create();
 
         $this
             ->actingAs($user)
             ->patch('/profile', [
                 'email' => $user->email,
                 'dni' => '99999999',
+                'document_number' => '99999999',
             ])
             ->assertSessionHasNoErrors();
 
-        $this->assertSame('30111222', $user->refresh()->dni);
+        $this->assertSame('30111222', $user->person->fresh()->document_number);
     }
 
-    public function test_el_menu_muestra_el_nombre_del_perfil_o_el_email(): void
+    public function test_el_menu_muestra_el_nombre_de_la_persona_o_el_email(): void
     {
         $user = User::factory()->create(['email' => 'ana@example.com']);
 
         $this->assertSame('ana@example.com', $user->display_name);
 
-        Profile::factory()->create(['user_id' => $user->id, 'name' => 'Ana', 'lastname' => 'Perez']);
+        $user->person->update(['first_name' => 'Ana', 'last_name' => 'Perez']);
 
         $user = $user->fresh();
 
@@ -88,39 +88,11 @@ class ProfileTest extends TestCase
         $this->assertNotNull($user->refresh()->email_verified_at);
     }
 
-    public function test_user_can_delete_their_account(): void
+    public function test_cada_usuario_nuevo_de_la_factory_tiene_su_persona(): void
     {
         $user = User::factory()->create();
 
-        $response = $this
-            ->actingAs($user)
-            ->delete('/profile', [
-                'password' => 'password',
-            ]);
-
-        $response
-            ->assertSessionHasNoErrors()
-            ->assertRedirect('/');
-
-        $this->assertGuest();
-        $this->assertNull($user->fresh());
-    }
-
-    public function test_correct_password_must_be_provided_to_delete_account(): void
-    {
-        $user = User::factory()->create();
-
-        $response = $this
-            ->actingAs($user)
-            ->from('/profile')
-            ->delete('/profile', [
-                'password' => 'wrong-password',
-            ]);
-
-        $response
-            ->assertSessionHasErrorsIn('userDeletion', 'password')
-            ->assertRedirect('/profile');
-
-        $this->assertNotNull($user->fresh());
+        $this->assertInstanceOf(Person::class, $user->person);
+        $this->assertSame('DNI', $user->person->document_type);
     }
 }

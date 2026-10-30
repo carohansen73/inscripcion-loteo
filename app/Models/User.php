@@ -5,7 +5,6 @@ namespace App\Models;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -22,9 +21,6 @@ class User extends Authenticatable implements MustVerifyEmail
      * @var list<string>
      */
     protected $fillable = [
-        // 'name',
-        // 'lastname',
-        'dni',
         'email',
         'password',
     ];
@@ -69,42 +65,18 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Perfil del usuario (para alumnos)
-     *
-     * @return HasOne
+     * Persona (con DNI y datos fijos) que corresponde a este usuario.
      */
-    public function profile()
+    public function person(): HasOne
     {
-        return $this->hasOne(Profile::class);
+        return $this->hasOne(Person::class);
     }
 
     /**
-     * Nombre para mostrar: "Nombre Apellido" del perfil, o el email si todavía no lo completó.
+     * Nombre para mostrar: "Nombre Apellido" de la persona, o el email si todavía no lo completó.
      */
     public function getDisplayNameAttribute(): string
     {
-        $profile = $this->profile;
-
-        return $profile ? trim("{$profile->name} {$profile->lastname}") : $this->email;
-    }
-
-    /**
-     * Inscripciones pertenecientes al usuario (como alumno)
-     *
-     * @return HasMany
-     */
-    public function inscriptions()
-    {
-        return $this->hasMany(Inscription::class);
-    }
-
-    /**
-     * Inscripciones evaluadas por el usuairo (como administrador)
-     *
-     * @return HasMany
-     */
-    public function evaluatedInscriptions()
-    {
-        return $this->hasMany(Inscription::class, 'admin_id');
+        return $this->person?->full_name ?? $this->email;
     }
 }

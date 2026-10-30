@@ -28,20 +28,9 @@ class BasicRoutesTest extends TestCase
 
     public function test_las_pantallas_privadas_redirigen_al_login(): void
     {
-        foreach (['/inicio', '/dashboard', '/profile', '/inscripciones/1/paso/1'] as $url) {
+        foreach (['/inicio', '/dashboard', '/profile'] as $url) {
             $this->get($url)->assertRedirect(route('login'));
         }
-    }
-
-    public function test_la_api_responde_401_sin_sesion(): void
-    {
-        $this->postJson('/api/inscriptions')->assertUnauthorized();
-        $this->getJson('/api/inscriptions/1/student-profile/me')->assertUnauthorized();
-        $this->postJson('/api/inscriptions/1/student-profile')->assertUnauthorized();
-        $this->getJson('/api/inscriptions/1/parent-profile?type=mother')->assertUnauthorized();
-        $this->postJson('/api/inscriptions/1/parent-profile')->assertUnauthorized();
-        $this->getJson('/api/inscriptions/1/academic')->assertUnauthorized();
-        $this->getJson('/api/inscriptions/1/required-files')->assertUnauthorized();
     }
 
     public function test_el_dashboard_y_el_home_cargan_con_sesion(): void

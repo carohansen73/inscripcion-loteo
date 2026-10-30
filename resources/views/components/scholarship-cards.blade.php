@@ -9,7 +9,7 @@
 
     // Cómo se muestra cada beca, según su código.
     $cards = [
-        'E' => [
+        'study' => [
             'tone' => 'brand',
             'image' => 'estudio.png',
             'tag' => 'Universitarios / Terciarios',
@@ -17,7 +17,7 @@
             'description' => 'Apoyo económico para estudios superiores',
             'icon' => 'academic-cap',
         ],
-        'T' => [
+        'transport' => [
             'tone' => 'accent',
             'image' => 'transporte.png',
             'tag' => 'Todos los niveles',
@@ -46,8 +46,7 @@
                     :tag="$card['tag']"
                     :title="$card['title']"
                     :description="$card['description']"
-                    :period="$period"
-                    onclick="createInscription({{ $scholarship->id }})">
+                    :period="$period">
                     <x-slot:icon>
                         <x-dynamic-component :component="'icons.'.$card['icon']" class="w-28 h-28" />
                     </x-slot:icon>

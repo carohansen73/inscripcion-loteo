@@ -1,0 +1,84 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\PersonFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+/**
+ * Datos fijos de una persona (alumno, madre, padre, responsable, hijo). Lo que se declara cada año
+ * vive en la inscripción.
+ */
+class Person extends Model
+{
+    /** @use HasFactory<PersonFactory> */
+    use HasFactory, SoftDeletes;
+
+    protected $table = 'people';
+
+    /** @var list<string> */
+    protected $fillable = [
+        'document_type',
+        'document_number',
+        'cuil',
+        'first_name',
+        'last_name',
+        'birth_date',
+        'sex',
+        'marital_status',
+        'phone',
+        'email',
+        'street',
+        'street_number',
+        'floor',
+        'apartment',
+        'city',
+        'postal_code',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'birth_date' => 'date',
+        ];
+    }
+
+    /**
+     * "Nombre Apellido", o null si todavía no los cargó.
+     */
+    public function getFullNameAttribute(): ?string
+    {
+        $name = trim("{$this->first_name} {$this->last_name}");
+
+        return $name === '' ? null : $name;
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function inscriptions(): HasMany
+    {
+        return $this->hasMany(Inscription::class, 'applicant_person_id');
+    }
+
+    public function householdMemberships(): HasMany
+    {
+        return $this->hasMany(HouseholdMember::class);
+    }
+
+    public function documents(): HasMany
+    {
+        return $this->hasMany(Document::class);
+    }
+
+    public function paymentAccounts(): HasMany
+    {
+        return $this->hasMany(PaymentAccount::class);
+    }
+}

@@ -19,7 +19,7 @@
 
         <div>
             <x-input-label for="dni" value="DNI" />
-            <x-text-input id="dni" type="text" class="mt-1 block w-full bg-gray-100" :value="$user->dni" disabled />
+            <x-text-input id="dni" type="text" class="mt-1 block w-full bg-gray-100" :value="$user->person?->document_number" disabled />
             <p class="mt-1 text-sm text-gray-500">El DNI no se puede modificar. Si es incorrecto, comuníquese con la administración.</p>
         </div>
 
