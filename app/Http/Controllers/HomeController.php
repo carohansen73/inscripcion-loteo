@@ -2,15 +2,22 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Scholarship;
+use App\Services\HomeCardsService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
+/**
+ * Home pública. Quien ya tiene sesión va a "Mi panel".
+ */
 class HomeController extends Controller
 {
-    public function index(): View
+    public function index(Request $request, HomeCardsService $cards): View|RedirectResponse
     {
-        $scholarships = Scholarship::where('is_active', true)->orderBy('sort')->get();
+        if ($request->user()) {
+            return redirect()->route('panel');
+        }
 
-        return view('student.home', compact('scholarships'));
+        return view('student.home', ['cards' => $cards->forGuest()]);
     }
 }

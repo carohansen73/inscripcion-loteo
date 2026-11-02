@@ -1,0 +1,26 @@
+<?php
+
+namespace App\Support;
+
+use App\Enums\ScholarshipStatus;
+
+/**
+ * Es lo que el servicio (HomeCardsService) le entrega a la vista, ya resuelto para q no se rompa por errores de tipeo.
+ * Datos ya resueltos de una tarjeta de la home o de "Mi panel". La vista solo los imprime:
+ * toda la lógica de estados está en App\Services\HomeCardsService.
+ */
+final readonly class HomeCard
+{
+    /**
+     * @param  string  $key  `code` de la beca o `follow_up`
+     * @param  ?string  $actionUrl  sin URL, el botón se muestra deshabilitado
+     */
+    public function __construct(
+        public string $key,
+        public ?string $period,
+        public ?ScholarshipStatus $status,
+        public string $actionLabel,
+        public ?string $actionUrl,
+        public ?string $note = null,
+    ) {}
+}

@@ -16,7 +16,11 @@
     </head>
     <body class="font-sans antialiased">
         <div class="min-h-screen bg-slate-50">
-            @include('layouts.navigation')
+            @auth
+                @include('layouts.navigation')
+            @else
+                @include('layouts.navigation-public')
+            @endauth
 
             <!-- Page Heading -->
             @isset($header)

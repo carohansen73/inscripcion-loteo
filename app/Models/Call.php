@@ -36,6 +36,15 @@ class Call extends Model
         ];
     }
 
+    /**
+     * La convocatoria que se muestra hoy: la última que ya abrió o, si ninguna abrió, la próxima.
+     */
+    public static function current(): ?self
+    {
+        return static::query()->where('opens_at', '<=', now())->orderByDesc('year')->first()
+            ?? static::query()->orderBy('opens_at')->first();
+    }
+
     public function isOpen(?CarbonInterface $at = null): bool
     {
         $at ??= now();

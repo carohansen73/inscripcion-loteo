@@ -1,0 +1,87 @@
+# Guía para quien modifique el proyecto
+
+Guía corta: **si querés cambiar X, tocá estos lugares.** Para el diseño completo ver `PROPUESTA-ARQUITECTURA.md`; para el plan de trabajo, `BACKLOG.md`.
+
+## Antes de empezar
+
+- Se trabaja con **PHP 8.4** (el de Laragon por defecto puede ser otro: verificar con `php --version`).
+- Correr los tests antes de dar algo por terminado: `php artisan test` (usan la base `inscripcion_becas_2026_test`, nunca la real).
+- Estilo: `vendor/bin/pint <archivos>`. **No correrlo sobre `database/`**: reformatea migraciones ya aplicadas.
+- **Nunca editar una migración ya aplicada.** Todo cambio de esquema es una migración nueva, con `down()`.
+- Si se borra una clase a mano: `composer dump-autoload`.
+
+## Dónde vive cada cosa
+
+| Qué | Dónde |
+|---|---|
+| Rutas | `routes/web.php` (público y alumno), `routes/auth.php` (login, registro) |
+| Reglas de cada beca (qué progenitores, ingresos, seguimiento) | `app/Enums/ScholarshipType.php` |
+| Estados y tipos del dominio (valores en español) | `app/Enums/*` |
+| Datos configurables (mayoría de edad, textos de tarjetas) | `config/becas.php` |
+| Qué muestra cada tarjeta de la home y del panel | `app/Services/HomeCardsService.php` |
+| Datos base (becas, convocatoria, instituciones, documentos, requisitos) | `database/seeders/*` |
+| Documentos que se piden y a quién | seeders `DocumentTypeSeeder` y `DocumentRequirementSeeder` (tablas `document_types`, `document_requirements`) |
+| Lógica de negocio | `app/Services/*` (los controllers solo reciben y responden) |
+| Validación | `app/Http/Requests/*` |
+| Pantallas | `resources/views/` (`student/` home y panel, `components/ui/` piezas reutilizables) |
+
+## Recetas
+
+### Agregar una beca nueva
+1. `database/seeders/ScholarshipSeeder.php`: agregar la fila (`code` único, nombre, orden).
+2. `app/Enums/ScholarshipType.php`: agregar el `case` con el mismo `code` y completar **todos** los `match` (progenitores, ingresos, etc.). Si falta alguno, falla.
+3. `config/becas.php` → `cards`: agregar cómo se ve (título, imagen en `public/img/`, color, ícono). Sin esto la beca **no aparece** en la home.
+4. Si usa un ícono nuevo: crear `resources/views/components/icons/<nombre>.blade.php`.
+5. `database/seeders/DocumentRequirementSeeder.php`: qué documentos pide y a quién.
+6. Correr `php artisan db:seed` (es seguro repetirlo) y agregar tests.
+
+### Cambiar las reglas de una beca
+`app/Enums/ScholarshipType.php`, y su test `tests/Feature/ScholarshipTypeTest.php`. Es el único lugar: el formulario y los documentos consultan ahí.
+
+### Cambiar la mayoría de edad
+`config/becas.php` → `majority_age`. Nada más (la usa `Person::isMinor()` y las reglas del enum).
+
+### Pedir un documento nuevo, o cambiar a quién se pide
+- Documento nuevo: `DocumentTypeSeeder` (code, nombre, si es `persona` —se sube una vez— o `inscripcion` —cada año—, formatos).
+- A quién y cuándo se pide: `DocumentRequirementSeeder` (beca, documento, sujeto, obligatorio, etapa).
+- **Los seeders no pisan lo que ya existe** (usan `firstOrCreate`): sirven para agregar filas nuevas. Para modificar una existente en una base ya cargada, hacerlo desde el panel (cuando exista) o con una migración de datos.
+
+### Instituciones
+- Alta/baja/orden: `InstitutionSeeder` para el listado inicial; después, desde el panel.
+- "Otra": no es una fila; lo que escribe el alumno se agrega al listado (sprint 3).
+
+### Fechas de la convocatoria (inscripción y seguimiento)
+Tabla `calls` (`opens_at`, `closes_at`, `follow_up_opens_at`, `follow_up_closes_at`). Las modifica el superadmin desde el panel. **Cada año se crea una convocatoria nueva**; no se reutiliza la anterior. Estudio y Transporte comparten siempre las mismas fechas.
+
+### Agregar un estado a las becas pedidas
+`app/Enums/ScholarshipStatus.php`: nuevo `case` y completar `label()`, `tone()` y `actionLabel()`. No hace falta migración (se guarda como texto). Revisar las pantallas del admin que filtren por estado.
+
+### Agregar un rol
+Seguir los 3 pasos del comentario de `app/Enums/UserRole.php`.
+
+### Agregar un campo a un formulario
+Migración nueva → `$fillable` del modelo → `FormRequest` (validación) → la vista → la factory → un test.
+
+### Cambiar textos, imágenes o colores de las tarjetas
+`config/becas.php` → `cards`. Los estados ("Abre el...", "Ver estado") salen de `HomeCardsService` y `ScholarshipStatus`.
+
+### Destinatario del formulario de contacto
+`app/Http/Controllers/ContactoController.php` (hoy tiene un correo de prueba; ver "Antes de publicar").
+
+## Reglas que conviene respetar
+
+- **Nada se borra en cascada**: las claves foráneas son `restrict`. Personas, inscripciones y documentos se borran de forma lógica (`softDeletes`).
+- **El estado vive en `inscription_scholarships`**, no en la inscripción.
+- **Los documentos no se hardcodean**: se piden según `document_requirements`.
+- **Nunca nombres de rol o estado como texto suelto**: usar siempre el enum (`UserRole::Admin`, `ScholarshipStatus::Aprobada`).
+- Los archivos subidos son sensibles (DNI, recibos): disco privado y ruta con permisos, nunca públicos.
+- Antes de operar sobre una inscripción, verificar que pertenece al usuario (Policy).
+- Sin datos personales en logs.
+
+## Antes de publicar (pendientes)
+
+- Cambiar el destinatario del contacto a `becas@tresarroyos.gov.ar` (o hacerlo configurable por `.env`).
+- Crear el primer superadmin (todavía no hay comando).
+- Revisar las fechas reales de la convocatoria.
+- Actualizar `symfony/mime` (aviso de seguridad CVE-2026-45070) antes de usar el envío de mails de verdad.
+- Configurar el correo de producción (hoy el mail va al log).

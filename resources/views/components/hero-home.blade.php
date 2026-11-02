@@ -20,7 +20,7 @@
     </x-slot:description>
 
     <x-slot:actions>
-        <x-ui.button size="lg">Quiero mi beca →</x-ui.button>
+        <x-ui.button size="lg" href="#tramites">Quiero mi beca →</x-ui.button>
         <x-ui.button size="lg" variant="outline">Ver requisitos</x-ui.button>
     </x-slot:actions>
 </x-ui.hero>

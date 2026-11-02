@@ -26,6 +26,7 @@ Thumbs.db
 # Documentacion local (info sensible, solo seguimiento local)
 CLAUDE.md
 /docs/*
+!/docs/GUIA-DESARROLLO.md
 /.claude/
 
 # Dumps y backups

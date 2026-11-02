@@ -20,7 +20,9 @@ class BasicRoutesTest extends TestCase
 
     public function test_la_raiz_y_el_login_son_publicos(): void
     {
-        $this->get('/')->assertRedirect(route('login'));
+        $this->withoutVite();
+
+        $this->get('/')->assertOk();
         $this->get('/login')->assertOk();
         $this->get('/register')->assertOk();
         $this->get('/forgot-password')->assertOk();
@@ -28,18 +30,18 @@ class BasicRoutesTest extends TestCase
 
     public function test_las_pantallas_privadas_redirigen_al_login(): void
     {
-        foreach (['/inicio', '/dashboard', '/profile'] as $url) {
+        foreach (['/panel', '/profile'] as $url) {
             $this->get($url)->assertRedirect(route('login'));
         }
     }
 
-    public function test_el_dashboard_y_el_home_cargan_con_sesion(): void
+    public function test_el_panel_carga_con_sesion_y_la_raiz_redirige_a_el(): void
     {
         $this->withoutVite();
         $this->actingAs(User::factory()->create());
 
-        $this->get('/dashboard')->assertOk();
-        $this->get('/inicio')->assertOk();
+        $this->get('/panel')->assertOk();
+        $this->get('/')->assertRedirect(route('panel'));
     }
 
     public function test_cerrar_sesion_vuelve_al_login(): void

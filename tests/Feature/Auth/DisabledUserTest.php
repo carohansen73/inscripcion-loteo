@@ -26,11 +26,11 @@ class DisabledUserTest extends TestCase
         $this->withoutVite();
         $user = User::factory()->create();
 
-        $this->actingAs($user)->get('/inicio')->assertOk();
+        $this->actingAs($user)->get('/panel')->assertOk();
 
         $user->disable();
 
-        $this->get('/inicio')
+        $this->get('/panel')
             ->assertRedirect(route('login'))
             ->assertSessionHasErrors('email');
 
@@ -43,7 +43,7 @@ class DisabledUserTest extends TestCase
         $this->actingAs($user);
         $user->disable();
 
-        $this->getJson('/inicio')->assertUnauthorized();
+        $this->getJson('/panel')->assertUnauthorized();
         $this->assertGuest();
     }
 

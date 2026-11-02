@@ -43,7 +43,7 @@ class RegistrationTest extends TestCase
     public function test_new_users_can_register(): void
     {
         $this->post('/register', $this->datos())
-            ->assertRedirect(route('home', absolute: false));
+            ->assertRedirect(route('panel', absolute: false));
 
         $this->assertAuthenticated();
         $this->assertDatabaseHas('users', ['email' => 'test@example.com']);
@@ -97,7 +97,7 @@ class RegistrationTest extends TestCase
     {
         $person = Person::factory()->create(['document_number' => '30111222', 'first_name' => 'Ana']);
 
-        $this->post('/register', $this->datos())->assertRedirect(route('home', absolute: false));
+        $this->post('/register', $this->datos())->assertRedirect(route('panel', absolute: false));
 
         $this->assertSame(1, Person::where('document_number', '30111222')->count());
         $this->assertSame(User::firstWhere('email', 'test@example.com')->id, $person->fresh()->user_id);
@@ -126,15 +126,15 @@ class RegistrationTest extends TestCase
     {
         $this->actingAs(User::factory()->unverified()->create());
 
-        $this->get('/inicio')->assertRedirect(route('verification.notice'));
-        $this->getJson('/inicio')->assertForbidden();
+        $this->get('/panel')->assertRedirect(route('verification.notice'));
+        $this->getJson('/panel')->assertForbidden();
     }
 
-    public function test_con_el_email_verificado_se_accede_al_inicio(): void
+    public function test_con_el_email_verificado_se_accede_a_mi_panel(): void
     {
         $this->withoutVite();
         $this->actingAs(User::factory()->create());
 
-        $this->get('/inicio')->assertOk();
+        $this->get('/panel')->assertOk();
     }
 }

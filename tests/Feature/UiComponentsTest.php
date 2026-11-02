@@ -2,13 +2,11 @@
 
 namespace Tests\Feature;
 
-use App\Models\Scholarship;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Componentes reutilizables de la identidad visual (x-ui.*) y la home que los usa.
+ * Componentes reutilizables de la identidad visual (x-ui.*). La home que los usa está en HomePanelTest.
  */
 class UiComponentsTest extends TestCase
 {
@@ -101,35 +99,5 @@ class UiComponentsTest extends TestCase
 
         $this->blade('<x-ui.hero><x-slot:title>Hola</x-slot:title></x-ui.hero>')
             ->assertDontSee('marquee-content', false);
-    }
-
-    public function test_la_home_muestra_una_tarjeta_por_beca_activa(): void
-    {
-        $this->withoutVite();
-
-        Scholarship::factory()->study()->create();
-        Scholarship::factory()->transport()->create();
-
-        $this->actingAs(User::factory()->create())
-            ->get('/inicio')
-            ->assertOk()
-            ->assertSee('Beca estudio')
-            ->assertSee('Beca transporte')
-            ->assertSee('Seguimiento académico')
-            ->assertSee('Tu futuro', false)
-            ->assertSee('¿Necesitás ayuda?');
-    }
-
-    public function test_la_home_no_muestra_las_becas_inactivas(): void
-    {
-        $this->withoutVite();
-
-        Scholarship::factory()->study()->create();
-        Scholarship::factory()->transport()->create(['is_active' => false]);
-
-        $this->actingAs(User::factory()->create())
-            ->get('/inicio')
-            ->assertSee('Apoyo económico para estudios superiores')
-            ->assertDontSee('Subsidio para movilidad al establecimiento');
     }
 }

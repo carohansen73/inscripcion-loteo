@@ -2,30 +2,23 @@
 
 use App\Http\Controllers\ContactoController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\PanelController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return redirect()->route('login');
-});
+/* Home pública (con sesión redirige a "Mi panel") */
+Route::get('/', [HomeController::class, 'index'])->name('home');
 
 /* ----------------------  ROUTES PARA ESTUDIANTES --------------------- */
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('/inicio', [HomeController::class, 'index'])->name('home');
+    Route::get('/panel', [PanelController::class, 'index'])->name('panel');
 });
 
 /* Mail desde la sección de contacto (pública: va a estar en la home sin sesión) */
 Route::post('/contacto', [ContactoController::class, 'enviar'])
     ->middleware('throttle:contact')
     ->name('contacto.enviar');
-
-/* ------------------------  ROUTES PARA ADMIN ----------------------- */
-
-/* DASHBOARD PARA EL ADMIN */
-Route::get('/dashboard', function () {
-    return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

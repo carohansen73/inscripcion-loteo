@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Mail\ContactInquiry;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
@@ -61,8 +60,7 @@ class ContactTest extends TestCase
     {
         $this->withoutVite();
 
-        $this->actingAs(User::factory()->create())
-            ->get('/inicio')
+        $this->get('/')
             ->assertSee('action="'.route('contacto.enviar').'"', false)
             ->assertSee('name="mensaje"', false);
     }
