@@ -129,9 +129,9 @@ class InscriptionService
     }
 
     /**
-     * Elimina la inscripción sin becas pedidas. Se conserva la fila, sus becas y el historial
-     * (constancia de quién la dio de baja); se borra lo que no hace falta guardar: los archivos
-     * y documentos de ese año y la familia cargada. La persona y sus documentos permanentes
+     * "Elimina" la inscripción sin becas pedidas. SE CONSERVA LA FILA EN LA TABLA INSCRIPTIONS, sus becas
+     * y el historial (constancia de quién la dio de baja); se borra lo que no hace falta guardar:
+     * los archivos y documentos de ese año y la familia cargada. La persona y sus documentos permanentes
      * (DNI, plan de estudios) no se tocan.
      */
     private function close(User $user, Inscription $inscription): void
