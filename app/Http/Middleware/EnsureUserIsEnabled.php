@@ -9,6 +9,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Si el usuario con sesión abierta fue deshabilitado, le cierra la sesión en ese mismo pedido.
+ * Corre en el grupo web y, como alias `enabled`, en las rutas de /api (que no pasan por el grupo web).
  */
 class EnsureUserIsEnabled
 {
@@ -20,9 +21,12 @@ class EnsureUserIsEnabled
             return $next($request);
         }
 
-        Auth::logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        Auth::guard('web')->logout();
+
+        if ($request->hasSession()) {
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
 
         if ($request->expectsJson()) {
             abort(401, __('account.disabled'));

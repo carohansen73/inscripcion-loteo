@@ -53,6 +53,10 @@ Guía corta: **si querés cambiar X, tocá estos lugares.** Para el diseño comp
 ### Fechas de la convocatoria (inscripción y seguimiento)
 Tabla `calls` (`opens_at`, `closes_at`, `follow_up_opens_at`, `follow_up_closes_at`). Las modifica el superadmin desde el panel. **Cada año se crea una convocatoria nueva**; no se reutiliza la anterior. Estudio y Transporte comparten siempre las mismas fechas.
 
+### Agregar un endpoint JSON (para el formulario con JavaScript)
+`routes/api.php`, dentro del grupo que ya tiene `auth:sanctum`, `verified` y `enabled`. Controller delgado + `FormRequest` + Service + Policy, igual que una ruta web; devolver JSON. Si el pedido trae `Accept: application/json`, Laravel responde los errores de validación como 422 con los errores por campo. Cada endpoint nuevo lleva su test en `tests/Feature/Api/`.
+En el `.env` local tiene que estar `SANCTUM_STATEFUL_DOMAINS` con el host de Laragon; si no, el navegador recibe 401.
+
 ### Cómo funciona pedir y darse de baja de una beca
 Todo está en `app/Services/InscriptionService.php` (`enroll` y `withdraw`); el controller (`InscriptionController`) solo lo llama y la regla de quién puede darse de baja está en `app/Policies/InscriptionScholarshipPolicy.php`.
 - Hay **una inscripción por persona y convocatoria**; las becas pedidas cuelgan de ella.
