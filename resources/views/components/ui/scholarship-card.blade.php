@@ -3,7 +3,8 @@
     El ícono decorativo va en el slot `icon`. Si se le pasa `onclick`, la tarjeta se comporta como botón
     (accesible con teclado).
     Opcionales: `status` (etiqueta de estado, con `statusTone`), `actionLabel` con `actionUrl` (botón; sin URL
-    queda deshabilitado) y `note` (aviso debajo del botón, por ejemplo "Abre el 01/12/2026").
+    queda deshabilitado), `actionMethod` (`post` envía un formulario), `note` (aviso debajo del botón) y
+    `withdrawUrl` (ofrece "Darme de baja", con confirmación).
 --}}
 @props([
     'tone' => 'brand',
@@ -17,6 +18,8 @@
     'actionLabel' => null,
     'actionUrl' => null,
     'note' => null,
+    'actionMethod' => 'get',
+    'withdrawUrl' => null,
 ])
 
 @php
@@ -56,7 +59,12 @@
         @endif
 
         @if ($actionLabel)
-            @if ($actionUrl)
+            @if ($actionUrl && $actionMethod === 'post')
+                <form method="POST" action="{{ $actionUrl }}">
+                    @csrf
+                    <x-ui.button type="submit" shine>{{ $actionLabel }}</x-ui.button>
+                </form>
+            @elseif ($actionUrl)
                 <x-ui.button :href="$actionUrl" shine>{{ $actionLabel }}</x-ui.button>
             @else
                 <x-ui.button disabled class="opacity-50 cursor-not-allowed!">{{ $actionLabel }}</x-ui.button>
@@ -64,6 +72,15 @@
 
             @if ($note)
                 <p class="mt-2 text-xs text-slate-500">{{ $note }}</p>
+            @endif
+
+            @if ($withdrawUrl)
+                <form method="POST" action="{{ $withdrawUrl }}" class="mt-3"
+                      onsubmit="return confirm('¿Seguro que querés darte de baja de esta beca?')">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="text-xs text-slate-500 underline hover:text-red-600 cursor-pointer">Darme de baja</button>
+                </form>
             @endif
         @endif
     </div>

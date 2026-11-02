@@ -52,7 +52,7 @@ class HomeCardsService
             return 'Todavía no hay una convocatoria vigente. Cuando se abra, vas a poder inscribirte desde acá.';
         }
 
-        if ($this->inscriptionIn($user, $call)?->scholarships->isNotEmpty()) {
+        if ($this->inscriptionIn($user, $call)?->scholarships->contains(fn ($requested) => $requested->status->isRequested())) {
             return 'Seguí el estado de cada beca en las tarjetas de abajo.';
         }
 
@@ -80,16 +80,31 @@ class HomeCardsService
                 continue;
             }
 
-            $requested = $inscription?->scholarships->firstWhere('scholarship_id', $scholarship->id);
+            $requested = $inscription?->scholarships->first(
+                fn ($requested) => $requested->scholarship_id === $scholarship->id && $requested->status->isRequested()
+            );
 
             $cards[] = $requested
-                ? new HomeCard($scholarship->code, $this->period($call), $requested->status, $requested->status->actionLabel(), null)
+                ? $this->requestedCard($scholarship->code, $call, $requested->status)
                 : $this->scholarshipCard($scholarship->code, $call, $user);
         }
 
         $cards[] = $this->followUpCard($call, $user);
 
         return $cards;
+    }
+
+    private function requestedCard(string $code, ?Call $call, ScholarshipStatus $status): HomeCard
+    {
+        return new HomeCard(
+            $code,
+            $this->period($call),
+            $status,
+            $status->actionLabel(),
+            null, // provisorio: el formulario por pasos se habilita en el sprint 3
+            $status === ScholarshipStatus::Borrador ? 'El formulario se habilita en la próxima etapa' : null,
+            withdrawUrl: $status->canWithdraw() ? route('inscripciones.destroy', $code) : null,
+        );
     }
 
     private function scholarshipCard(string $code, ?Call $call, ?User $user): HomeCard
@@ -104,9 +119,9 @@ class HomeCardsService
             return new HomeCard($code, $period, null, 'Inscribirme', null, $this->dateNote($call->opens_at, $call->closes_at));
         }
 
-        // Con sesión el botón inicia la inscripción (historia siguiente); sin sesión lleva al login.
+        // Con sesión el botón inicia la inscripción; sin sesión lleva al login.
         return $user
-            ? new HomeCard($code, $period, null, 'Inscribirme', null)
+            ? new HomeCard($code, $period, null, 'Inscribirme', route('inscripciones.store', $code), actionMethod: 'post')
             : new HomeCard($code, $period, null, 'Ingresar para inscribirme', route('login'));
     }
 

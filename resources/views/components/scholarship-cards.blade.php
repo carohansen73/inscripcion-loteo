@@ -25,6 +25,8 @@
                     :status-tone="$card->status?->tone() ?? 'neutral'"
                     :action-label="$card->actionLabel"
                     :action-url="$card->actionUrl"
+                    :action-method="$card->actionMethod"
+                    :withdraw-url="$card->withdrawUrl"
                     :note="$card->note">
                     <x-slot:icon>
                         <x-dynamic-component :component="'icons.'.$look['icon']" class="w-28 h-28" />

@@ -13,6 +13,7 @@ enum ScholarshipStatus: string
     case Aprobada = 'aprobada';
     case Rechazada = 'rechazada';
     case Vencida = 'vencida';
+    case Retirada = 'retirada';
 
     public function label(): string
     {
@@ -23,6 +24,7 @@ enum ScholarshipStatus: string
             self::Aprobada => 'Aprobada',
             self::Rechazada => 'Rechazada',
             self::Vencida => 'Vencida',
+            self::Retirada => 'Retirada',
         };
     }
 
@@ -34,7 +36,7 @@ enum ScholarshipStatus: string
         return match ($this) {
             self::EnRevision, self::Aprobada => 'brand',
             self::Incompleta, self::Rechazada => 'accent',
-            self::Borrador, self::Vencida => 'neutral',
+            self::Borrador, self::Vencida, self::Retirada => 'neutral',
         };
     }
 
@@ -46,7 +48,24 @@ enum ScholarshipStatus: string
         return match ($this) {
             self::Borrador => 'Continuar',
             self::Incompleta => 'Corregir',
+            self::Retirada => 'Inscribirme',
             default => 'Ver estado',
         };
+    }
+
+    /**
+     * Mientras no haya decisión final, el alumno puede darse de baja de la beca.
+     */
+    public function canWithdraw(): bool
+    {
+        return in_array($this, [self::Borrador, self::EnRevision, self::Incompleta], true);
+    }
+
+    /**
+     * La beca sigue "pedida" (todas menos la que el alumno retiró).
+     */
+    public function isRequested(): bool
+    {
+        return $this !== self::Retirada;
     }
 }

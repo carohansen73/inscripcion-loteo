@@ -14,4 +14,9 @@ enum InscriptionEventType: string
     case Asignada = 'asignada';
     case EditadaTrasCierre = 'editada_tras_cierre';
     case Nota = 'nota';
+    case InscripcionCreada = 'inscripcion_creada';
+    case InscripcionRestaurada = 'inscripcion_restaurada';
+    case InscripcionEliminada = 'inscripcion_eliminada';
+    case BecaAgregada = 'beca_agregada';
+    case BecaRetirada = 'beca_retirada';
 }

@@ -53,8 +53,15 @@ Guía corta: **si querés cambiar X, tocá estos lugares.** Para el diseño comp
 ### Fechas de la convocatoria (inscripción y seguimiento)
 Tabla `calls` (`opens_at`, `closes_at`, `follow_up_opens_at`, `follow_up_closes_at`). Las modifica el superadmin desde el panel. **Cada año se crea una convocatoria nueva**; no se reutiliza la anterior. Estudio y Transporte comparten siempre las mismas fechas.
 
+### Cómo funciona pedir y darse de baja de una beca
+Todo está en `app/Services/InscriptionService.php` (`enroll` y `withdraw`); el controller (`InscriptionController`) solo lo llama y la regla de quién puede darse de baja está en `app/Policies/InscriptionScholarshipPolicy.php`.
+- Hay **una inscripción por persona y convocatoria**; las becas pedidas cuelgan de ella.
+- Darse de baja de una beca la deja en estado `retirada` (no se borra la fila). Si era la última, la inscripción se elimina de forma lógica y se borran los archivos y la familia de ese año.
+- Todo queda en `inscription_events` con quién lo hizo. **No borrar ese historial**: es la constancia ante un reclamo.
+- Para cambiar qué estados permiten darse de baja: `ScholarshipStatus::canWithdraw()`.
+
 ### Agregar un estado a las becas pedidas
-`app/Enums/ScholarshipStatus.php`: nuevo `case` y completar `label()`, `tone()` y `actionLabel()`. No hace falta migración (se guarda como texto). Revisar las pantallas del admin que filtren por estado.
+`app/Enums/ScholarshipStatus.php`: nuevo `case` y completar `label()`, `tone()` y `actionLabel()`; decidir si entra en `canWithdraw()` y en `isRequested()`. No hace falta migración (se guarda como texto). Revisar las pantallas del admin que filtren por estado.
 
 ### Agregar un rol
 Seguir los 3 pasos del comentario de `app/Enums/UserRole.php`.

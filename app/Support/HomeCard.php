@@ -14,6 +14,8 @@ final readonly class HomeCard
     /**
      * @param  string  $key  `code` de la beca o `follow_up`
      * @param  ?string  $actionUrl  sin URL, el botón se muestra deshabilitado
+     * @param  string  $actionMethod  `get` (enlace) o `post` (el botón envía un formulario)
+     * @param  ?string  $withdrawUrl  si hay URL, se ofrece "Darme de baja" (DELETE)
      */
     public function __construct(
         public string $key,
@@ -22,5 +24,7 @@ final readonly class HomeCard
         public string $actionLabel,
         public ?string $actionUrl,
         public ?string $note = null,
+        public string $actionMethod = 'get',
+        public ?string $withdrawUrl = null,
     ) {}
 }
