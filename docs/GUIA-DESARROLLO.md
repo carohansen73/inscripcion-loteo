@@ -92,6 +92,19 @@ Todas las pantallas de paso van dentro del mismo marco:
 - Si el alumno pidió las dos becas rigen los pasos de Estudio. Una beca retirada no cuenta.
 - Todavía no se bloquean pasos: se puede entrar a cualquiera que ya tenga pantalla. Si el paso siguiente no está hecho, "Guardar y continuar" lleva a Mi panel.
 
+### Paso "Estudios" (carrera, año, institución, ciudad)
+Mismo patrón que Identidad, pero los datos viven en la **inscripción** (no en `people`).
+
+| Qué | Dónde |
+|---|---|
+| Campos y reglas (año y ciudad solo si rige Estudio) | `app/Http/Requests/Inscription/StudiesRequest.php` |
+| Guardar y resolver "Otra" institución (busca igual o agrega al listado) | `app/Services/EstudiosService.php` |
+| Qué devuelve la API | `app/Http/Resources/StudiesResource.php` |
+| Pantalla y JavaScript | `resources/views/student/inscription/studies.blade.php`, `resources/js/pages/paso-estudios.js` |
+
+- "Otra" viaja como `institution_id = "otra"` más `institution_other` con el nombre (`Institution::OTRA`).
+- Qué beca rige el formulario: `InscriptionService::tipoQueRige`.
+
 ### Hijos del alumno (solo Estudio, sin tope)
 Viven dentro de la pantalla de Identidad, pero con su propia API. Cada hijo son dos filas: sus datos en `people` y el vínculo "es hijo" en `household_members`.
 

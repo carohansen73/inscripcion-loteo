@@ -12,6 +12,9 @@ class Institution extends Model
     /** @use HasFactory<InstitutionFactory> */
     use HasFactory;
 
+    /** Valor de la opción "Otra" del desplegable: no es una fila, el alumno escribe el nombre. */
+    public const OTRA = 'otra';
+
     /** @var list<string> */
     protected $fillable = [
         'name',

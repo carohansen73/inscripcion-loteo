@@ -94,6 +94,12 @@ enum ScholarshipType: string
         return $this === self::Estudio;
     }
 
+    /** En "Estudios" se pide además el año que cursa y la ciudad del establecimiento. Hoy solo en Estudio. */
+    public function pideAnioYCiudad(): bool
+    {
+        return $this === self::Estudio;
+    }
+
     /** Seguimiento de mitad de año. */
     public function hasFollowUp(): bool
     {

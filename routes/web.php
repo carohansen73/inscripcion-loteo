@@ -21,6 +21,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     /* Pantallas del formulario por pasos (los datos viajan por la API, ver routes/api.php) */
     Route::get('/inscripcion/identidad', [InscriptionStepController::class, 'identity'])->name('inscripcion.identidad');
+    Route::get('/inscripcion/estudios', [InscriptionStepController::class, 'studies'])->name('inscripcion.estudios');
 });
 
 /* Mail desde la sección de contacto (pública: va a estar en la home sin sesión) */

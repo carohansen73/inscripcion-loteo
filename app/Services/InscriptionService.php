@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\InscriptionEventType;
 use App\Enums\ScholarshipStatus;
+use App\Enums\ScholarshipType;
 use App\Exceptions\InscriptionNotAllowedException;
 use App\Models\Call;
 use App\Models\Inscription;
@@ -35,6 +36,19 @@ class InscriptionService
         return $call
             ? $user->person?->inscriptions()->where('call_id', $call->id)->with(['call', 'scholarships.scholarship'])->first()
             : null;
+    }
+
+    /**
+     * La beca cuyas reglas rigen el formulario: Estudio si la sigue pidiendo (aunque también pida
+     * Transporte), si no la que quede. Las becas retiradas no cuentan.
+     */
+    public function tipoQueRige(Inscription $inscripcion): ?ScholarshipType
+    {
+        $tipos = $inscripcion->scholarships
+            ->filter(fn ($becaPedida) => $becaPedida->status->isRequested())
+            ->map(fn ($becaPedida) => $becaPedida->scholarship->type());
+
+        return ScholarshipType::governing($tipos);
     }
 
     /**

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\ChildrenController;
 use App\Http\Controllers\Api\IdentityController;
+use App\Http\Controllers\Api\StudiesController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -30,6 +31,10 @@ Route::middleware(['auth:sanctum', 'verified', 'enabled'])->group(function () {
     Route::prefix('inscription')->name('api.inscription.')->group(function () {
         Route::get('/identity', [IdentityController::class, 'show'])->name('identity.show');
         Route::put('/identity', [IdentityController::class, 'update'])->name('identity.update');
+
+        // Estudios: carrera, año que cursa, institución (del listado u "Otra") y ciudad.
+        Route::get('/studies', [StudiesController::class, 'show'])->name('studies.show');
+        Route::put('/studies', [StudiesController::class, 'update'])->name('studies.update');
     });
 
     /*

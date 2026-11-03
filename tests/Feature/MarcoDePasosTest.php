@@ -94,9 +94,20 @@ class MarcoDePasosTest extends TestCase
     {
         $this->pedirBeca('study');
 
-        $this->actingAs($this->usuario)->get(route('inscripcion.identidad'))
+        // Después de Estudios viene "Madre", que todavía no tiene pantalla. Cuando exista, usar el último paso hecho.
+        $this->actingAs($this->usuario)->get(route('inscripcion.estudios'))
             ->assertSee('data-url-siguiente="'.route('panel').'"', false)
             ->assertSee('data-url-salida="'.route('panel').'"', false);
+    }
+
+    public function test_identidad_continua_en_estudios_y_estudios_vuelve_a_enlazar_con_identidad(): void
+    {
+        $this->pedirBeca('study');
+
+        $pasos = app(PasosService::class)->pasosDe(app(InscriptionService::class)->currentFor($this->usuario));
+
+        $this->assertSame(route('inscripcion.identidad'), $pasos[0]->url);
+        $this->assertSame(route('inscripcion.estudios'), $pasos[1]->url);
     }
 
     public function test_ofrece_darse_de_baja_de_cada_beca_pedida(): void

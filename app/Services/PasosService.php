@@ -38,6 +38,7 @@ class PasosService
     /** clave del paso => nombre de la ruta de su pantalla (solo los que ya están hechos) */
     private array $rutasDePasos = [
         'identidad' => 'inscripcion.identidad',
+        'estudios' => 'inscripcion.estudios',
     ];
 
     public function __construct(private readonly InscriptionService $inscripciones) {}
@@ -49,11 +50,7 @@ class PasosService
      */
     public function pasosDe(Inscription $inscripcion): array
     {
-        $tipos = $inscripcion->scholarships
-            ->filter(fn ($becaPedida) => $becaPedida->status->isRequested())
-            ->map(fn ($becaPedida) => $becaPedida->scholarship->type());
-
-        $tipoQueRige = ScholarshipType::governing($tipos);
+        $tipoQueRige = $this->inscripciones->tipoQueRige($inscripcion);
 
         $titulos = $tipoQueRige === ScholarshipType::Estudio ? self::PASOS_ESTUDIO : self::PASOS_TRANSPORTE;
 

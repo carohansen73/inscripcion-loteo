@@ -9,6 +9,7 @@ export default defineConfig({
                 'resources/scss/app.scss',
                 'resources/js/app.js',
                 'resources/js/pages/identity-step.js',
+                'resources/js/pages/paso-estudios.js',
             ],
             refresh: true,
         }),
