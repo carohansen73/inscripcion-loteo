@@ -14,6 +14,7 @@ use App\Models\Person;
 use App\Models\Scholarship;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -44,11 +45,29 @@ class InscriptionService
      */
     public function tipoQueRige(Inscription $inscripcion): ?ScholarshipType
     {
-        $tipos = $inscripcion->scholarships
-            ->filter(fn ($becaPedida) => $becaPedida->status->isRequested())
-            ->map(fn ($becaPedida) => $becaPedida->scholarship->type());
+        return ScholarshipType::governing($this->tiposPedidos($inscripcion));
+    }
 
-        return ScholarshipType::governing($tipos);
+    /**
+     * ¿Hay que pedirle el valor del pasaje? Es un dato de Transporte, así que se pide aunque también
+     * haya pedido Estudio y sea esa la beca que rige el resto del formulario.
+     */
+    public function pideValorDelPasaje(Inscription $inscripcion): bool
+    {
+        return $this->tiposPedidos($inscripcion)->contains(fn (ScholarshipType $tipo) => $tipo->pideValorDelPasaje());
+    }
+
+    /**
+     * Los tipos de beca que el alumno sigue pidiendo (las retiradas no cuentan).
+     *
+     * @return Collection<int, ScholarshipType>
+     */
+    private function tiposPedidos(Inscription $inscripcion): Collection
+    {
+        return $inscripcion->scholarships
+            ->filter(fn ($becaPedida) => $becaPedida->status->isRequested())
+            ->map(fn ($becaPedida) => $becaPedida->scholarship->type())
+            ->values();
     }
 
     /**

@@ -43,6 +43,7 @@ class PasosService
         'madre' => 'inscripcion.madre',
         'padre' => 'inscripcion.padre',
         'responsable' => 'inscripcion.responsable',
+        'extra' => 'inscripcion.extra',
     ];
 
     public function __construct(private readonly InscriptionService $inscripciones) {}

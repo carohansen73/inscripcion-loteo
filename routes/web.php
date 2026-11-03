@@ -25,6 +25,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/inscripcion/madre', [InscriptionStepController::class, 'mother'])->name('inscripcion.madre');
     Route::get('/inscripcion/padre', [InscriptionStepController::class, 'father'])->name('inscripcion.padre');
     Route::get('/inscripcion/responsable', [InscriptionStepController::class, 'guardian'])->name('inscripcion.responsable');
+    Route::get('/inscripcion/extra', [InscriptionStepController::class, 'extra'])->name('inscripcion.extra');
 });
 
 /* Mail desde la sección de contacto (pública: va a estar en la home sin sesión) */

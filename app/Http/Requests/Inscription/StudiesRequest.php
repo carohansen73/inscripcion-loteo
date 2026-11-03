@@ -13,7 +13,8 @@ use Illuminate\Validation\Rule;
  * Validación del paso "Estudios". Los campos y sus reglas están todos acá.
  *
  * Carrera e institución se piden siempre. El año que cursa y la ciudad solo si rige Estudio
- * (ver `ScholarshipType::pideAnioYCiudad`); en Transporte se ignoran aunque lleguen.
+ * (ver `ScholarshipType::pideAnioYCiudad`); el valor del pasaje solo si pidió Transporte
+ * (`ScholarshipType::pideValorDelPasaje`). Lo que no corresponde se ignora aunque llegue.
  */
 class StudiesRequest extends FormRequest
 {
@@ -37,12 +38,30 @@ class StudiesRequest extends FormRequest
             'institution_other' => ['required_if:institution_id,'.Institution::OTRA, 'nullable', 'string', 'max:255'],
         ];
 
-        if ($this->pideAnioYCiudad()) {
+        $inscripciones = app(InscriptionService::class);
+        $inscripcion = $inscripciones->currentFor($this->user());
+
+        if ($inscripciones->tipoQueRige($inscripcion)?->pideAnioYCiudad()) {
             $reglas['career_year'] = ['required', 'string', 'max:30'];
             $reglas['establishment_city'] = ['required', 'string', 'max:255'];
         }
 
+        // El pasaje es de Transporte: se pide aunque rija Estudio si también pidió Transporte.
+        if ($inscripciones->pideValorDelPasaje($inscripcion)) {
+            $reglas['ticket_price'] = ['required', 'numeric', 'min:0', 'max:99999999'];
+        }
+
         return $reglas;
+    }
+
+    /**
+     * El valor del pasaje acepta coma: "1500,50".
+     */
+    protected function prepareForValidation(): void
+    {
+        if ($this->filled('ticket_price')) {
+            $this->merge(['ticket_price' => str_replace(',', '.', (string) $this->input('ticket_price'))]);
+        }
     }
 
     /**
@@ -56,6 +75,7 @@ class StudiesRequest extends FormRequest
             'institution_id' => 'institución',
             'institution_other' => 'nombre de la institución',
             'establishment_city' => 'ciudad',
+            'ticket_price' => 'valor del pasaje',
         ];
     }
 
@@ -67,15 +87,7 @@ class StudiesRequest extends FormRequest
         return [
             'institution_id.in' => 'Elegí una institución del listado o "Otra".',
             'institution_other.required_if' => 'Escribí el nombre de la institución.',
+            'ticket_price.numeric' => 'Escribí el valor del pasaje solo con números.',
         ];
-    }
-
-    private function pideAnioYCiudad(): bool
-    {
-        $inscripciones = app(InscriptionService::class);
-
-        $inscripcion = $inscripciones->currentFor($this->user());
-
-        return $inscripcion !== null && $inscripciones->tipoQueRige($inscripcion)?->pideAnioYCiudad() === true;
     }
 }

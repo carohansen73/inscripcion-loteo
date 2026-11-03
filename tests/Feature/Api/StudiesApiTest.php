@@ -119,6 +119,7 @@ class StudiesApiTest extends TestCase
                 'career_year' => '1ro',
                 'institution_id' => $this->institucion->id,
                 'establishment_city' => 'Tres Arroyos',
+                'ticket_price' => null,
             ]]);
     }
 
@@ -163,34 +164,85 @@ class StudiesApiTest extends TestCase
 
     /* ------------------------------ PUT: Transporte ------------------------------ */
 
-    public function test_transporte_pide_solo_carrera_e_institucion(): void
+    public function test_transporte_pide_carrera_institucion_y_valor_del_pasaje(): void
     {
         $this->pedirBeca('transport');
 
         $this->actingAs($this->usuario)
-            ->putJson(self::URL, ['career' => 'Curso de Soldadura', 'institution_id' => (string) $this->institucion->id])
-            ->assertOk();
+            ->putJson(self::URL, ['career' => 'Curso de Soldadura', 'institution_id' => (string) $this->institucion->id, 'ticket_price' => '1500'])
+            ->assertOk()
+            ->assertJsonPath('data.ticket_price', '1500.00');
 
         $this->assertDatabaseHas('inscriptions', [
             'id' => $this->inscripcion()->id,
             'career' => 'Curso de Soldadura',
             'institution_id' => $this->institucion->id,
+            'ticket_price' => '1500.00',
             'career_year' => null,
             'establishment_city' => null,
         ]);
+    }
+
+    public function test_transporte_exige_el_valor_del_pasaje(): void
+    {
+        $this->pedirBeca('transport');
+
+        $this->actingAs($this->usuario)
+            ->putJson(self::URL, ['career' => 'Curso', 'institution_id' => (string) $this->institucion->id])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['ticket_price']);
+
+        $this->actingAs($this->usuario)
+            ->putJson(self::URL, ['career' => 'Curso', 'institution_id' => (string) $this->institucion->id, 'ticket_price' => 'mucho'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['ticket_price']);
+    }
+
+    public function test_el_valor_del_pasaje_acepta_coma(): void
+    {
+        $this->pedirBeca('transport');
+
+        $this->actingAs($this->usuario)
+            ->putJson(self::URL, ['career' => 'Curso', 'institution_id' => (string) $this->institucion->id, 'ticket_price' => '1500,50'])
+            ->assertOk();
+
+        $this->assertSame('1500.50', $this->inscripcion()->ticket_price);
     }
 
     public function test_transporte_ignora_el_anio_y_la_ciudad_si_llegan(): void
     {
         $this->pedirBeca('transport');
 
-        $this->actingAs($this->usuario)->putJson(self::URL, $this->datos())->assertOk();
+        $this->actingAs($this->usuario)->putJson(self::URL, $this->datos(['ticket_price' => '1500']))->assertOk();
 
         $this->assertDatabaseHas('inscriptions', [
             'id' => $this->inscripcion()->id,
             'career_year' => null,
             'establishment_city' => null,
         ]);
+    }
+
+    public function test_si_pidio_las_dos_becas_tambien_se_pide_el_pasaje(): void
+    {
+        $this->pedirBeca('study');
+        $this->pedirBeca('transport');
+
+        $this->actingAs($this->usuario)->putJson(self::URL, $this->datos())
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['ticket_price']);
+
+        $this->actingAs($this->usuario)->putJson(self::URL, $this->datos(['ticket_price' => '1500']))->assertOk();
+
+        $this->assertDatabaseHas('inscriptions', ['id' => $this->inscripcion()->id, 'ticket_price' => '1500.00', 'career_year' => '2do año']);
+    }
+
+    public function test_estudio_solo_no_pide_ni_guarda_el_pasaje(): void
+    {
+        $this->pedirBeca('study');
+
+        $this->actingAs($this->usuario)->putJson(self::URL, $this->datos(['ticket_price' => '1500']))->assertOk();
+
+        $this->assertNull($this->inscripcion()->ticket_price);
     }
 
     /* ------------------------------ Institución ------------------------------ */

@@ -5,6 +5,7 @@
     Dónde tocar:
      - Qué campos se piden y sus reglas: StudiesRequest. Si agregás uno, también va en StudiesResource.
      - Año que cursa y ciudad: solo aparecen si rige Estudio ($pideAnioYCiudad).
+     - Valor del pasaje: solo si pidió Transporte ($pidePasaje), aunque rija Estudio.
      - "Otra" institución: el campo del nombre se muestra solo cuando se elige esa opción.
 --}}
 <x-app-layout>
@@ -49,6 +50,13 @@
                             data-campo-otra hidden>
                     <x-ui.input id="institution_other" name="institution_other" maxlength="255" />
                 </x-ui.field>
+
+                @if ($pidePasaje)
+                    <x-ui.field name="ticket_price" label="Valor del pasaje (en pesos)" required class="sm:col-span-2"
+                                hint="Escribilo solo con números.">
+                        <x-ui.input id="ticket_price" name="ticket_price" inputmode="decimal" maxlength="12" />
+                    </x-ui.field>
+                @endif
             </fieldset>
 
             <x-inscripcion.botones />

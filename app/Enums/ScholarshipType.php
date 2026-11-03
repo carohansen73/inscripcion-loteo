@@ -115,6 +115,18 @@ enum ScholarshipType: string
         return $this === self::Estudio;
     }
 
+    /** Paso "Extra": vivienda, vehículo, ocupación e ingresos del alumno. Hoy solo en Estudio. */
+    public function pideDatosExtra(): bool
+    {
+        return $this === self::Estudio;
+    }
+
+    /** En "Estudios" se pide el valor del pasaje. Hoy solo en Transporte. */
+    public function pideValorDelPasaje(): bool
+    {
+        return $this === self::Transporte;
+    }
+
     /** Seguimiento de mitad de año. */
     public function hasFollowUp(): bool
     {

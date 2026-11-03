@@ -24,6 +24,7 @@ class StudiesResource extends JsonResource
             'career_year' => $this->career_year,
             'institution_id' => $this->institution_id,
             'establishment_city' => $this->establishment_city,
+            'ticket_price' => $this->ticket_price,
         ];
     }
 }

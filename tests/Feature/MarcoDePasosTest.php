@@ -119,8 +119,8 @@ class MarcoDePasosTest extends TestCase
     {
         $this->pedirBeca('study');
 
-        // Después de Padre viene "Extra", que todavía no tiene pantalla. Cuando exista, usar el último paso hecho.
-        $this->actingAs($this->usuario)->get(route('inscripcion.padre'))
+        // "Extra" es el último paso de Estudio: no hay siguiente. Cuando se agregue el resumen y el envío, cambiar esto.
+        $this->actingAs($this->usuario)->get(route('inscripcion.extra'))
             ->assertSee('data-url-siguiente="'.route('panel').'"', false)
             ->assertSee('data-url-salida="'.route('panel').'"', false);
     }

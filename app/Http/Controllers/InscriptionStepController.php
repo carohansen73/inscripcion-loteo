@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\AbsenceReason;
 use App\Enums\HouseholdRelationship;
+use App\Enums\Housing;
 use App\Enums\MaritalStatus;
 use App\Enums\Sex;
 use App\Models\Inscription;
@@ -45,6 +46,18 @@ class InscriptionStepController extends Controller
     public function father(Request $request, PasosService $pasos, InscriptionService $inscripciones): View|RedirectResponse
     {
         return $this->familyScreen($request, HouseholdRelationship::Padre, $pasos, $inscripciones);
+    }
+
+    public function extra(Request $request, PasosService $pasos): View|RedirectResponse
+    {
+        if (Gate::denies('cargarExtra', Inscription::class)) {
+            return redirect()->route('panel')->with('error', 'No tenés una inscripción abierta para completar.');
+        }
+
+        return view('student.inscription.extra', [
+            'marco' => $pasos->marcoDe($request->user(), 'extra'),
+            'viviendas' => Housing::cases(),
+        ]);
     }
 
     public function guardian(Request $request, PasosService $pasos, InscriptionService $inscripciones): View|RedirectResponse
@@ -90,6 +103,8 @@ class InscriptionStepController extends Controller
             'marco' => $pasos->marcoDe($request->user(), 'estudios'),
             // Solo Estudio pide el año que cursa y la ciudad (ver ScholarshipType::pideAnioYCiudad).
             'pideAnioYCiudad' => $inscripciones->tipoQueRige($inscripcion)?->pideAnioYCiudad() === true,
+            // El pasaje es de Transporte: se pide aunque rija Estudio si también pidió Transporte.
+            'pidePasaje' => $inscripciones->pideValorDelPasaje($inscripcion),
             'instituciones' => Institution::where('is_active', true)->orderBy('sort')->orderBy('name')->get(),
         ]);
     }

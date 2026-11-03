@@ -157,6 +157,67 @@ class InscriptionStepTest extends TestCase
         $this->actingAs($this->user)->get(route('inscripcion.madre'))->assertRedirect(route('panel'));
     }
 
+    public function test_extra_exige_sesion_y_una_inscripcion_abierta(): void
+    {
+        $this->get(route('inscripcion.extra'))->assertRedirect(route('login'));
+
+        $this->actingAs($this->user)->get(route('inscripcion.extra'))
+            ->assertRedirect(route('panel'))
+            ->assertSessionHas('error');
+    }
+
+    public function test_la_pantalla_extra_pide_vivienda_vehiculo_ocupacion_e_ingresos(): void
+    {
+        $this->startInscription();
+
+        $this->actingAs($this->user)->get(route('inscripcion.extra'))
+            ->assertOk()
+            ->assertSee('id="extra-form"', false)
+            ->assertSee('data-api-url="'.route('api.inscription.extra.show').'"', false)
+            ->assertSee('Vivienda')
+            ->assertSee('Alquila')
+            ->assertSee('Propia')
+            ->assertSee('¿Tenés vehículo?')
+            ->assertSee('Ocupación')
+            ->assertSee('Ingresos mensuales');
+    }
+
+    public function test_extra_no_existe_si_solo_pidio_transporte(): void
+    {
+        app(InscriptionService::class)->enroll($this->user, Scholarship::factory()->transport()->create());
+
+        $this->actingAs($this->user)->get(route('inscripcion.extra'))->assertRedirect(route('panel'));
+    }
+
+    public function test_el_padre_continua_en_extra(): void
+    {
+        $this->startInscription();
+
+        $this->actingAs($this->user)->get(route('inscripcion.padre'))
+            ->assertSee('data-url-siguiente="'.route('inscripcion.extra').'"', false);
+    }
+
+    public function test_estudios_pide_el_pasaje_solo_si_pidio_transporte(): void
+    {
+        $this->startInscription();
+
+        $this->actingAs($this->user)->get(route('inscripcion.estudios'))->assertDontSee('Valor del pasaje');
+
+        app(InscriptionService::class)->enroll($this->user, Scholarship::factory()->transport()->create());
+
+        // Rige Estudio, pero igual hay que pedir el pasaje.
+        $this->actingAs($this->user)->get(route('inscripcion.estudios'))
+            ->assertSee('Año que cursás')
+            ->assertSee('Valor del pasaje');
+    }
+
+    public function test_estudios_de_transporte_pide_el_pasaje(): void
+    {
+        app(InscriptionService::class)->enroll($this->user, Scholarship::factory()->transport()->create());
+
+        $this->actingAs($this->user)->get(route('inscripcion.estudios'))->assertSee('Valor del pasaje');
+    }
+
     public function test_un_menor_de_transporte_ve_la_pantalla_del_responsable_con_el_desplegable(): void
     {
         $this->user->person->update(['birth_date' => now()->subYears(16)->format('Y-m-d')]);

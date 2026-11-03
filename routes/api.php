@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\ChildrenController;
+use App\Http\Controllers\Api\ExtraController;
 use App\Http\Controllers\Api\FamilyMemberController;
 use App\Http\Controllers\Api\IdentityController;
 use App\Http\Controllers\Api\StudiesController;
@@ -36,6 +37,10 @@ Route::middleware(['auth:sanctum', 'verified', 'enabled'])->group(function () {
         // Estudios: carrera, año que cursa, institución (del listado u "Otra") y ciudad.
         Route::get('/studies', [StudiesController::class, 'show'])->name('studies.show');
         Route::put('/studies', [StudiesController::class, 'update'])->name('studies.update');
+
+        // Extra (solo Estudio): vivienda, vehículo, ocupación e ingresos del alumno.
+        Route::get('/extra', [ExtraController::class, 'show'])->name('extra.show');
+        Route::put('/extra', [ExtraController::class, 'update'])->name('extra.update');
     });
 
     /*

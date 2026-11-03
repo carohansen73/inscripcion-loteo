@@ -48,6 +48,21 @@ class InscriptionPolicy
     }
 
     /**
+     * ¿Puede cargar el paso "Extra" (vivienda, vehículo, ocupación e ingresos)? Tiene que poder
+     * completar el formulario Y la beca que rige tiene que pedirlo (hoy, Estudio).
+     */
+    public function cargarExtra(User $user): bool
+    {
+        if (! $this->fill($user)) {
+            return false;
+        }
+
+        $inscripcion = $this->inscriptions->currentFor($user);
+
+        return $this->inscriptions->tipoQueRige($inscripcion)?->pideDatosExtra() === true;
+    }
+
+    /**
      * ¿Puede cargar sus hijos? Tiene que poder completar el formulario Y haber pedido una beca
      * que los pida (hoy, Estudio: ver `ScholarshipType::pideHijos`).
      */

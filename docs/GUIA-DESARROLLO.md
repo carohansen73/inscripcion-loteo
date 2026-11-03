@@ -105,6 +105,19 @@ Mismo patrón que Identidad, pero los datos viven en la **inscripción** (no en 
 - "Otra" viaja como `institution_id = "otra"` más `institution_other` con el nombre (`Institution::OTRA`).
 - Qué beca rige el formulario: `InscriptionService::tipoQueRige`.
 
+### Paso "Extra" (Estudio) y valor del pasaje (Transporte)
+Los datos viven en la **inscripción**. Mismo patrón que Estudios.
+
+| Qué | Dónde |
+|---|---|
+| Campos y reglas del Extra (vivienda, vehículo, ocupación, ingresos) | `app/Http/Requests/Inscription/ExtraRequest.php` |
+| Opciones de vivienda | `app/Enums/Housing.php` (agregar un caso no requiere migrar) |
+| Guardar / qué devuelve la API | `app/Services/ExtraService.php`, `app/Http/Resources/ExtraResource.php` |
+| Quién puede cargarlo (solo si rige Estudio) | `InscriptionPolicy::cargarExtra`, `ScholarshipType::pideDatosExtra` |
+| Pantalla y JavaScript | `resources/views/student/inscription/extra.blade.php`, `resources/js/pages/paso-extra.js` |
+
+- **Valor del pasaje:** se pide en el paso Estudios (`StudiesRequest`, campo `ticket_price`) cuando pidió Transporte, aunque rija Estudio. La regla está en `ScholarshipType::pideValorDelPasaje` y se consulta con `InscriptionService::pideValorDelPasaje`.
+
 ### Madre, padre y responsable
 La misma pantalla y la misma API sirven para los tres; solo cambia el vínculo (`madre`, `padre`, `responsable`).
 
