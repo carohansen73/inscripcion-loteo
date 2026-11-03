@@ -23,7 +23,8 @@ class InscriptionController extends Controller
             return redirect()->route('panel')->with('error', $e->getMessage());
         }
 
-        return redirect()->route('panel')->with('status', "Iniciaste tu inscripción a la {$scholarship->name}.");
+        // Va directo al primer paso del formulario (Identidad), no de vuelta al panel.
+        return redirect()->route('inscripcion.identidad');
     }
 
     public function destroy(Request $request, Scholarship $scholarship, InscriptionService $service): RedirectResponse

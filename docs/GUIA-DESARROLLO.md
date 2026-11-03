@@ -78,6 +78,20 @@ Convenciones: el `name` de cada campo HTML = la clave del JSON = la columna; el 
 - **Agregar un paso nuevo:** copiar esas piezas con otro nombre, agregar la ruta web y la de API, y sumar `resources/js/pages/<paso>-step.js` a `vite.config.js` (`input`).
 - Después de tocar JavaScript o CSS: `npm run build` (o `npm run dev` mientras se trabaja).
 
+### Marco de los pasos (progreso, continuar, salir, bajas)
+Todas las pantallas de paso van dentro del mismo marco:
+
+| Qué | Dónde |
+|---|---|
+| Qué pasos tiene cada beca y a dónde lleva "Guardar y continuar" | `app/Services/PasosService.php` (`PASOS_ESTUDIO`, `PASOS_TRANSPORTE`, `$rutasDePasos`) |
+| Cómo se ve la barra de progreso y los "Darme de baja" | `resources/views/components/inscripcion/marco.blade.php` |
+| Botones "Guardar y continuar" / "Guardar y salir" | `resources/views/components/inscripcion/botones.blade.php` (los maneja el JS del paso) |
+| Pedir confirmación antes de la baja | `resources/js/lib/confirmar.js` (formularios con `data-confirmar`) |
+
+- **Pantalla de un paso nuevo:** el controller llama `$pasos->marcoDe($request->user(), 'clave')` y pasa `$marco` a la vista; la vista usa `<x-inscripcion.marco :marco="$marco" titulo="...">` con `<x-inscripcion.botones />` al final del formulario; el formulario lleva `data-url-siguiente` y `data-url-salida` (sacados de `$marco`). Por último, poner la ruta del paso en `$rutasDePasos` de `PasosService`.
+- Si el alumno pidió las dos becas rigen los pasos de Estudio. Una beca retirada no cuenta.
+- Todavía no se bloquean pasos: se puede entrar a cualquiera que ya tenga pantalla. Si el paso siguiente no está hecho, "Guardar y continuar" lleva a Mi panel.
+
 ### Hijos del alumno (solo Estudio, sin tope)
 Viven dentro de la pantalla de Identidad, pero con su propia API. Cada hijo son dos filas: sus datos en `people` y el vínculo "es hijo" en `household_members`.
 

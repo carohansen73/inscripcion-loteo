@@ -58,7 +58,7 @@ class InscriptionTest extends TestCase
 
     public function test_pedir_una_beca_crea_la_inscripcion_en_borrador_y_deja_historial(): void
     {
-        $this->enroll($this->study)->assertRedirect(route('panel'))->assertSessionHas('status');
+        $this->enroll($this->study)->assertRedirect(route('inscripcion.identidad'));
 
         $inscription = Inscription::firstOrFail();
         $this->assertSame($this->user->person->id, $inscription->applicant_person_id);

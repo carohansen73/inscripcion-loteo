@@ -4,16 +4,13 @@
     Los atributos data-* le dicen al script a dónde hablar y a dónde ir después.
 --}}
 <x-app-layout>
-    <x-ui.section class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <a href="{{ route('panel') }}" class="text-sm text-slate-500 hover:text-brand">← Volver a Mi panel</a>
-
-        <p class="mt-4 text-sm font-medium text-brand">Inscripción</p>
-        <h1 class="mt-1 text-3xl font-bold text-slate-800">Tus datos</h1>
+    <x-inscripcion.marco :marco="$marco" titulo="Tus datos">
         <p class="mt-2 text-slate-600">Los campos con <span class="text-brand">*</span> son obligatorios.</p>
 
         <form id="identity-form" novalidate class="mt-8 space-y-8"
               data-api-url="{{ route('api.inscription.identity.show') }}"
-              data-exit-url="{{ route('panel') }}">
+              data-url-siguiente="{{ $marco['urlSiguiente'] }}"
+              data-url-salida="{{ $marco['urlSalida'] }}">
 
             <p data-form-message role="status" class="rounded-xl px-4 py-3 text-sm" hidden></p>
 
@@ -151,12 +148,9 @@
                 </fieldset>
             @endif
 
-            <div class="flex flex-wrap gap-3">
-                <x-ui.button type="submit" data-action="save">Guardar</x-ui.button>
-                <x-ui.button type="button" variant="outline" data-action="save-and-exit">Guardar y salir</x-ui.button>
-            </div>
+            <x-inscripcion.botones />
         </form>
-    </x-ui.section>
+    </x-inscripcion.marco>
 
     @push('scripts')
         @vite('resources/js/pages/identity-step.js')

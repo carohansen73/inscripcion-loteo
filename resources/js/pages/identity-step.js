@@ -16,6 +16,7 @@ import {
     showMessage,
 } from '../lib/form.js';
 import { iniciarHijos } from './paso-hijos.js';
+import { activarConfirmaciones } from '../lib/confirmar.js';
 
 const form = document.getElementById('identity-form');
 
@@ -25,19 +26,21 @@ if (form) {
 
 function initIdentityStep(form) {
     const apiUrl = form.dataset.apiUrl;
-    const exitUrl = form.dataset.exitUrl;
+    const urlSiguiente = form.dataset.urlSiguiente;
+    const urlSalida = form.dataset.urlSalida;
 
     // Los hijos (solo Estudio) tienen su propia API: si la sección está en la página, se carga y se guarda junto con los datos.
     const seccionHijos = form.querySelector('[data-hijos]');
     const hijos = seccionHijos ? iniciarHijos(seccionHijos) : null;
 
+    activarConfirmaciones();
     loadData();
 
     // El botón "Guardar" es de tipo submit (así Enter dentro de un campo también guarda);
     // los demás botones (type="button") guardan al hacer clic.
     form.addEventListener('submit', (event) => {
         event.preventDefault();
-        save('save');
+        save('guardar-y-continuar');
     });
 
     form.querySelectorAll('[data-action]:not([type="submit"])').forEach((button) => {
@@ -63,8 +66,8 @@ function initIdentityStep(form) {
 
     /**
      * Guarda los datos. `action` es el `data-action` del botón apretado:
-     *  - 'save': se queda en la página y avisa que se guardó.
-     *  - 'save-and-exit': guarda y vuelve a Mi panel.
+     *  - 'guardar-y-continuar': guarda y va al paso siguiente (data-url-siguiente).
+     *  - 'guardar-y-salir': guarda y vuelve a Mi panel (data-url-salida).
      */
     async function save(action) {
         clearErrors(form);
@@ -92,13 +95,6 @@ function initIdentityStep(form) {
             return;
         }
 
-        if (action === 'save-and-exit') {
-            window.location.assign(exitUrl);
-
-            return;
-        }
-
-        setBusy(form, false);
-        showMessage(form, 'Tus datos se guardaron.', 'success');
+        window.location.assign(action === 'guardar-y-salir' ? urlSalida : urlSiguiente);
     }
 }

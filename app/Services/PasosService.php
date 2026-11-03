@@ -1,0 +1,139 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\ScholarshipType;
+use App\Models\Inscription;
+use App\Models\User;
+use App\Support\Paso;
+
+/**
+ * Decide qué pasos tiene el formulario del alumno y arma lo que necesita el marco de cada pantalla
+ * (barra de progreso, a dónde va "Guardar y continuar", de qué becas puede darse de baja).
+ *
+ * Dónde tocar:
+ *  - Agregar una pantalla nueva: crear su ruta y poner el nombre de la ruta en $rutasDePasos.
+ *    Mientras un paso no tenga ruta, aparece en la barra pero sin enlace.
+ *  - Cambiar qué pasos tiene cada beca: PASOS_ESTUDIO y PASOS_TRANSPORTE.
+ *
+ * Si el alumno pidió las dos becas, el formulario es uno solo y rigen los pasos de Estudio.
+ */
+class PasosService
+{
+    /** clave del paso => título */
+    private const PASOS_ESTUDIO = [
+        'identidad' => 'Tus datos',
+        'estudios' => 'Estudios',
+        'madre' => 'Madre o tutora',
+        'padre' => 'Padre o tutor',
+        'extra' => 'Información extra',
+    ];
+
+    private const PASOS_TRANSPORTE = [
+        'identidad' => 'Tus datos',
+        'estudios' => 'Estudios',
+        'responsable' => 'Responsable',
+    ];
+
+    /** clave del paso => nombre de la ruta de su pantalla (solo los que ya están hechos) */
+    private array $rutasDePasos = [
+        'identidad' => 'inscripcion.identidad',
+    ];
+
+    public function __construct(private readonly InscriptionService $inscripciones) {}
+
+    /**
+     * Los pasos de la inscripción, según las becas que sigue pidiendo (las retiradas no cuentan).
+     *
+     * @return list<Paso>
+     */
+    public function pasosDe(Inscription $inscripcion): array
+    {
+        $tipos = $inscripcion->scholarships
+            ->filter(fn ($becaPedida) => $becaPedida->status->isRequested())
+            ->map(fn ($becaPedida) => $becaPedida->scholarship->type());
+
+        $tipoQueRige = ScholarshipType::governing($tipos);
+
+        $titulos = $tipoQueRige === ScholarshipType::Estudio ? self::PASOS_ESTUDIO : self::PASOS_TRANSPORTE;
+
+        $pasos = [];
+
+        foreach ($titulos as $clave => $titulo) {
+            $ruta = $this->rutasDePasos[$clave] ?? null;
+
+            $pasos[] = new Paso($clave, $titulo, $ruta ? route($ruta) : null);
+        }
+
+        return $pasos;
+    }
+
+    /**
+     * Todo lo que el marco necesita para dibujar la pantalla del paso `$clave`.
+     *
+     * @return array{pasos: list<Paso>, numero: int, urlSiguiente: string, urlSalida: string, bajas: list<array{nombre: string, url: string}>}
+     */
+    public function marcoDe(User $usuario, string $clave): array
+    {
+        $inscripcion = $this->inscripciones->currentFor($usuario);
+        $pasos = $this->pasosDe($inscripcion);
+
+        $posicion = $this->posicionDe($pasos, $clave);
+
+        return [
+            'pasos' => $pasos,
+            'numero' => $posicion + 1,
+            'urlSiguiente' => $this->urlDelSiguiente($pasos, $posicion),
+            'urlSalida' => route('panel'),
+            'bajas' => $this->bajasPosibles($inscripcion),
+        ];
+    }
+
+    /**
+     * @param  list<Paso>  $pasos
+     */
+    private function posicionDe(array $pasos, string $clave): int
+    {
+        foreach ($pasos as $posicion => $paso) {
+            if ($paso->clave === $clave) {
+                return $posicion;
+            }
+        }
+
+        return 0;
+    }
+
+    /**
+     * El paso que sigue, si ya tiene pantalla. Si no hay siguiente (último paso o pantalla todavía
+     * sin hacer), "Guardar y continuar" lleva a Mi panel.
+     *
+     * @param  list<Paso>  $pasos
+     */
+    private function urlDelSiguiente(array $pasos, int $posicion): string
+    {
+        $siguiente = $pasos[$posicion + 1] ?? null;
+
+        return $siguiente?->url ?? route('panel');
+    }
+
+    /**
+     * Las becas de las que el alumno todavía puede darse de baja (usa la misma ruta que Mi panel).
+     *
+     * @return list<array{nombre: string, url: string}>
+     */
+    private function bajasPosibles(Inscription $inscripcion): array
+    {
+        $bajas = [];
+
+        foreach ($inscripcion->scholarships as $becaPedida) {
+            if ($becaPedida->status->canWithdraw()) {
+                $bajas[] = [
+                    'nombre' => $becaPedida->scholarship->name,
+                    'url' => route('inscripciones.destroy', $becaPedida->scholarship->code),
+                ];
+            }
+        }
+
+        return $bajas;
+    }
+}

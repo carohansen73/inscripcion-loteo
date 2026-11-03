@@ -36,7 +36,7 @@ class HomeCardsService
     }
 
     /**
-     * Tarjetas de "Mi panel": igual que las de la home pero según lo que el alumno ya pidió
+     * Tarjetas de "Mi panel":
      * (estado de cada beca, botón para continuar o darse de baja).
      *
      * @return list<HomeCard>
@@ -50,7 +50,7 @@ class HomeCardsService
     }
 
     /**
-     * Frase de arriba de "Mi panel": qué falta hacer o cómo viene la convocatoria.
+     * Frase "subtitulo" de "Mi panel": qué falta hacer o cómo viene la convocatoria.
      */
     public function headline(User $user): string
     {
