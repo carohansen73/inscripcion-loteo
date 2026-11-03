@@ -33,7 +33,7 @@ class InscriptionService
         $call = Call::current();
 
         return $call
-            ? $user->person?->inscriptions()->where('call_id', $call->id)->with(['call', 'scholarships'])->first()
+            ? $user->person?->inscriptions()->where('call_id', $call->id)->with(['call', 'scholarships.scholarship'])->first()
             : null;
     }
 

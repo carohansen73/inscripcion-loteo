@@ -78,6 +78,21 @@ Convenciones: el `name` de cada campo HTML = la clave del JSON = la columna; el 
 - **Agregar un paso nuevo:** copiar esas piezas con otro nombre, agregar la ruta web y la de API, y sumar `resources/js/pages/<paso>-step.js` a `vite.config.js` (`input`).
 - Después de tocar JavaScript o CSS: `npm run build` (o `npm run dev` mientras se trabaja).
 
+### Hijos del alumno (solo Estudio, sin tope)
+Viven dentro de la pantalla de Identidad, pero con su propia API. Cada hijo son dos filas: sus datos en `people` y el vínculo "es hijo" en `household_members`.
+
+| Si querés cambiar... | Tocá |
+|---|---|
+| Qué datos se piden de cada hijo y cómo se validan | `app/Http/Requests/Inscription/ChildrenRequest.php` |
+| Qué se guarda y cómo (agregar, mantener, quitar) | `app/Services/HijosService.php` |
+| Qué devuelve la API | `app/Http/Resources/ChildResource.php` |
+| Quién puede cargar hijos (hoy: Estudio) | `ScholarshipType::pideHijos()` y `InscriptionPolicy::cargarHijos` |
+| Las rutas | `routes/api.php` (`/api/inscription/children`, GET y PUT) |
+| La lista en pantalla (campos, textos) | la sección "Tus hijos" de `resources/views/student/inscription/identity.blade.php` |
+| El comportamiento de agregar y quitar | `resources/js/pages/paso-hijos.js` |
+
+Cómo funciona: el JavaScript manda **la lista completa** y el servidor deja guardado exactamente eso. Si un hijo ya no está en la lista, se borra su vínculo (la persona queda en `people`). Si el DNI ya existía en `people`, se reutiliza esa persona y no se le pisan los datos. Las fotos del DNI de cada hijo se conectan en el sprint 5.
+
 ### Cómo funciona pedir y darse de baja de una beca
 Todo está en `app/Services/InscriptionService.php` (`enroll` y `withdraw`); el controller (`InscriptionController`) solo lo llama y la regla de quién puede darse de baja está en `app/Policies/InscriptionScholarshipPolicy.php`.
 - Hay **una inscripción por persona y convocatoria**; las becas pedidas cuelgan de ella.

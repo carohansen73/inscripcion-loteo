@@ -96,6 +96,61 @@
                 </x-ui.field>
             </fieldset>
 
+            {{--
+                Hijos (solo Estudio, sin tope). Lo maneja resources/js/pages/paso-hijos.js:
+                clona la plantilla por cada hijo y le pone nombres hijos.0.dni, hijos.1.dni, etc.
+                `data-no-enviar` evita que estos campos viajen con los datos personales: los hijos
+                se guardan aparte, en /api/inscription/children.
+            --}}
+            @if ($pideHijos)
+                <fieldset class="space-y-4" disabled data-form-body data-no-enviar data-hijos
+                          data-url-api="{{ route('api.children.show') }}">
+                    <legend class="text-lg font-semibold text-slate-800 mb-2">Tus hijos</legend>
+                    <p class="text-sm text-slate-600">Si tenés hijos, cargalos acá. Podés agregar todos los que tengas.</p>
+
+                    <p data-sin-hijos class="text-sm text-slate-500">Todavía no cargaste hijos.</p>
+
+                    <div data-lista-hijos class="space-y-4"></div>
+
+                    <template data-plantilla-hijo>
+                        <div data-fila-hijo class="grid gap-4 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2">
+                            <p data-titulo-hijo class="font-medium text-slate-800 sm:col-span-2"></p>
+
+                            <div>
+                                <label data-etiqueta="dni" class="block text-sm font-medium text-slate-700 mb-1">DNI <span class="text-brand" aria-hidden="true">*</span></label>
+                                <x-ui.input data-campo="dni" inputmode="numeric" maxlength="10" />
+                                <p data-error hidden class="mt-1 text-xs text-red-600"></p>
+                            </div>
+
+                            <div>
+                                <label data-etiqueta="fecha_nacimiento" class="block text-sm font-medium text-slate-700 mb-1">Fecha de nacimiento <span class="text-brand" aria-hidden="true">*</span></label>
+                                <x-ui.input data-campo="fecha_nacimiento" type="date" />
+                                <p data-error hidden class="mt-1 text-xs text-red-600"></p>
+                            </div>
+
+                            <div>
+                                <label data-etiqueta="nombre" class="block text-sm font-medium text-slate-700 mb-1">Nombre <span class="text-brand" aria-hidden="true">*</span></label>
+                                <x-ui.input data-campo="nombre" maxlength="100" />
+                                <p data-error hidden class="mt-1 text-xs text-red-600"></p>
+                            </div>
+
+                            <div>
+                                <label data-etiqueta="apellido" class="block text-sm font-medium text-slate-700 mb-1">Apellido <span class="text-brand" aria-hidden="true">*</span></label>
+                                <x-ui.input data-campo="apellido" maxlength="100" />
+                                <p data-error hidden class="mt-1 text-xs text-red-600"></p>
+                            </div>
+
+                            <div class="sm:col-span-2">
+                                <button type="button" data-accion="quitar-hijo"
+                                        class="text-sm text-slate-500 underline hover:text-red-600 cursor-pointer">Quitar este hijo</button>
+                            </div>
+                        </div>
+                    </template>
+
+                    <x-ui.button type="button" variant="outline" data-accion="agregar-hijo">Agregar hijo</x-ui.button>
+                </fieldset>
+            @endif
+
             <div class="flex flex-wrap gap-3">
                 <x-ui.button type="submit" data-action="save">Guardar</x-ui.button>
                 <x-ui.button type="button" variant="outline" data-action="save-and-exit">Guardar y salir</x-ui.button>

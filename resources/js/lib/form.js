@@ -8,9 +8,15 @@
  *  - Los botones que guardan tienen `data-action="..."`.
  */
 
-/** Controles con nombre que se envían (los deshabilitados, como DNI y email, son solo de lectura). */
+/**
+ * Controles con nombre que se envían. Quedan afuera los deshabilitados (DNI y email son solo de
+ * lectura) y los que están dentro de algo marcado con `data-no-enviar` (se guardan por otra API,
+ * como la lista de hijos).
+ */
 function sendableControls(form) {
-    return [...form.elements].filter((control) => control.name && !control.disabled);
+    return [...form.elements].filter(
+        (control) => control.name && !control.disabled && !control.closest('[data-no-enviar]'),
+    );
 }
 
 /** Carga el formulario con los valores del servidor (clave del JSON = `name` del control). */

@@ -43,6 +43,29 @@ class SeedersTest extends TestCase
         $this->assertSame(13, Institution::count());
     }
 
+    public function test_el_dni_de_los_hijos_es_obligatorio_frente_y_dorso(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $requisitos = DocumentRequirement::where('subject', DocumentSubject::Hijo)->with('documentType')->get();
+
+        $this->assertEqualsCanonicalizing(['dni_front', 'dni_back'], $requisitos->pluck('documentType.code')->all());
+        $this->assertTrue($requisitos->every(fn ($requisito) => $requisito->is_required));
+    }
+
+    public function test_la_migracion_de_datos_vuelve_obligatorio_el_dni_de_los_hijos_ya_cargado(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        // Como estaba en las bases anteriores: opcional.
+        DocumentRequirement::where('subject', DocumentSubject::Hijo)->update(['is_required' => false]);
+        DocumentRequirement::where('subject', DocumentSubject::Madre)->update(['is_required' => false]);
+
+        (require database_path('migrations/2026_11_03_100000_hacer_obligatorio_el_dni_de_los_hijos.php'))->up();
+
+        $this->assertFalse(DocumentRequirement::where('subject', DocumentSubject::Hijo)->where('is_required', false)->exists());
+        $this->assertTrue(DocumentRequirement::where('subject', DocumentSubject::Madre)->where('is_required', false)->exists(), 'No toca a los demás');
+    }
+
     public function test_hay_una_convocatoria_2026(): void
     {
         $this->seed(DatabaseSeeder::class);

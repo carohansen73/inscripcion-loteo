@@ -88,6 +88,12 @@ enum ScholarshipType: string
         return $this === self::Estudio;
     }
 
+    /** El alumno puede cargar sus hijos (sin tope). Hoy solo en Estudio. */
+    public function pideHijos(): bool
+    {
+        return $this === self::Estudio;
+    }
+
     /** Seguimiento de mitad de año. */
     public function hasFollowUp(): bool
     {

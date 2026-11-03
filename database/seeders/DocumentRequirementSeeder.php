@@ -67,7 +67,8 @@ class DocumentRequirementSeeder extends Seeder
         $rows[] = ['study', 'current_subjects', DocumentSubject::Alumno, $renewal];
         $rows[] = ['study', 'other', DocumentSubject::Alumno, $optional];
         foreach (['dni_front', 'dni_back'] as $type) {
-            $rows[] = ['study', $type, DocumentSubject::Hijo, $optional];
+            // Obligatorio para cada hijo cargado (el código solo lo pide a los hijos que el alumno cargó).
+            $rows[] = ['study', $type, DocumentSubject::Hijo];
         }
         foreach ($parents as $parent) {
             foreach (['dni_front', 'dni_back', 'income_proof', 'absent_parent_proof'] as $type) {

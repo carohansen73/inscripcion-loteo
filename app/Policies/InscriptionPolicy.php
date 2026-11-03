@@ -26,4 +26,25 @@ class InscriptionPolicy
 
         return $inscription->scholarships->contains(fn ($requested) => $requested->status->canEdit($callIsOpen));
     }
+
+    /**
+     * ¿Puede cargar sus hijos? Tiene que poder completar el formulario Y haber pedido una beca
+     * que los pida (hoy, Estudio: ver `ScholarshipType::pideHijos`).
+     */
+    public function cargarHijos(User $user): bool
+    {
+        if (! $this->fill($user)) {
+            return false;
+        }
+
+        $inscripcion = $this->inscriptions->currentFor($user);
+
+        foreach ($inscripcion->scholarships as $becaPedida) {
+            if ($becaPedida->status->isRequested() && $becaPedida->scholarship->type()->pideHijos()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }

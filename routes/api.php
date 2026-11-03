@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\ChildrenController;
 use App\Http\Controllers\Api\IdentityController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -30,4 +31,12 @@ Route::middleware(['auth:sanctum', 'verified', 'enabled'])->group(function () {
         Route::get('/identity', [IdentityController::class, 'show'])->name('identity.show');
         Route::put('/identity', [IdentityController::class, 'update'])->name('identity.update');
     });
+
+    /*
+    | Hijos del alumno (solo Estudio, sin tope).
+    | GET /api/inscription/children  → lista de hijos cargados
+    | PUT /api/inscription/children  → guarda la lista completa (agrega, mantiene y quita)
+    */
+    Route::get('/inscription/children', [ChildrenController::class, 'show'])->name('api.children.show');
+    Route::put('/inscription/children', [ChildrenController::class, 'update'])->name('api.children.update');
 });

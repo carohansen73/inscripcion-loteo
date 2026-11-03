@@ -24,6 +24,8 @@ class InscriptionStepController extends Controller
         return view('student.inscription.identity', [
             'sexes' => Sex::cases(),
             'maritalStatuses' => MaritalStatus::cases(),
+            // La sección "Tus hijos" solo aparece si pidió una beca que los pida (Estudio).
+            'pideHijos' => Gate::allows('cargarHijos', Inscription::class),
         ]);
     }
 }

@@ -15,6 +15,7 @@ import {
     showErrors,
     showMessage,
 } from '../lib/form.js';
+import { iniciarHijos } from './paso-hijos.js';
 
 const form = document.getElementById('identity-form');
 
@@ -25,6 +26,10 @@ if (form) {
 function initIdentityStep(form) {
     const apiUrl = form.dataset.apiUrl;
     const exitUrl = form.dataset.exitUrl;
+
+    // Los hijos (solo Estudio) tienen su propia API: si la sección está en la página, se carga y se guarda junto con los datos.
+    const seccionHijos = form.querySelector('[data-hijos]');
+    const hijos = seccionHijos ? iniciarHijos(seccionHijos) : null;
 
     loadData();
 
@@ -45,6 +50,11 @@ function initIdentityStep(form) {
             const { data } = await http.get(apiUrl);
 
             fillForm(form, data);
+
+            if (hijos) {
+                await hijos.cargarHijos();
+            }
+
             setFormEnabled(form, true);
         } catch (error) {
             showMessage(form, error.message, 'error');
@@ -66,6 +76,10 @@ function initIdentityStep(form) {
 
         try {
             await http.put(apiUrl, values);
+
+            if (hijos) {
+                await hijos.guardarHijos();
+            }
         } catch (error) {
             setBusy(form, false);
 

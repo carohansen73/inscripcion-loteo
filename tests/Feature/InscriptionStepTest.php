@@ -57,6 +57,24 @@ class InscriptionStepTest extends TestCase
             ->assertSee('Guardar y salir');
     }
 
+    public function test_con_estudio_aparece_la_seccion_de_hijos(): void
+    {
+        $this->startInscription();
+
+        $this->actingAs($this->user)->get(route('inscripcion.identidad'))
+            ->assertSee('Tus hijos')
+            ->assertSee('data-url-api="'.route('api.children.show').'"', false);
+    }
+
+    public function test_con_solo_transporte_no_aparece_la_seccion_de_hijos(): void
+    {
+        app(InscriptionService::class)->enroll($this->user, Scholarship::factory()->transport()->create());
+
+        $this->actingAs($this->user)->get(route('inscripcion.identidad'))
+            ->assertOk()
+            ->assertDontSee('Tus hijos');
+    }
+
     public function test_el_boton_continuar_del_panel_lleva_al_primer_paso(): void
     {
         $this->startInscription();
