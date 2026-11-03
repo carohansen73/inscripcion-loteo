@@ -10,6 +10,7 @@ export default defineConfig({
                 'resources/js/app.js',
                 'resources/js/pages/identity-step.js',
                 'resources/js/pages/paso-estudios.js',
+                'resources/js/pages/paso-familiar.js',
             ],
             refresh: true,
         }),

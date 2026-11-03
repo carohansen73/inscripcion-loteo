@@ -105,6 +105,21 @@ Mismo patrón que Identidad, pero los datos viven en la **inscripción** (no en 
 - "Otra" viaja como `institution_id = "otra"` más `institution_other` con el nombre (`Institution::OTRA`).
 - Qué beca rige el formulario: `InscriptionService::tipoQueRige`.
 
+### Madre, padre y responsable
+La misma pantalla y la misma API sirven para los tres; solo cambia el vínculo (`madre`, `padre`, `responsable`).
+
+| Qué | Dónde |
+|---|---|
+| Campos y reglas (ausencia, ocupación e ingresos según la beca) | `app/Http/Requests/Inscription/FamilyMemberRequest.php` |
+| Guardar y compartir personas entre hermanos | `app/Services/FamiliaService.php` |
+| Qué familiares pide cada beca | `ScholarshipType::vinculosAPedir` |
+| Quién puede cargarlos | `InscriptionPolicy::cargarFamiliar` |
+| Pantalla y JavaScript | `resources/views/student/inscription/family.blade.php`, `resources/js/pages/paso-familiar.js` |
+
+- La persona se busca por DNI. Si ya existe, el CUIL tiene que coincidir; si tiene cuenta propia, sus datos no se pisan.
+- Ausente (solo Estudio): no se guarda persona, solo el motivo. La persona anterior no se borra.
+- Estudio pide madre y padre; Transporte, una sola persona y solo si el alumno es menor (el paso de Transporte está pendiente).
+
 ### Hijos del alumno (solo Estudio, sin tope)
 Viven dentro de la pantalla de Identidad, pero con su propia API. Cada hijo son dos filas: sus datos en `people` y el vínculo "es hijo" en `household_members`.
 

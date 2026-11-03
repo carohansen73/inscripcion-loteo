@@ -76,6 +76,21 @@ enum ScholarshipType: string
         };
     }
 
+    /**
+     * Los "casilleros" del formulario donde se carga un familiar: uno por pantalla.
+     * Estudio: madre y padre. Transporte: un responsable, solo si el alumno es menor
+     * (ahí el alumno elige si es madre, padre o responsable).
+     *
+     * @return list<HouseholdRelationship>
+     */
+    public function vinculosAPedir(bool $alumnoEsMenor): array
+    {
+        return match ($this) {
+            self::Estudio => [HouseholdRelationship::Madre, HouseholdRelationship::Padre],
+            self::Transporte => $alumnoEsMenor ? [HouseholdRelationship::Responsable] : [],
+        };
+    }
+
     /** Ocupación, ingresos y recibo o negativa de ANSES de los padres. */
     public function asksParentIncome(): bool
     {

@@ -1,0 +1,433 @@
+<?php
+
+namespace Tests\Feature\Api;
+
+use App\Enums\HouseholdRelationship;
+use App\Enums\ScholarshipStatus;
+use App\Models\Call;
+use App\Models\HouseholdMember;
+use App\Models\Inscription;
+use App\Models\InscriptionScholarship;
+use App\Models\Person;
+use App\Models\Scholarship;
+use App\Models\User;
+use App\Rules\Cuil;
+use App\Services\InscriptionService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/**
+ * API de madre, padre y responsable: GET y PUT /api/inscription/family/{vinculo}.
+ */
+class FamilyMemberApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $usuario;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Call::factory()->create();
+        $this->usuario = User::factory()->withDni('30111222')->create();
+    }
+
+    private function url(string $vinculo): string
+    {
+        return "/api/inscription/family/{$vinculo}";
+    }
+
+    private function pedirBeca(string $tipo, ?User $usuario = null): InscriptionScholarship
+    {
+        $beca = Scholarship::firstWhere('code', $tipo) ?? Scholarship::factory()->$tipo()->create();
+
+        return app(InscriptionService::class)->enroll($usuario ?? $this->usuario, $beca);
+    }
+
+    private function inscripcion(?User $usuario = null): Inscription
+    {
+        return ($usuario ?? $this->usuario)->person->inscriptions()->firstOrFail();
+    }
+
+    /**
+     * Un cuerpo válido para cargar a una persona (con ocupación e ingresos, como pide Estudio).
+     *
+     * @return array<string, mixed>
+     */
+    private function datos(string $dni = '20111222', array $cambios = []): array
+    {
+        return [
+            'is_absent' => 0,
+            'document_number' => $dni,
+            'cuil' => Cuil::generate($dni),
+            'first_name' => 'Marta',
+            'last_name' => 'Gómez',
+            'birth_date' => '1975-06-10',
+            'sex' => 'F',
+            'street' => 'Belgrano',
+            'street_number' => '123',
+            'city' => 'Tres Arroyos',
+            'phone' => '2983 123456',
+            'occupation' => 'Empleada',
+            'declared_income' => '350000',
+            ...$cambios,
+        ];
+    }
+
+    /* ------------------------------ Acceso ------------------------------ */
+
+    public function test_sin_sesion_responde_401(): void
+    {
+        $this->getJson($this->url('madre'))->assertUnauthorized();
+        $this->putJson($this->url('madre'), $this->datos())->assertUnauthorized();
+    }
+
+    public function test_sin_inscripcion_responde_403(): void
+    {
+        $this->actingAs($this->usuario)->getJson($this->url('madre'))->assertForbidden();
+        $this->actingAs($this->usuario)->putJson($this->url('madre'), $this->datos())->assertForbidden();
+    }
+
+    public function test_un_vinculo_inexistente_responde_404(): void
+    {
+        $this->pedirBeca('study');
+
+        $this->actingAs($this->usuario)->getJson($this->url('tio'))->assertNotFound();
+    }
+
+    public function test_estudio_no_pide_responsable_ni_hijo(): void
+    {
+        $this->pedirBeca('study');
+
+        foreach (['responsable', 'hijo'] as $vinculo) {
+            $this->actingAs($this->usuario)->getJson($this->url($vinculo))->assertForbidden();
+            $this->actingAs($this->usuario)->putJson($this->url($vinculo), $this->datos())->assertForbidden();
+        }
+    }
+
+    public function test_un_alumno_mayor_de_transporte_no_carga_familiares(): void
+    {
+        $this->usuario->person->update(['birth_date' => '2000-01-01']);
+        $this->pedirBeca('transport');
+
+        foreach (['madre', 'padre', 'responsable'] as $vinculo) {
+            $this->actingAs($this->usuario)->putJson($this->url($vinculo), $this->datos())->assertForbidden();
+        }
+    }
+
+    public function test_no_se_puede_editar_en_revision_ni_con_la_beca_retirada(): void
+    {
+        foreach ([ScholarshipStatus::EnRevision, ScholarshipStatus::Aprobada, ScholarshipStatus::Retirada] as $estado) {
+            $this->pedirBeca('study')->forceFill(['status' => $estado])->save();
+
+            $this->actingAs($this->usuario)->putJson($this->url('madre'), $this->datos())->assertForbidden();
+        }
+    }
+
+    /* ------------------------------ GET ------------------------------ */
+
+    public function test_sin_nada_cargado_devuelve_todo_vacio(): void
+    {
+        $this->pedirBeca('study');
+
+        $this->actingAs($this->usuario)->getJson($this->url('madre'))
+            ->assertOk()
+            ->assertJsonPath('data.is_absent', 0)
+            ->assertJsonPath('data.document_number', null)
+            ->assertJsonPath('data.occupation', null);
+    }
+
+    public function test_devuelve_lo_ya_cargado(): void
+    {
+        $this->pedirBeca('study');
+        $this->actingAs($this->usuario)->putJson($this->url('madre'), $this->datos())->assertOk();
+
+        $this->actingAs($this->usuario)->getJson($this->url('madre'))
+            ->assertOk()
+            ->assertJsonPath('data.document_number', '20111222')
+            ->assertJsonPath('data.first_name', 'Marta')
+            ->assertJsonPath('data.birth_date', '1975-06-10')
+            ->assertJsonPath('data.occupation', 'Empleada')
+            ->assertJsonPath('data.declared_income', '350000.00');
+    }
+
+    /* ------------------------------ PUT: Estudio ------------------------------ */
+
+    public function test_estudio_guarda_la_madre_con_ocupacion_e_ingresos(): void
+    {
+        $this->pedirBeca('study');
+
+        $this->actingAs($this->usuario)->putJson($this->url('madre'), $this->datos())->assertOk();
+
+        $persona = Person::firstWhere('document_number', '20111222');
+
+        $this->assertNotNull($persona);
+        $this->assertSame('Gómez', $persona->last_name);
+        $this->assertSame('2983123456', $persona->phone);
+
+        $this->assertDatabaseHas('household_members', [
+            'inscription_id' => $this->inscripcion()->id,
+            'person_id' => $persona->id,
+            'relationship' => 'madre',
+            'is_absent' => false,
+            'occupation' => 'Empleada',
+            'declared_income' => '350000.00',
+        ]);
+    }
+
+    public function test_guardar_dos_veces_actualiza_sin_duplicar(): void
+    {
+        $this->pedirBeca('study');
+
+        $this->actingAs($this->usuario)->putJson($this->url('madre'), $this->datos())->assertOk();
+        $this->actingAs($this->usuario)->putJson($this->url('madre'), $this->datos('20111222', ['occupation' => 'Docente']))->assertOk();
+
+        $this->assertSame(1, HouseholdMember::where('relationship', 'madre')->count());
+        $this->assertSame(1, Person::where('document_number', '20111222')->count());
+        $this->assertSame('Docente', HouseholdMember::where('relationship', 'madre')->first()->occupation);
+    }
+
+    public function test_los_ingresos_aceptan_coma(): void
+    {
+        $this->pedirBeca('study');
+
+        $this->actingAs($this->usuario)
+            ->putJson($this->url('madre'), $this->datos('20111222', ['declared_income' => '150000,50']))
+            ->assertOk();
+
+        $this->assertSame('150000.50', HouseholdMember::first()->declared_income);
+    }
+
+    public function test_estudio_exige_los_datos_ocupacion_e_ingresos(): void
+    {
+        $this->pedirBeca('study');
+
+        $this->actingAs($this->usuario)->putJson($this->url('madre'), [])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors([
+                'document_number', 'cuil', 'first_name', 'last_name', 'birth_date', 'sex',
+                'street', 'street_number', 'city', 'occupation', 'declared_income',
+            ]);
+    }
+
+    public function test_telefono_y_email_son_opcionales(): void
+    {
+        $this->pedirBeca('study');
+
+        $this->actingAs($this->usuario)
+            ->putJson($this->url('padre'), $this->datos('20333444', ['phone' => '', 'email' => '']))
+            ->assertOk();
+    }
+
+    public function test_el_cuil_tiene_que_ser_valido_y_coincidir_con_el_dni(): void
+    {
+        $this->pedirBeca('study');
+
+        $this->actingAs($this->usuario)
+            ->putJson($this->url('madre'), $this->datos('20111222', ['cuil' => Cuil::generate('20999888')]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['cuil']);
+    }
+
+    public function test_no_se_puede_cargar_al_propio_alumno_ni_repetir_a_otro_familiar(): void
+    {
+        $this->pedirBeca('study');
+
+        $this->actingAs($this->usuario)->putJson($this->url('madre'), $this->datos('30111222'))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['document_number']);
+
+        $this->actingAs($this->usuario)->putJson($this->url('madre'), $this->datos('20111222'))->assertOk();
+
+        // El mismo DNI de la madre, cargado como padre.
+        $this->actingAs($this->usuario)->putJson($this->url('padre'), $this->datos('20111222'))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['document_number']);
+    }
+
+    /* ------------------------------ Ausencia ------------------------------ */
+
+    public function test_estudio_permite_marcar_ausente_con_un_motivo(): void
+    {
+        $this->pedirBeca('study');
+
+        $this->actingAs($this->usuario)
+            ->putJson($this->url('padre'), ['is_absent' => 1, 'absence_reason' => 'fallecido'])
+            ->assertOk()
+            ->assertJsonPath('data.is_absent', 1)
+            ->assertJsonPath('data.absence_reason', 'fallecido');
+
+        $this->assertDatabaseHas('household_members', [
+            'inscription_id' => $this->inscripcion()->id,
+            'relationship' => 'padre',
+            'person_id' => null,
+            'is_absent' => true,
+            'absence_reason' => 'fallecido',
+        ]);
+    }
+
+    public function test_la_ausencia_exige_un_motivo_valido(): void
+    {
+        $this->pedirBeca('study');
+
+        foreach ([null, 'se_fue'] as $motivo) {
+            $this->actingAs($this->usuario)
+                ->putJson($this->url('padre'), ['is_absent' => 1, 'absence_reason' => $motivo])
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors(['absence_reason']);
+        }
+    }
+
+    public function test_pasar_de_ausente_a_presente_y_al_reves(): void
+    {
+        $this->pedirBeca('study');
+        $url = $this->url('padre');
+
+        $this->actingAs($this->usuario)->putJson($url, ['is_absent' => 1, 'absence_reason' => 'sin_vinculo'])->assertOk();
+        $this->actingAs($this->usuario)->putJson($url, $this->datos('20333444'))->assertOk();
+
+        $this->assertDatabaseHas('household_members', ['relationship' => 'padre', 'is_absent' => false, 'absence_reason' => null]);
+
+        $this->actingAs($this->usuario)->putJson($url, ['is_absent' => 1, 'absence_reason' => 'fallecido'])->assertOk();
+
+        $this->assertDatabaseHas('household_members', [
+            'relationship' => 'padre', 'is_absent' => true, 'person_id' => null, 'occupation' => null, 'declared_income' => null,
+        ]);
+        // No se borra a la persona: puede estar en otra inscripción.
+        $this->assertNotNull(Person::firstWhere('document_number', '20333444'));
+        $this->assertSame(1, HouseholdMember::where('relationship', 'padre')->count());
+    }
+
+    /* ------------------------------ Personas compartidas ------------------------------ */
+
+    private function hermano(string $dni): User
+    {
+        $hermano = User::factory()->withDni($dni)->create();
+        $this->pedirBeca('study', $hermano);
+
+        return $hermano;
+    }
+
+    public function test_dos_hermanos_comparten_a_la_misma_madre_si_coincide_el_cuil(): void
+    {
+        $hermano = $this->hermano('31999000');
+        $this->pedirBeca('study');
+
+        $this->actingAs($this->usuario)->putJson($this->url('madre'), $this->datos())->assertOk();
+        $this->actingAs($hermano)->putJson($this->url('madre'), $this->datos('20111222', ['occupation' => 'Docente']))->assertOk();
+
+        $this->assertSame(1, Person::where('document_number', '20111222')->count());
+
+        $personaId = Person::firstWhere('document_number', '20111222')->id;
+        $this->assertSame(2, HouseholdMember::where('person_id', $personaId)->count());
+
+        // Cada inscripción conserva lo que declaró (ocupación), pero los datos de la persona son compartidos.
+        $this->assertSame('Empleada', HouseholdMember::where('inscription_id', $this->inscripcion()->id)->where('relationship', 'madre')->first()->occupation);
+        $this->assertSame('Docente', HouseholdMember::where('inscription_id', $this->inscripcion($hermano)->id)->where('relationship', 'madre')->first()->occupation);
+    }
+
+    public function test_el_hermano_puede_corregir_los_datos_compartidos(): void
+    {
+        $hermano = $this->hermano('31999000');
+        $this->pedirBeca('study');
+
+        $this->actingAs($this->usuario)->putJson($this->url('madre'), $this->datos())->assertOk();
+        $this->actingAs($hermano)->putJson($this->url('madre'), $this->datos('20111222', ['street' => 'Moreno']))->assertOk();
+
+        $this->assertSame('Moreno', Person::firstWhere('document_number', '20111222')->street);
+    }
+
+    public function test_el_mismo_dni_con_otro_cuil_se_rechaza(): void
+    {
+        $hermano = $this->hermano('31999000');
+        $this->pedirBeca('study');
+
+        $this->actingAs($this->usuario)->putJson($this->url('madre'), $this->datos())->assertOk();
+
+        // 27-...: un CUIL válido para ese DNI pero distinto del que ya está guardado (20-...).
+        $otroCuil = Cuil::generate('20111222', '27');
+
+        $this->actingAs($hermano)
+            ->putJson($this->url('madre'), $this->datos('20111222', ['cuil' => $otroCuil]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['cuil']);
+
+        $this->assertDatabaseMissing('household_members', ['inscription_id' => $this->inscripcion($hermano)->id]);
+    }
+
+    public function test_una_persona_con_cuenta_propia_no_se_modifica_desde_otra_inscripcion(): void
+    {
+        $this->pedirBeca('study');
+        $madre = User::factory()->withDni('20111222')->create();
+        $madre->person->update([
+            'cuil' => Cuil::generate('20111222'), 'first_name' => 'Marta', 'last_name' => 'Gómez', 'street' => 'Su calle',
+        ]);
+
+        $this->actingAs($this->usuario)
+            ->putJson($this->url('madre'), $this->datos('20111222', ['street' => 'Calle cambiada']))
+            ->assertOk()
+            ->assertJsonPath('data.street', 'Su calle');
+
+        $this->assertSame('Su calle', $madre->person->fresh()->street);
+        $this->assertSame($madre->person->id, HouseholdMember::first()->person_id);
+    }
+
+    public function test_cambiar_el_dni_re_enlaza_sin_pisar_a_la_persona_anterior(): void
+    {
+        $this->pedirBeca('study');
+
+        $this->actingAs($this->usuario)->putJson($this->url('madre'), $this->datos('20111222'))->assertOk();
+        $this->actingAs($this->usuario)
+            ->putJson($this->url('madre'), $this->datos('20555666', ['first_name' => 'Otra']))
+            ->assertOk();
+
+        $this->assertSame('Marta', Person::firstWhere('document_number', '20111222')->first_name);
+        $this->assertSame('Otra', Person::firstWhere('document_number', '20555666')->first_name);
+        $this->assertSame(1, HouseholdMember::where('relationship', 'madre')->count());
+        $this->assertSame(Person::firstWhere('document_number', '20555666')->id, HouseholdMember::first()->person_id);
+    }
+
+    public function test_una_inscripcion_no_toca_los_familiares_de_otra(): void
+    {
+        $otro = $this->hermano('31999000');
+        $this->pedirBeca('study');
+
+        $this->actingAs($this->usuario)->putJson($this->url('madre'), $this->datos())->assertOk();
+
+        $this->actingAs($otro)->getJson($this->url('madre'))
+            ->assertOk()
+            ->assertJsonPath('data.document_number', null);
+    }
+
+    /* ------------------------------ Transporte ------------------------------ */
+
+    public function test_transporte_con_un_alumno_menor_carga_al_responsable_sin_ingresos(): void
+    {
+        $this->usuario->person->update(['birth_date' => now()->subYears(16)->format('Y-m-d')]);
+        $this->pedirBeca('transport');
+
+        $datos = $this->datos();
+        unset($datos['occupation'], $datos['declared_income']);
+
+        $this->actingAs($this->usuario)->putJson($this->url('responsable'), $datos)->assertOk();
+
+        $this->assertDatabaseHas('household_members', [
+            'relationship' => HouseholdRelationship::Responsable->value,
+            'occupation' => null,
+            'declared_income' => null,
+        ]);
+    }
+
+    public function test_transporte_no_permite_ausencia_ni_pide_ingresos(): void
+    {
+        $this->usuario->person->update(['birth_date' => now()->subYears(16)->format('Y-m-d')]);
+        $this->pedirBeca('transport');
+
+        // is_absent se ignora: se siguen exigiendo los datos de la persona.
+        $this->actingAs($this->usuario)
+            ->putJson($this->url('responsable'), ['is_absent' => 1, 'absence_reason' => 'fallecido'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['document_number', 'cuil', 'first_name']);
+    }
+}

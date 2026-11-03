@@ -39,6 +39,8 @@ class PasosService
     private array $rutasDePasos = [
         'identidad' => 'inscripcion.identidad',
         'estudios' => 'inscripcion.estudios',
+        'madre' => 'inscripcion.madre',
+        'padre' => 'inscripcion.padre',
     ];
 
     public function __construct(private readonly InscriptionService $inscripciones) {}

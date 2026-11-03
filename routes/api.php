@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\ChildrenController;
+use App\Http\Controllers\Api\FamilyMemberController;
 use App\Http\Controllers\Api\IdentityController;
 use App\Http\Controllers\Api\StudiesController;
 use Illuminate\Http\Request;
@@ -44,4 +45,12 @@ Route::middleware(['auth:sanctum', 'verified', 'enabled'])->group(function () {
     */
     Route::get('/inscription/children', [ChildrenController::class, 'show'])->name('api.children.show');
     Route::put('/inscription/children', [ChildrenController::class, 'update'])->name('api.children.update');
+
+    /*
+    | Madre, padre y responsable (lo que va en la URL es el vínculo: madre, padre o responsable).
+    | GET /api/inscription/family/madre  → lo ya cargado (vacío si todavía no cargó nada)
+    | PUT /api/inscription/family/madre  → lo guarda (o guarda la ausencia, si la beca la permite)
+    */
+    Route::get('/inscription/family/{relationship}', [FamilyMemberController::class, 'show'])->name('api.family.show');
+    Route::put('/inscription/family/{relationship}', [FamilyMemberController::class, 'update'])->name('api.family.update');
 });

@@ -113,6 +113,58 @@ class InscriptionStepTest extends TestCase
             ->assertDontSee('Ciudad donde estudiás');
     }
 
+    public function test_madre_y_padre_exigen_sesion_y_una_inscripcion_abierta(): void
+    {
+        foreach (['inscripcion.madre', 'inscripcion.padre'] as $ruta) {
+            $this->get(route($ruta))->assertRedirect(route('login'));
+        }
+
+        foreach (['inscripcion.madre', 'inscripcion.padre'] as $ruta) {
+            $this->actingAs($this->user)->get(route($ruta))
+                ->assertRedirect(route('panel'))
+                ->assertSessionHas('error');
+        }
+    }
+
+    public function test_la_pantalla_de_la_madre_permite_ausencia_y_pide_ingresos(): void
+    {
+        $this->startInscription();
+
+        $this->actingAs($this->user)->get(route('inscripcion.madre'))
+            ->assertOk()
+            ->assertSee('id="family-form"', false)
+            ->assertSee('data-api-url="'.route('api.family.show', 'madre').'"', false)
+            ->assertSee('Madre o tutora')
+            ->assertSee('no la puedo cargar', false)
+            ->assertSee('Ingresos mensuales')
+            ->assertSee('data-url-siguiente="'.route('inscripcion.padre').'"', false);
+    }
+
+    public function test_la_pantalla_del_padre_apunta_a_su_api(): void
+    {
+        $this->startInscription();
+
+        $this->actingAs($this->user)->get(route('inscripcion.padre'))
+            ->assertOk()
+            ->assertSee('data-api-url="'.route('api.family.show', 'padre').'"', false)
+            ->assertSee('Padre o tutor');
+    }
+
+    public function test_madre_y_padre_no_aparecen_si_solo_pidio_transporte(): void
+    {
+        app(InscriptionService::class)->enroll($this->user, Scholarship::factory()->transport()->create());
+
+        $this->actingAs($this->user)->get(route('inscripcion.madre'))->assertRedirect(route('panel'));
+    }
+
+    public function test_estudios_continua_en_la_madre(): void
+    {
+        $this->startInscription();
+
+        $this->actingAs($this->user)->get(route('inscripcion.estudios'))
+            ->assertSee('data-url-siguiente="'.route('inscripcion.madre').'"', false);
+    }
+
     public function test_identidad_continua_en_estudios(): void
     {
         $this->startInscription();

@@ -2,12 +2,17 @@
 
 namespace App\Policies;
 
+use App\Enums\HouseholdRelationship;
 use App\Models\User;
+use App\Services\FamiliaService;
 use App\Services\InscriptionService;
 
 class InscriptionPolicy
 {
-    public function __construct(private readonly InscriptionService $inscriptions) {}
+    public function __construct(
+        private readonly InscriptionService $inscriptions,
+        private readonly FamiliaService $familia,
+    ) {}
 
     /**
      * El alumno puede completar el formulario si su inscripción de la convocatoria vigente tiene
@@ -25,6 +30,21 @@ class InscriptionPolicy
         $callIsOpen = $inscription->call->isOpen();
 
         return $inscription->scholarships->contains(fn ($requested) => $requested->status->canEdit($callIsOpen));
+    }
+
+    /**
+     * ¿Puede cargar a ese familiar (madre, padre o responsable)? Tiene que poder completar el
+     * formulario Y la beca que rige tiene que pedir ese vínculo (ver `ScholarshipType::vinculosAPedir`).
+     */
+    public function cargarFamiliar(User $user, HouseholdRelationship $vinculo): bool
+    {
+        if (! $this->fill($user)) {
+            return false;
+        }
+
+        $inscripcion = $this->inscriptions->currentFor($user);
+
+        return in_array($vinculo, $this->familia->vinculosAPedir($inscripcion), true);
     }
 
     /**

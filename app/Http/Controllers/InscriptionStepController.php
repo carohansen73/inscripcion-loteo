@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AbsenceReason;
+use App\Enums\HouseholdRelationship;
 use App\Enums\MaritalStatus;
 use App\Enums\Sex;
 use App\Models\Inscription;
@@ -32,6 +34,38 @@ class InscriptionStepController extends Controller
             'maritalStatuses' => MaritalStatus::cases(),
             // La sección "Tus hijos" solo aparece si pidió una beca que los pida (Estudio).
             'pideHijos' => Gate::allows('cargarHijos', Inscription::class),
+        ]);
+    }
+
+    public function mother(Request $request, PasosService $pasos, InscriptionService $inscripciones): View|RedirectResponse
+    {
+        return $this->familyScreen($request, HouseholdRelationship::Madre, $pasos, $inscripciones);
+    }
+
+    public function father(Request $request, PasosService $pasos, InscriptionService $inscripciones): View|RedirectResponse
+    {
+        return $this->familyScreen($request, HouseholdRelationship::Padre, $pasos, $inscripciones);
+    }
+
+    /**
+     * Pantalla de madre, padre o responsable: es la misma vista para los tres, cambia el vínculo.
+     */
+    private function familyScreen(Request $request, HouseholdRelationship $vinculo, PasosService $pasos, InscriptionService $inscripciones): View|RedirectResponse
+    {
+        if (Gate::denies('cargarFamiliar', [Inscription::class, $vinculo])) {
+            return redirect()->route('panel')->with('error', 'No tenés una inscripción abierta para completar.');
+        }
+
+        $tipo = $inscripciones->tipoQueRige($inscripciones->currentFor($request->user()));
+
+        return view('student.inscription.family', [
+            'marco' => $pasos->marcoDe($request->user(), $vinculo->value),
+            'vinculo' => $vinculo,
+            // Solo Estudio permite madre/padre ausente y pide ocupación e ingresos.
+            'permiteAusencia' => $tipo->allowsMissingParent(),
+            'pideIngresos' => $tipo->asksParentIncome(),
+            'sexes' => Sex::cases(),
+            'motivos' => AbsenceReason::cases(),
         ]);
     }
 
