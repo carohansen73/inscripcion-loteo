@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Person;
+use App\Rules\Cuil;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -26,8 +27,8 @@ class PersonFactory extends Factory
      */
     public function complete(): static
     {
-        return $this->state(fn () => [
-            'cuil' => '20'.fake()->numerify('########').'3',
+        return $this->state(fn (array $attributes) => [
+            'cuil' => Cuil::generate($attributes['document_number']),
             'first_name' => fake()->firstName(),
             'last_name' => fake()->lastName(),
             'birth_date' => fake()->dateTimeBetween('-30 years', '-17 years')->format('Y-m-d'),

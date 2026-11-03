@@ -37,6 +37,9 @@
             </main>
         </div>
 
-          @include('layouts.footer')
+        @include('layouts.footer')
+
+        {{-- JavaScript propio de cada pantalla (@push('scripts') en la vista) --}}
+        @stack('scripts')
     </body>
 </html>

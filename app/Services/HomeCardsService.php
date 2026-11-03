@@ -21,21 +21,29 @@ use Carbon\CarbonInterface;
  */
 class HomeCardsService
 {
+    /** Código de la tarjeta de seguimiento (no es una beca, por eso no sale de la tabla `scholarships`). */
     private const FOLLOW_UP = 'follow_up';
 
     /**
+     * Tarjetas de la home pública: nadie logueado. Los botones llevan al login o deshabilitados.
+     *
      * @return list<HomeCard>
      */
     public function forGuest(): array
     {
+        // current trae la convocatoria vigente o próxima.
         return $this->build(Call::current(), null, null);
     }
 
     /**
+     * Tarjetas de "Mi panel": igual que las de la home pero según lo que el alumno ya pidió
+     * (estado de cada beca, botón para continuar o darse de baja).
+     *
      * @return list<HomeCard>
      */
     public function forUser(User $user): array
     {
+        // Convocatoria vigente y la inscripción del alumno en ella (null si todavía no se inscribió).
         $call = Call::current();
 
         return $this->build($call, $this->inscriptionIn($user, $call), $user);
@@ -48,19 +56,26 @@ class HomeCardsService
     {
         $call = Call::current();
 
+        // Caso 1: no hay ninguna convocatoria cargada.
         if (! $call) {
             return 'Todavía no hay una convocatoria vigente. Cuando se abra, vas a poder inscribirte desde acá.';
         }
 
+        // Caso 2: ya pidió al menos una beca (las retiradas no cuentan).
         if ($this->inscriptionIn($user, $call)?->scholarships->contains(fn ($requested) => $requested->status->isRequested())) {
             return 'Seguí el estado de cada beca en las tarjetas de abajo.';
         }
 
+        // Caso 3: no pidió nada; se le dice que empiece o cuándo abre/cerró la convocatoria.
         return $call->isOpen()
             ? 'Todavía no iniciaste tu inscripción. Elegí una beca para empezar.'
             : $this->dateNote($call->opens_at, $call->closes_at);
     }
 
+    /**
+     * Inscripción del alumno en esa convocatoria, con sus becas ya cargadas (null si no hay convocatoria
+     * o si todavía no se inscribió).
+     */
     private function inscriptionIn(User $user, ?Call $call): ?Inscription
     {
         return $call
@@ -69,6 +84,9 @@ class HomeCardsService
     }
 
     /**
+     * Arma la lista completa: una tarjeta por beca activa y, al final, la de seguimiento.
+     * Es lo común entre la home y el panel; lo único que cambia es si hay `$user` e `$inscription`.
+     *
      * @return list<HomeCard>
      */
     private function build(?Call $call, ?Inscription $inscription, ?User $user): array
@@ -76,14 +94,17 @@ class HomeCardsService
         $cards = [];
 
         foreach (Scholarship::where('is_active', true)->orderBy('sort')->get() as $scholarship) {
+            // Sin su entrada en config/becas.php (imagen, título, color) la beca no se puede dibujar.
             if (config("becas.cards.{$scholarship->code}") === null) {
                 continue;
             }
 
+            // ¿El alumno ya pidió ESTA beca (y no la retiró)?
             $requested = $inscription?->scholarships->first(
                 fn ($requested) => $requested->scholarship_id === $scholarship->id && $requested->status->isRequested()
             );
 
+            // Si la pidió, la tarjeta muestra su estado; si no, ofrece inscribirse (o ingresar).
             $cards[] = $requested
                 ? $this->requestedCard($scholarship->code, $call, $requested->status)
                 : $this->scholarshipCard($scholarship->code, $call, $user);
@@ -94,6 +115,10 @@ class HomeCardsService
         return $cards;
     }
 
+    /**
+     * Tarjeta de una beca que el alumno ya pidió: muestra el estado ("Borrador", "En revisión"...),
+     * el botón para continuar el formulario (solo si todavía se puede editar) y "Darme de baja".
+     */
     private function requestedCard(string $code, ?Call $call, ScholarshipStatus $status): HomeCard
     {
         return new HomeCard(
@@ -101,20 +126,27 @@ class HomeCardsService
             $this->period($call),
             $status,
             $status->actionLabel(),
-            null, // provisorio: el formulario por pasos se habilita en el sprint 3
-            $status === ScholarshipStatus::Borrador ? 'El formulario se habilita en la próxima etapa' : null,
+            // Mientras se pueda completar, el botón lleva al primer paso del formulario.
+            $status->canEdit($call?->isOpen() ?? false) ? route('inscripcion.identidad') : null,
             withdrawUrl: $status->canWithdraw() ? route('inscripciones.destroy', $code) : null,
         );
     }
 
+    /**
+     * Tarjeta de una beca que el alumno todavía no pidió. El botón depende de la fecha y de la sesión:
+     * sin convocatoria o fuera de fecha queda deshabilitado con un aviso; abierta, inscribe (con sesión)
+     * o lleva al login (sin sesión).
+     */
     private function scholarshipCard(string $code, ?Call $call, ?User $user): HomeCard
     {
+        // Sin convocatoria cargada.
         if (! $call) {
             return new HomeCard($code, null, null, 'Inscribirme', null, 'Sin convocatoria vigente');
         }
 
         $period = $this->period($call);
 
+        // Todavía no abrió o ya cerró: botón deshabilitado con "Abre el..." / "Cerró el...".
         if (! $call->isOpen()) {
             return new HomeCard($code, $period, null, 'Inscribirme', null, $this->dateNote($call->opens_at, $call->closes_at));
         }
@@ -125,8 +157,13 @@ class HomeCardsService
             : new HomeCard($code, $period, null, 'Ingresar para inscribirme', route('login'));
     }
 
+    /**
+     * Tarjeta de seguimiento de mitad de año. Se muestra siempre, pero hoy el botón queda sin URL en todos
+     * los casos (la pantalla de seguimiento todavía no existe); solo cambia el aviso según la situación.
+     */
     private function followUpCard(?Call $current, ?User $user): HomeCard
     {
+        // Sin sesión: invita a ingresar.
         if (! $user) {
             return new HomeCard(self::FOLLOW_UP, $this->followUpPeriod($current), null, 'Ingresar', route('login'), 'Para becarios de Estudio');
         }
@@ -134,16 +171,19 @@ class HomeCardsService
         // El seguimiento es de la convocatoria en la que se aprobó Estudio, no de la vigente.
         $call = $this->approvedStudyCall($user);
 
+        // No tiene Estudio aprobada: no puede entrar al seguimiento.
         if (! $call) {
             return new HomeCard(self::FOLLOW_UP, $this->followUpPeriod($current), null, 'Cargar seguimiento', null, 'Disponible para becarios de Estudio aprobados');
         }
 
         $period = $this->followUpPeriod($call);
 
+        // Ventana de seguimiento abierta (el enlace se agrega cuando exista la pantalla).
         if ($call->isFollowUpOpen()) {
             return new HomeCard(self::FOLLOW_UP, $period, null, 'Cargar seguimiento', null);
         }
 
+        // Ventana cerrada: se avisa cuándo abre o que las fechas no están definidas.
         $note = $call->follow_up_opens_at
             ? $this->dateNote($call->follow_up_opens_at, $call->follow_up_closes_at)
             : 'Fechas a confirmar';
@@ -165,11 +205,17 @@ class HomeCardsService
             ->first()?->call;
     }
 
+    /**
+     * Período de inscripción como texto ("01/12/2026 — 15/03/2027"), o null si no hay convocatoria.
+     */
     private function period(?Call $call): ?string
     {
         return $call ? $this->range($call->opens_at, $call->closes_at) : null;
     }
 
+    /**
+     * Igual que `period()` pero con las fechas del seguimiento; null si no están cargadas.
+     */
     private function followUpPeriod(?Call $call): ?string
     {
         return $call?->follow_up_opens_at && $call->follow_up_closes_at
@@ -177,6 +223,9 @@ class HomeCardsService
             : null;
     }
 
+    /**
+     * "dd/mm/aaaa — dd/mm/aaaa".
+     */
     private function range(CarbonInterface $from, CarbonInterface $to): string
     {
         return $from->format('d/m/Y').' — '.$to->format('d/m/Y');

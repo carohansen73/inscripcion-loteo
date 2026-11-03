@@ -3,6 +3,7 @@
 use App\Http\Controllers\ContactoController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InscriptionController;
+use App\Http\Controllers\InscriptionStepController;
 use App\Http\Controllers\PanelController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
@@ -17,6 +18,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::post('/inscripciones/{scholarship:code}', [InscriptionController::class, 'store'])->name('inscripciones.store');
     Route::delete('/inscripciones/{scholarship:code}', [InscriptionController::class, 'destroy'])->name('inscripciones.destroy');
+
+    /* Pantallas del formulario por pasos (los datos viajan por la API, ver routes/api.php) */
+    Route::get('/inscripcion/identidad', [InscriptionStepController::class, 'identity'])->name('inscripcion.identidad');
 });
 
 /* Mail desde la sección de contacto (pública: va a estar en la home sin sesión) */

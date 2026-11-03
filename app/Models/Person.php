@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\MaritalStatus;
+use App\Enums\Sex;
 use Database\Factories\PersonFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -44,6 +46,8 @@ class Person extends Model
     {
         return [
             'birth_date' => 'date',
+            'sex' => Sex::class,
+            'marital_status' => MaritalStatus::class,
         ];
     }
 

@@ -62,6 +62,19 @@ enum ScholarshipStatus: string
     }
 
     /**
+     * El alumno puede completar o corregir el formulario cuando esté en borrador
+     *o incompleta.
+     */
+    public function canEdit(bool $callIsOpen): bool
+    {
+        return match ($this) {
+            self::Borrador => $callIsOpen,
+            self::Incompleta => true,
+            default => false,
+        };
+    }
+
+    /**
      * La beca sigue "pedida" (todas menos la que el alumno retiró).
      */
     public function isRequested(): bool

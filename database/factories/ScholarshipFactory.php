@@ -20,6 +20,7 @@ class ScholarshipFactory extends Factory
         return [
             'code' => fake()->unique()->bothify('beca-????-###'),
             'name' => fake()->unique()->words(3, true),
+            'is_active' => true,
         ];
     }
 

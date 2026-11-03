@@ -26,6 +26,18 @@ use Illuminate\Support\Facades\Storage;
 class InscriptionService
 {
     /**
+     * Inscripción del alumno en la convocatoria vigente (null si no la tiene o la eliminó).
+     */
+    public function currentFor(User $user): ?Inscription
+    {
+        $call = Call::current();
+
+        return $call
+            ? $user->person?->inscriptions()->where('call_id', $call->id)->with(['call', 'scholarships'])->first()
+            : null;
+    }
+
+    /**
      * El alumno pide una beca. Crea la inscripción de la convocatoria vigente si no la tenía, o la
      * restaura si la había eliminado. Pedir una beca que ya tiene no hace nada.
      *

@@ -57,6 +57,27 @@ Tabla `calls` (`opens_at`, `closes_at`, `follow_up_opens_at`, `follow_up_closes_
 `routes/api.php`, dentro del grupo que ya tiene `auth:sanctum`, `verified` y `enabled`. Controller delgado + `FormRequest` + Service + Policy, igual que una ruta web; devolver JSON. Si el pedido trae `Accept: application/json`, Laravel responde los errores de validación como 422 con los errores por campo. Cada endpoint nuevo lleva su test en `tests/Feature/Api/`.
 En el `.env` local tiene que estar `SANCTUM_STATEFUL_DOMAINS` con el host de Laragon; si no, el navegador recibe 401.
 
+### Cómo está armado un paso del formulario (ejemplo: Identidad)
+Cada paso son siempre las mismas piezas, una por responsabilidad:
+
+| Pieza | Archivo (Identidad) | Qué hace |
+|---|---|---|
+| Pantalla | `resources/views/student/inscription/identity.blade.php` + `InscriptionStepController@identity` | Dibuja el formulario vacío. Pasa las URLs con `data-*`. |
+| JavaScript | `resources/js/pages/identity-step.js` | Carga los datos (GET), guarda (PUT), muestra errores. |
+| Ayudas de JS | `resources/js/lib/http.js` (pedidos a la API) y `resources/js/lib/form.js` (llenar, leer, errores) | Sirven a todos los pasos. |
+| API | `routes/api.php` → `Api\IdentityController` (`show` / `update`) | Recibe y responde JSON. No tiene lógica. |
+| Validación | `app/Http/Requests/Inscription/IdentityRequest.php` | Reglas, mensajes y nombres de campo. También decide si puede entrar (`authorize`). |
+| Guardado | `app/Services/IdentityStepService.php` | Lo que se hace con los datos ya validados. |
+| Forma del JSON | `app/Http/Resources/IdentityResource.php` | Qué campos salen en la respuesta. |
+| Permiso | `app/Policies/InscriptionPolicy::fill` | Hay inscripción vigente y alguna beca editable. |
+
+Convenciones: el `name` de cada campo HTML = la clave del JSON = la columna; el error de un campo va en `[data-error-for="nombre"]` (lo pone `<x-ui.field>`); los botones que guardan llevan `data-action`.
+
+- **Agregar un campo a Identidad:** columna (migración nueva) → `$fillable` de `Person` → regla y nombre en `IdentityRequest` → `IdentityResource` → `<x-ui.field>` en la vista. El JavaScript no se toca.
+- **Cambiar una regla de validación:** solo `IdentityRequest` (o `app/Rules/Cuil.php` para el CUIL).
+- **Agregar un paso nuevo:** copiar esas piezas con otro nombre, agregar la ruta web y la de API, y sumar `resources/js/pages/<paso>-step.js` a `vite.config.js` (`input`).
+- Después de tocar JavaScript o CSS: `npm run build` (o `npm run dev` mientras se trabaja).
+
 ### Cómo funciona pedir y darse de baja de una beca
 Todo está en `app/Services/InscriptionService.php` (`enroll` y `withdraw`); el controller (`InscriptionController`) solo lo llama y la regla de quién puede darse de baja está en `app/Policies/InscriptionScholarshipPolicy.php`.
 - Hay **una inscripción por persona y convocatoria**; las becas pedidas cuelgan de ella.
