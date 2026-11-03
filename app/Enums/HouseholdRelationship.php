@@ -12,6 +12,20 @@ enum HouseholdRelationship: string
     case Responsable = 'responsable';
     case Hijo = 'hijo';
 
+    /**
+     * Texto de cada opción en Transporte, cuando el alumno elige quién es su responsable
+     * (puede ser su madre, su padre u otra persona).
+     */
+    public function comoResponsable(): string
+    {
+        return match ($this) {
+            self::Madre => 'Mi madre o tutora',
+            self::Padre => 'Mi padre o tutor',
+            self::Responsable => 'Otra persona responsable',
+            self::Hijo => 'Hijo',
+        };
+    }
+
     /** Título de la pantalla del paso y de la barra de progreso. */
     public function titulo(): string
     {

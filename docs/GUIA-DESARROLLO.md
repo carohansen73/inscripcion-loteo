@@ -118,7 +118,9 @@ La misma pantalla y la misma API sirven para los tres; solo cambia el vínculo (
 
 - La persona se busca por DNI. Si ya existe, el CUIL tiene que coincidir; si tiene cuenta propia, sus datos no se pisan.
 - Ausente (solo Estudio): no se guarda persona, solo el motivo. La persona anterior no se borra.
-- Estudio pide madre y padre; Transporte, una sola persona y solo si el alumno es menor (el paso de Transporte está pendiente).
+- Estudio pide madre y padre; Transporte, una sola persona y solo si el alumno es menor de 18. Si rigen las dos becas, rige Estudio y no hay paso de responsable.
+- **El casillero `responsable` de Transporte** (`/api/inscription/family/responsable`) no guarda siempre "responsable": el alumno elige en el campo `relationship` si es su madre, su padre u otra persona, y se guarda con ese vínculo. Si ya había cargado a esa persona con otro vínculo, se cambia el de la misma fila (solo si es la única; nunca se pisan una madre y un padre ya cargados). Ver `FamiliaService::miembroParaGuardar`.
+- Qué pasos aparecen en la barra lo decide `PasosService::pasosDe` (un mayor de edad en Transporte no ve el de responsable).
 
 ### Hijos del alumno (solo Estudio, sin tope)
 Viven dentro de la pantalla de Identidad, pero con su propia API. Cada hijo son dos filas: sus datos en `people` y el vínculo "es hijo" en `household_members`.

@@ -7,6 +7,7 @@ use App\Enums\HouseholdRelationship;
 use App\Enums\Sex;
 use App\Models\Inscription;
 use App\Rules\Cuil;
+use App\Services\FamiliaService;
 use App\Services\InscriptionService;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -57,7 +58,14 @@ class FamilyMemberRequest extends FormRequest
             ];
         }
 
-        $reglas = [
+        $reglas = [];
+
+        // En Transporte el alumno dice quién es esa persona: su madre, su padre u otro responsable.
+        if ($this->route('relationship') === HouseholdRelationship::Responsable) {
+            $reglas['relationship'] = ['required', Rule::enum(HouseholdRelationship::class)->only(FamiliaService::VINCULOS_DE_UN_RESPONSABLE)];
+        }
+
+        $reglas += [
             'document_number' => ['required', 'regex:/^\d{7,8}$/', Rule::notIn($this->dnisYaCargados())],
             'cuil' => ['required', new Cuil($this->input('document_number'))],
             'first_name' => ['required', 'string', 'max:100'],
@@ -130,11 +138,16 @@ class FamilyMemberRequest extends FormRequest
      */
     private function dnisYaCargados(): array
     {
-        /** @var HouseholdRelationship $vinculo */
-        $vinculo = $this->route('relationship');
+        /** @var HouseholdRelationship $casillero */
+        $casillero = $this->route('relationship');
+
+        // El casillero del responsable puede ser la madre o el padre: ninguno de los tres cuenta como "otro".
+        $propios = $casillero === HouseholdRelationship::Responsable
+            ? FamiliaService::VINCULOS_DE_UN_RESPONSABLE
+            : [$casillero];
 
         $deLosOtros = $this->inscripcion()->householdMembers()
-            ->where('relationship', '!=', $vinculo)
+            ->whereNotIn('relationship', $propios)
             ->whereNotNull('person_id')
             ->with('person')
             ->get()

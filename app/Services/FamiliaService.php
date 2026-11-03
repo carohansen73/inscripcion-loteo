@@ -6,6 +6,7 @@ use App\Enums\HouseholdRelationship;
 use App\Models\HouseholdMember;
 use App\Models\Inscription;
 use App\Models\Person;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -33,6 +34,13 @@ class FamiliaService
         'street', 'street_number', 'floor', 'apartment', 'city', 'postal_code',
     ];
 
+    /** Lo que puede ser la persona que el alumno menor de Transporte carga como su responsable. */
+    public const VINCULOS_DE_UN_RESPONSABLE = [
+        HouseholdRelationship::Responsable,
+        HouseholdRelationship::Madre,
+        HouseholdRelationship::Padre,
+    ];
+
     public function __construct(private readonly InscriptionService $inscripciones) {}
 
     /**
@@ -48,26 +56,43 @@ class FamiliaService
     }
 
     /**
-     * Lo que el alumno ya cargó para ese vínculo (null si todavía no cargó nada).
+     * Lo que el alumno ya cargó en ese casillero (null si todavía no cargó nada).
+     *
+     * Madre y padre son casilleros fijos. El de Transporte (`Responsable`) es distinto: es UNA sola
+     * persona que el alumno dice si es su madre, su padre u otro responsable, así que se busca entre
+     * los tres vínculos (primero el responsable, después madre y padre).
      */
-    public function obtener(Inscription $inscripcion, HouseholdRelationship $vinculo): ?HouseholdMember
+    public function obtener(Inscription $inscripcion, HouseholdRelationship $casillero): ?HouseholdMember
     {
-        return $inscripcion->householdMembers()
-            ->where('relationship', $vinculo)
-            ->with('person')
+        if ($casillero !== HouseholdRelationship::Responsable) {
+            return $inscripcion->householdMembers()
+                ->where('relationship', $casillero)
+                ->with('person')
+                ->first();
+        }
+
+        $orden = array_flip(array_map(fn (HouseholdRelationship $vinculo) => $vinculo->value, self::VINCULOS_DE_UN_RESPONSABLE));
+
+        return $this->losDelResponsable($inscripcion)
+            ->sortBy(fn (HouseholdMember $miembro) => $orden[$miembro->relationship->value])
             ->first();
     }
 
     /**
-     * Deja guardado el familiar de ese vínculo. Si está ausente se guarda solo el motivo.
+     * Deja guardado el familiar de ese casillero. Si está ausente se guarda solo el motivo.
+     *
+     * En el casillero del responsable, `$datos['relationship']` dice qué es esa persona del alumno.
      *
      * @param  array<string, mixed>  $datos  Ya validado por FamilyMemberRequest
      */
-    public function guardar(Inscription $inscripcion, HouseholdRelationship $vinculo, array $datos): HouseholdMember
+    public function guardar(Inscription $inscripcion, HouseholdRelationship $casillero, array $datos): HouseholdMember
     {
-        return DB::transaction(function () use ($inscripcion, $vinculo, $datos) {
-            $miembro = $this->obtener($inscripcion, $vinculo)
-                ?? new HouseholdMember(['inscription_id' => $inscripcion->id, 'relationship' => $vinculo]);
+        return DB::transaction(function () use ($inscripcion, $casillero, $datos) {
+            $vinculo = $casillero === HouseholdRelationship::Responsable
+                ? HouseholdRelationship::from($datos['relationship'])
+                : $casillero;
+
+            $miembro = $this->miembroParaGuardar($inscripcion, $casillero, $vinculo);
 
             if ($datos['is_absent'] ?? false) {
                 // Solo se desvincula: la persona queda en `people` porque puede estar en otra inscripción.
@@ -94,6 +119,46 @@ class FamiliaService
 
             return $miembro->load('person');
         });
+    }
+
+    /**
+     * La fila de `household_members` que se va a completar.
+     *
+     * Si ya hay una con ese vínculo, se usa esa. En el casillero del responsable, si el alumno había
+     * cargado a su persona con otro vínculo (por ejemplo "madre" y ahora dice "padre"), se le cambia
+     * el vínculo a esa misma fila, pero solo si es la única: nunca se pisa a una madre y un padre
+     * ya cargados (por ejemplo de Estudio).
+     */
+    private function miembroParaGuardar(Inscription $inscripcion, HouseholdRelationship $casillero, HouseholdRelationship $vinculo): HouseholdMember
+    {
+        $conEseVinculo = $inscripcion->householdMembers()->where('relationship', $vinculo)->first();
+
+        if ($conEseVinculo !== null) {
+            return $conEseVinculo;
+        }
+
+        if ($casillero === HouseholdRelationship::Responsable) {
+            $cargados = $this->losDelResponsable($inscripcion);
+
+            if ($cargados->count() === 1) {
+                return $cargados->first()->fill(['relationship' => $vinculo]);
+            }
+        }
+
+        return new HouseholdMember(['inscription_id' => $inscripcion->id, 'relationship' => $vinculo]);
+    }
+
+    /**
+     * Los familiares ya cargados que podrían ser "el responsable" (madre, padre o responsable).
+     *
+     * @return Collection<int, HouseholdMember>
+     */
+    private function losDelResponsable(Inscription $inscripcion): Collection
+    {
+        return $inscripcion->householdMembers()
+            ->whereIn('relationship', self::VINCULOS_DE_UN_RESPONSABLE)
+            ->with('person')
+            ->get();
     }
 
     /**

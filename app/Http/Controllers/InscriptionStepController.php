@@ -47,6 +47,11 @@ class InscriptionStepController extends Controller
         return $this->familyScreen($request, HouseholdRelationship::Padre, $pasos, $inscripciones);
     }
 
+    public function guardian(Request $request, PasosService $pasos, InscriptionService $inscripciones): View|RedirectResponse
+    {
+        return $this->familyScreen($request, HouseholdRelationship::Responsable, $pasos, $inscripciones);
+    }
+
     /**
      * Pantalla de madre, padre o responsable: es la misma vista para los tres, cambia el vínculo.
      */
@@ -66,6 +71,10 @@ class InscriptionStepController extends Controller
             'pideIngresos' => $tipo->asksParentIncome(),
             'sexes' => Sex::cases(),
             'motivos' => AbsenceReason::cases(),
+            // En Transporte el alumno dice si su responsable es la madre, el padre u otra persona.
+            'vinculosParaElegir' => $vinculo === HouseholdRelationship::Responsable
+                ? [HouseholdRelationship::Madre, HouseholdRelationship::Padre, HouseholdRelationship::Responsable]
+                : [],
         ]);
     }
 

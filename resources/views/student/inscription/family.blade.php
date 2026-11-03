@@ -19,6 +19,27 @@
 
             <p data-form-message role="status" class="rounded-xl px-4 py-3 text-sm" hidden></p>
 
+            {{-- Solo en Transporte: quién es la persona responsable del alumno menor. --}}
+            @if ($vinculosParaElegir)
+                <fieldset class="grid gap-4" disabled data-form-body>
+                    <legend class="sr-only">¿Quién es tu responsable?</legend>
+
+                    <p class="text-slate-600">
+                        Como sos menor de edad, tenés que cargar a una persona adulta responsable de vos.
+                        Puede ser tu madre, tu padre u otra persona (por ejemplo, un tutor).
+                    </p>
+
+                    <x-ui.field name="relationship" label="¿Quién es?" required>
+                        <x-ui.select id="relationship" name="relationship">
+                            <option value="">Seleccioná una opción</option>
+                            @foreach ($vinculosParaElegir as $opcion)
+                                <option value="{{ $opcion->value }}">{{ $opcion->comoResponsable() }}</option>
+                            @endforeach
+                        </x-ui.select>
+                    </x-ui.field>
+                </fieldset>
+            @endif
+
             @if ($permiteAusencia)
                 <fieldset class="grid gap-4" disabled data-form-body>
                     <legend class="sr-only">¿Vas a cargar sus datos?</legend>

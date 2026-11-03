@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\HouseholdRelationship;
 use App\Enums\ScholarshipType;
 use App\Models\Inscription;
 use App\Models\User;
@@ -41,6 +42,7 @@ class PasosService
         'estudios' => 'inscripcion.estudios',
         'madre' => 'inscripcion.madre',
         'padre' => 'inscripcion.padre',
+        'responsable' => 'inscripcion.responsable',
     ];
 
     public function __construct(private readonly InscriptionService $inscripciones) {}
@@ -56,9 +58,19 @@ class PasosService
 
         $titulos = $tipoQueRige === ScholarshipType::Estudio ? self::PASOS_ESTUDIO : self::PASOS_TRANSPORTE;
 
+        // Los pasos de familiares (madre, padre, responsable) dependen de la beca y de la edad del alumno:
+        // un mayor de edad en Transporte no carga a nadie, así que ese paso no aparece.
+        $familiares = $tipoQueRige?->vinculosAPedir($inscripcion->applicant->isMinor()) ?? [];
+
         $pasos = [];
 
         foreach ($titulos as $clave => $titulo) {
+            $vinculo = HouseholdRelationship::tryFrom($clave);
+
+            if ($vinculo !== null && ! in_array($vinculo, $familiares, true)) {
+                continue;
+            }
+
             $ruta = $this->rutasDePasos[$clave] ?? null;
 
             $pasos[] = new Paso($clave, $titulo, $ruta ? route($ruta) : null);

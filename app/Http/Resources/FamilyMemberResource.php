@@ -33,6 +33,9 @@ class FamilyMemberResource extends JsonResource
         $persona = $this->person;
 
         return [
+            // Qué es esa persona del alumno (en Transporte lo elige él: madre, padre o responsable).
+            'relationship' => $this->relationship?->value,
+
             'is_absent' => (int) $this->is_absent,
             'absence_reason' => $this->absence_reason?->value,
 

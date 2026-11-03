@@ -58,6 +58,31 @@ class MarcoDePasosTest extends TestCase
         $this->assertSame(['identidad', 'estudios', 'responsable'], $this->clavesDePasos());
     }
 
+    public function test_transporte_con_un_alumno_mayor_de_edad_no_tiene_paso_de_responsable(): void
+    {
+        $this->usuario->person->update(['birth_date' => '2000-01-01']);
+        $this->pedirBeca('transport');
+
+        $this->assertSame(['identidad', 'estudios'], $this->clavesDePasos());
+    }
+
+    public function test_transporte_con_un_alumno_menor_de_edad_tiene_paso_de_responsable(): void
+    {
+        $this->usuario->person->update(['birth_date' => now()->subYears(16)->format('Y-m-d')]);
+        $this->pedirBeca('transport');
+
+        $this->assertSame(['identidad', 'estudios', 'responsable'], $this->clavesDePasos());
+    }
+
+    public function test_un_alumno_mayor_con_las_dos_becas_sigue_cargando_madre_y_padre(): void
+    {
+        $this->usuario->person->update(['birth_date' => '2000-01-01']);
+        $this->pedirBeca('study');
+        $this->pedirBeca('transport');
+
+        $this->assertSame(['identidad', 'estudios', 'madre', 'padre', 'extra'], $this->clavesDePasos());
+    }
+
     public function test_con_las_dos_becas_rigen_los_pasos_de_estudio(): void
     {
         $this->pedirBeca('study');
