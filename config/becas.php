@@ -16,6 +16,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Textos de los mails
+    |--------------------------------------------------------------------------
+    |
+    | Los usan la cabecera y el pie de todos los mails (resources/views/vendor/mail).
+    |
+    */
+
+    'mails' => [
+        'nombre' => 'Becas Municipales',
+        'organismo' => 'Municipalidad de Tres Arroyos',
+        'firma' => 'Oficina de Becas',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Documentos subidos
     |--------------------------------------------------------------------------
     |

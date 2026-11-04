@@ -176,6 +176,22 @@ Cómo funciona: el JavaScript manda **la lista completa** y el servidor deja gua
 - Un paso está completo cuando tiene todos sus datos y todos sus documentos obligatorios. La barra de progreso tilda los completos.
 - Al enviar, las becas en borrador (o incompleta) pasan a `en_revision`, se completa `reference` y `submitted_at`, se guarda `snapshot` y queda un evento en el historial.
 - Desde `en_revision` el alumno ya no puede editar: lo corta la policy `fill` (`ScholarshipStatus::canEdit`).
+### Mails
+Todos los mails comparten el mismo marco (cabecera, pie y colores); cada uno solo escribe su contenido.
+| Quiero cambiar... | Dónde |
+|---|---|
+| Colores de todos los mails | `resources/views/vendor/mail/html/themes/becas.css` (la marca es el índigo `#4f46e5`) |
+| Nombre de la cabecera y firma del pie | `config/becas.php` → `mails` |
+| Cabecera, pie o estructura general | `resources/views/vendor/mail/html/*.blade.php` (y `text/` para la versión en texto) |
+| El texto de la confirmación de envío | `resources/views/emails/inscripcion-enviada.blade.php` (`App\Mail\InscripcionEnviada`) |
+| Los textos de cada cambio de estado | `App\Mail\EstadoDeInscripcionCambiado::textos()` y `emails/estado-de-inscripcion.blade.php` |
+| El mail de la sección de contacto | `emails/contact-inquiry.blade.php` (`App\Mail\ContactInquiry`); el destinatario está en `ContactoController` |
+
+- **Mail nuevo:** `php84 artisan make:mail NombreDelMail --markdown=emails.nombre-del-mail`, y en la vista usar `<x-mail::message>`, `<x-mail::panel>`, `<x-mail::button>` y `<x-mail::table>`. Así hereda el marco solo.
+- **Cola:** los mails de aviso al alumno implementan `ShouldQueue`: salen por la cola (`QUEUE_CONNECTION=database`). Hace falta un proceso `php84 artisan queue:work` corriendo (en local para ver el mail en el log; en el servidor, siempre, con supervisor). Sin worker, los mails se acumulan en la tabla `jobs`.
+- **Texto escrito por una persona** (consulta de contacto, observaciones): se pasa siempre escapado; ver cómo cita el mensaje `ContactInquiry::content()`.
+- **Propiedades públicas del mailable:** pasan solas a la vista y pisan lo que se mande en `with`. Si un dato necesita limpiarse antes de mostrarse, que no sea público.
+- **Pendiente antes de publicar:** SMTP de `becas@tresarroyos.gov.ar` (`MAIL_*` del `.env`) y `MAIL_FROM_ADDRESS`.
 ### Cómo funciona pedir y darse de baja de una beca
 Todo está en `app/Services/InscriptionService.php` (`enroll` y `withdraw`); el controller (`InscriptionController`) solo lo llama y la regla de quién puede darse de baja está en `app/Policies/InscriptionScholarshipPolicy.php`.
 - Hay **una inscripción por persona y convocatoria**; las becas pedidas cuelgan de ella.

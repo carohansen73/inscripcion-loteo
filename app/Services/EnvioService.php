@@ -6,12 +6,15 @@ use App\Enums\HouseholdRelationship;
 use App\Enums\InscriptionEventType;
 use App\Enums\ScholarshipStatus;
 use App\Exceptions\InscriptionNotAllowedException;
+use App\Mail\InscripcionEnviada;
 use App\Models\Inscription;
 use App\Models\InscriptionEvent;
 use App\Models\Person;
 use App\Models\User;
 use App\Support\ResumenDePaso;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Throwable;
 
 /**
  * "Revisar y enviar": dice qué le falta a la inscripción y la envía cuando está completa.
@@ -26,6 +29,7 @@ use Illuminate\Support\Facades\DB;
  *    ExtraRequest, FamilyMemberRequest): si agregás un campo obligatorio allá, sumalo acá.
  *  - Qué documentos son obligatorios: tabla `document_requirements` (ver DocumentosService).
  *  - Qué se guarda como copia de lo enviado: fotografia().
+ *  - El mail de confirmación: App\Mail\InscripcionEnviada.
  */
 class EnvioService
 {
@@ -134,6 +138,28 @@ class EnvioService
                 'snapshot' => $this->fotografia($inscripcion),
             ])->save();
         });
+
+        // Envía mail de confirmacion de envío de inscripción al estudiante.
+        $this->mandarConfirmacion($inscripcion);
+    }
+
+    /**
+     * Mail de confirmación por la cola. Si no se puede encolar, la inscripción ya quedó enviada:
+     * se registra el error y el alumno sigue, sin ver un fallo de algo que sí salió bien.
+     */
+    private function mandarConfirmacion(Inscription $inscripcion): void
+    {
+        $email = $inscripcion->applicant->user?->email;
+
+        if ($email === null) {
+            return;
+        }
+
+        try {
+            Mail::to($email)->queue(new InscripcionEnviada($inscripcion));
+        } catch (Throwable $error) {
+            report($error);
+        }
     }
 
     private function datosCompletos(Inscription $inscripcion, string $clave): bool

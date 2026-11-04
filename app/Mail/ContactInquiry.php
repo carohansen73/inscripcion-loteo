@@ -9,6 +9,12 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
+/**
+ * Consulta enviada desde el formulario de contacto de la home (le llega a quien atiende las consultas).
+ * Al responder, la respuesta va a quien consultó (reply-to).
+ *
+ * Dónde tocar: el texto en resources/views/emails/contact-inquiry.blade.php; el destinatario en ContactoController.
+ */
 class ContactInquiry extends Mailable
 {
     use Queueable, SerializesModels;
@@ -40,8 +46,14 @@ class ContactInquiry extends Mailable
      */
     public function content(): Content
     {
+        // El mensaje se cita línea por línea (escapado), para que lo escrito por quien consulta no se interprete como formato.
+        $citado = collect(preg_split('/\R/', $this->mensaje))
+            ->map(fn (string $linea) => '> '.e($linea))
+            ->implode("\n");
+
         return new Content(
-            view: 'emails.contact-inquiry',
+            markdown: 'emails.contact-inquiry',
+            with: ['mensajeCitado' => $citado],
         );
     }
 

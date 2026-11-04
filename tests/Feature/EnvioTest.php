@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\HouseholdRelationship;
 use App\Enums\InscriptionEventType;
 use App\Enums\ScholarshipStatus;
+use App\Mail\InscripcionEnviada;
 use App\Models\Call;
 use App\Models\Document;
 use App\Models\HouseholdMember;
@@ -21,6 +22,7 @@ use Database\Seeders\DocumentRequirementSeeder;
 use Database\Seeders\DocumentTypeSeeder;
 use Database\Seeders\ScholarshipSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -352,6 +354,38 @@ class EnvioTest extends TestCase
         $this->assertSame(['study'], $copia['becas']);
         $this->assertCount(2, $copia['familia']);
         $this->assertNotEmpty($copia['documentos']);
+    }
+
+    public function test_al_enviar_se_encola_el_mail_de_confirmacion_al_alumno(): void
+    {
+        Mail::fake();
+        $this->completarEstudio();
+
+        $this->actingAs($this->usuario)->post(route('inscripcion.enviar'));
+
+        Mail::assertQueued(InscripcionEnviada::class, fn ($mail) => $mail->hasTo($this->usuario->email)
+            && $mail->inscripcion->reference === $this->inscripcion()->reference);
+        Mail::assertQueuedCount(1);
+    }
+
+    public function test_si_no_se_puede_enviar_no_se_manda_ningun_mail(): void
+    {
+        Mail::fake();
+        $this->pedirBeca('study');
+
+        $this->actingAs($this->usuario)->post(route('inscripcion.enviar'));
+
+        Mail::assertNothingQueued();
+    }
+
+    public function test_el_envio_sigue_siendo_valido_aunque_falle_la_cola_del_mail(): void
+    {
+        $this->completarEstudio();
+        Mail::shouldReceive('to')->andThrow(new \RuntimeException('cola caída'));
+
+        $this->actingAs($this->usuario)->post(route('inscripcion.enviar'))->assertRedirect(route('panel'));
+
+        $this->assertSame(['en_revision'], $this->estados());
     }
 
     public function test_el_envio_queda_en_el_historial(): void
