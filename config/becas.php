@@ -16,6 +16,29 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Documentos subidos
+    |--------------------------------------------------------------------------
+    |
+    | Los archivos van a un disco privado (nunca públicos) con nombre al azar.
+    | El tope de los PDF sale de cada tipo de documento (document_types.max_kb,
+    | 5 MB por defecto). Las fotos se aceptan hasta `foto_max_kb` y se achican al
+    | guardar para no llenar el servidor: lado mayor `foto_lado_max` px, JPEG con
+    | `foto_calidad`, sin los datos EXIF (ubicación, cámara, etc.).
+    |
+    */
+
+    'documentos' => [
+        'disco' => env('DOCUMENTOS_DISCO', 'local'),
+        'carpeta' => 'documentos',
+        'foto_max_kb' => 10240,
+        'foto_lado_max' => 1600,
+        'foto_calidad' => 82,
+        // Tope de píxeles para decodificar una foto sin quedarse sin memoria (50 megapíxeles).
+        'foto_max_pixeles' => 50_000_000,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Tarjetas de la home y de "Mi panel"
     |--------------------------------------------------------------------------
     |

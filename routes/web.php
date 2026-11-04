@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ContactoController;
+use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InscriptionController;
 use App\Http\Controllers\InscriptionStepController;
@@ -18,6 +19,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::post('/inscripciones/{scholarship:code}', [InscriptionController::class, 'store'])->name('inscripciones.store');
     Route::delete('/inscripciones/{scholarship:code}', [InscriptionController::class, 'destroy'])->name('inscripciones.destroy');
+
+    /* Descarga de un documento propio (disco privado) */
+    Route::get('/documentos/{document}', [DocumentController::class, 'show'])->name('documentos.mostrar');
 
     /* Pantallas del formulario por pasos (los datos viajan por la API, ver routes/api.php) */
     Route::get('/inscripcion/identidad', [InscriptionStepController::class, 'identity'])->name('inscripcion.identidad');

@@ -1,0 +1,360 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\DocumentAppliesTo;
+use App\Enums\DocumentOwner;
+use App\Enums\DocumentStage;
+use App\Enums\DocumentSubject;
+use App\Enums\FormStep;
+use App\Enums\HouseholdRelationship;
+use App\Enums\ScholarshipStatus;
+use App\Models\Document;
+use App\Models\DocumentRequirement;
+use App\Models\HouseholdMember;
+use App\Models\Inscription;
+use App\Models\Person;
+use App\Models\User;
+use App\Support\PedidoDeDocumento;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Throwable;
+
+/**
+ * Qué documentos tiene que subir el alumno y la subida de cada uno.
+ *
+ * El checklist sale de la tabla `document_requirements` (qué se pide, a quién y en qué paso),
+ * filtrada por lo que el alumno realmente tiene cargado:
+ *  - solo las becas que sigue pidiendo (las retiradas no cuentan);
+ *  - solo los pasos que su formulario tiene (un mayor de edad en Transporte no carga responsable);
+ *  - a cada persona cargada: el alumno, sus hijos, y madre, padre o responsable;
+ *  - si madre o padre está ausente, se pide el comprobante de ausencia EN LUGAR de sus documentos;
+ *  - los requisitos "solo renovación" solo si el alumno ya tuvo una beca aprobada en otra convocatoria;
+ *  - un documento permanente (DNI, plan de estudios) ya subido no se vuelve a pedir; los anuales
+ *    (constancias, recibos) se piden en cada inscripción.
+ *
+ * El comprobante de ausencia queda a nombre del alumno (el ausente no tiene persona cargada) y por eso
+ * `documents.subject` distingue el de la madre del del padre.
+ *
+ * Dónde tocar:
+ *  - Qué documento se pide, a quién y en qué paso: tabla `document_requirements` (DocumentRequirementSeeder).
+ *  - Qué formatos y tamaños se aceptan, y cómo se guarda el archivo: ArchivoSeguroService.
+ *  - Qué personas corresponden a cada requisito: destinatarios().
+ */
+class DocumentosService
+{
+    private const COMPROBANTE_DE_AUSENCIA = 'absent_parent_proof';
+
+    public function __construct(
+        private readonly InscriptionService $inscripciones,
+        private readonly FamiliaService $familia,
+        private readonly HijosService $hijos,
+        private readonly ArchivoSeguroService $archivos,
+    ) {}
+
+    /**
+     * Los documentos que se piden en la inscripción (opcionalmente solo los de un paso), con el
+     * vigente de cada uno si ya se subió.
+     *
+     * @return Collection<int, PedidoDeDocumento>
+     */
+    public function pedidos(Inscription $inscripcion, ?FormStep $paso = null): Collection
+    {
+        $pedidos = $this->pedidosSinDocumento($inscripcion, $paso);
+
+        $vigentes = $this->documentosVigentes($inscripcion, $pedidos);
+
+        return $pedidos
+            ->map(fn (PedidoDeDocumento $pedido) => $pedido->conDocumento($this->vigenteDe($pedido, $inscripcion, $vigentes)))
+            ->values();
+    }
+
+    /**
+     * Los pedidos obligatorios que todavía no tienen documento (lo que falta para poder enviar).
+     *
+     * @return Collection<int, PedidoDeDocumento>
+     */
+    public function faltantes(Inscription $inscripcion): Collection
+    {
+        return $this->pedidos($inscripcion)
+            ->filter(fn (PedidoDeDocumento $pedido) => $pedido->obligatorio && ! $pedido->estaCompleto())
+            ->values();
+    }
+
+    public function buscar(Inscription $inscripcion, string $clave): ?PedidoDeDocumento
+    {
+        return $this->pedidos($inscripcion)->first(fn (PedidoDeDocumento $pedido) => $pedido->clave === $clave);
+    }
+
+    /**
+     * Guarda el archivo como el documento vigente de ese pedido. Si ya había uno, se reemplaza:
+     * se borra el registro y su archivo, para no llenar el servidor.
+     *
+     * @throws ValidationException si el pedido no está habilitado o el archivo no sirve
+     */
+    public function subir(Inscription $inscripcion, User $actor, PedidoDeDocumento $pedido, UploadedFile $archivo): Document
+    {
+        if (! $pedido->habilitado || $pedido->persona === null) {
+            throw ValidationException::withMessages(['clave' => 'Primero guardá los datos de esta persona.']);
+        }
+
+        $guardado = $this->archivos->guardar($archivo, $pedido->tipo);
+
+        try {
+            $nuevo = DB::transaction(function () use ($inscripcion, $actor, $pedido, $archivo, $guardado) {
+                $esAnual = $pedido->tipo->owner === DocumentOwner::Inscripcion;
+
+                return Document::create([
+                    'document_type_id' => $pedido->tipo->id,
+                    'person_id' => $pedido->persona->id,
+                    'inscription_id' => $esAnual ? $inscripcion->id : null,
+                    'stage' => $esAnual ? DocumentStage::Inscripcion : null,
+                    'subject' => $pedido->sujeto,
+                    'original_name' => Str::limit(basename(str_replace('\\', '/', $archivo->getClientOriginalName())), 200, ''),
+                    'uploaded_by' => $actor->id,
+                    ...$guardado,
+                ]);
+            });
+        } catch (Throwable $error) {
+            // No quedó registrado: se borra el archivo para no dejar huérfanos.
+            Storage::disk($guardado['disk'])->delete($guardado['path']);
+
+            throw $error;
+        }
+
+        // Ya quedó guardado el nuevo: recién ahora se borra el anterior (registro y archivo).
+        if ($pedido->documento !== null) {
+            $this->borrarPorCompleto($pedido->documento);
+        }
+
+        return $nuevo;
+    }
+
+    /**
+     * Saca el documento del pedido y borra su archivo. Devuelve false si
+     * ese documento no es el vigente de ningún pedido de esta inscripción.
+     */
+    public function quitar(Inscription $inscripcion, Document $documento): bool
+    {
+        $esDeEstaInscripcion = $this->pedidos($inscripcion)
+            ->contains(fn (PedidoDeDocumento $pedido) => $pedido->documento?->id === $documento->id);
+
+        if ($esDeEstaInscripcion) {
+            $this->borrarPorCompleto($documento);
+        }
+
+        return $esDeEstaInscripcion;
+    }
+
+    /**
+     * Borra el registro y el archivo. Hasta que un administrador revise, no hace falta guardar versiones viejas.
+     */
+    private function borrarPorCompleto(Document $documento): void
+    {
+        Storage::disk($documento->disk)->delete($documento->path);
+        $documento->forceDelete();
+    }
+
+    /**
+     * ¿Puede este usuario ver el archivo? Solo si es suyo o de una persona de su inscripción
+     * (madre, padre, responsable, hijo), y si es un documento anual, de esta inscripción.
+     */
+    public function puedeVer(User $usuario, Document $documento): bool
+    {
+        $persona = $usuario->person;
+
+        if ($persona === null) {
+            return false;
+        }
+
+        if ($documento->person_id === $persona->id) {
+            return $documento->inscription_id === null
+                || $persona->inscriptions()->whereKey($documento->inscription_id)->exists();
+        }
+
+        $inscripcion = $this->inscripciones->currentFor($usuario);
+
+        if ($inscripcion === null || ! in_array($documento->inscription_id, [null, $inscripcion->id], true)) {
+            return false;
+        }
+
+        return $inscripcion->householdMembers()->where('person_id', $documento->person_id)->exists();
+    }
+
+    /**
+     * Los pedidos sin buscar todavía si tienen documento.
+     *
+     * @return Collection<int, PedidoDeDocumento>
+     */
+    private function pedidosSinDocumento(Inscription $inscripcion, ?FormStep $paso): Collection
+    {
+        $becas = $inscripcion->scholarships
+            ->filter(fn ($pedida) => $pedida->status->isRequested())
+            ->pluck('scholarship_id');
+
+        $familiares = $this->familia->vinculosAPedir($inscripcion);
+        $esRenovacion = $this->esRenovacion($inscripcion);
+
+        $requisitos = DocumentRequirement::query()
+            ->with('documentType')
+            ->whereIn('scholarship_id', $becas)
+            ->where('stage', DocumentStage::Inscripcion)
+            ->whereNotNull('step')
+            ->when($paso, fn ($consulta) => $consulta->where('step', $paso))
+            ->orderBy('sort')
+            ->get()
+            ->filter(fn (DocumentRequirement $requisito) => $this->corresponde($requisito, $familiares, $esRenovacion));
+
+        $pedidos = [];
+
+        foreach ($requisitos as $requisito) {
+            foreach ($this->destinatarios($inscripcion, $requisito) as [$persona, $sujeto, $habilitado]) {
+                $clave = $requisito->document_type_id.':'.$sujeto->value.':'.($persona?->id ?? 0);
+
+                // Si dos becas piden lo mismo se pide una vez; basta que una lo exija para que sea obligatorio.
+                if (isset($pedidos[$clave])) {
+                    if ($requisito->is_required) {
+                        $pedidos[$clave] = $pedidos[$clave]->comoObligatorio();
+                    }
+
+                    continue;
+                }
+
+                $pedidos[$clave] = new PedidoDeDocumento(
+                    $clave, $requisito->documentType, $sujeto, $requisito->step, $persona,
+                    $requisito->is_required, $habilitado, $requisito->help_text, null,
+                );
+            }
+        }
+
+        return collect(array_values($pedidos));
+    }
+
+    /**
+     * @param  list<HouseholdRelationship>  $familiares  los vínculos que el formulario del alumno pide cargar
+     */
+    private function corresponde(DocumentRequirement $requisito, array $familiares, bool $esRenovacion): bool
+    {
+        if ($requisito->applies_to === DocumentAppliesTo::Renovacion && ! $esRenovacion) {
+            return false;
+        }
+
+        // Un paso de familiar que el formulario del alumno no tiene (madre en Transporte, etc.).
+        $vinculoDelPaso = HouseholdRelationship::tryFrom($requisito->step->value);
+
+        return $vinculoDelPaso === null || in_array($vinculoDelPaso, $familiares, true);
+    }
+
+    /**
+     * A quién se le pide este requisito: una lista de [persona, sujeto, habilitado].
+     *
+     * Una persona null con habilitado false es alguien que todavía no se cargó: se muestra el pedido
+     * pero no se puede subir hasta que se guarden sus datos.
+     *
+     * @return list<array{0: ?Person, 1: DocumentSubject, 2: bool}>
+     */
+    private function destinatarios(Inscription $inscripcion, DocumentRequirement $requisito): array
+    {
+        $alumno = $inscripcion->applicant;
+
+        if ($requisito->subject === DocumentSubject::Alumno) {
+            return [[$alumno, DocumentSubject::Alumno, true]];
+        }
+
+        if ($requisito->subject === DocumentSubject::Hijo) {
+            return $this->hijos->listar($inscripcion)
+                ->filter(fn (HouseholdMember $hijo) => $hijo->person !== null)
+                ->map(fn (HouseholdMember $hijo) => [$hijo->person, DocumentSubject::Hijo, true])
+                ->values()
+                ->all();
+        }
+
+        // Madre, padre o responsable. En Transporte se carga a UNA persona en el paso "responsable",
+        // y puede ser la madre, el padre u otro: solo se piden los documentos de lo que eligió.
+        if ($requisito->step === FormStep::Responsable) {
+            $miembro = $this->familia->obtener($inscripcion, HouseholdRelationship::Responsable);
+
+            if (($miembro?->relationship->value ?? DocumentSubject::Responsable->value) !== $requisito->subject->value) {
+                return [];
+            }
+        } else {
+            $miembro = $this->familia->obtener($inscripcion, HouseholdRelationship::from($requisito->subject->value));
+        }
+
+        $esComprobante = $requisito->documentType->code === self::COMPROBANTE_DE_AUSENCIA;
+
+        if ($miembro === null) {
+            return $esComprobante ? [] : [[null, $requisito->subject, false]];
+        }
+
+        if ($miembro->is_absent) {
+            return $esComprobante ? [[$alumno, $requisito->subject, true]] : [];
+        }
+
+        return $esComprobante ? [] : [[$miembro->person, $requisito->subject, $miembro->person !== null]];
+    }
+
+    /**
+     * Todos los documentos que podrían ser el vigente de alguno de los pedidos (una sola consulta).
+     *
+     * @param  Collection<int, PedidoDeDocumento>  $pedidos
+     * @return Collection<int, Document>
+     */
+    private function documentosVigentes(Inscription $inscripcion, Collection $pedidos): Collection
+    {
+        $personas = $pedidos->map(fn (PedidoDeDocumento $pedido) => $pedido->persona?->id)->filter()->unique();
+
+        if ($personas->isEmpty()) {
+            return collect();
+        }
+
+        return Document::query()
+            ->whereIn('person_id', $personas)
+            ->whereIn('document_type_id', $pedidos->map(fn (PedidoDeDocumento $pedido) => $pedido->tipo->id)->unique())
+            ->where(fn ($consulta) => $consulta->whereNull('inscription_id')->orWhere('inscription_id', $inscripcion->id))
+            ->orderByDesc('id')
+            ->get();
+    }
+
+    /**
+     * El documento vigente de un pedido: el último subido de esa persona y tipo. Los anuales
+     * tienen que ser de esta inscripción; los permanentes valen de cualquier año. Si el documento
+     * queda a nombre del alumno (comprobante de ausencia), también tiene que ser del mismo familiar.
+     *
+     * @param  Collection<int, Document>  $documentos
+     */
+    private function vigenteDe(PedidoDeDocumento $pedido, Inscription $inscripcion, Collection $documentos): ?Document
+    {
+        if ($pedido->persona === null) {
+            return null;
+        }
+
+        $esAnual = $pedido->tipo->owner === DocumentOwner::Inscripcion;
+        $seDistingueElSujeto = $pedido->persona->id === $inscripcion->applicant_person_id;
+
+        return $documentos->first(function (Document $documento) use ($pedido, $inscripcion, $esAnual, $seDistingueElSujeto) {
+            return $documento->person_id === $pedido->persona->id
+                && $documento->document_type_id === $pedido->tipo->id
+                && ($esAnual
+                    ? $documento->inscription_id === $inscripcion->id && $documento->stage === DocumentStage::Inscripcion
+                    : $documento->inscription_id === null)
+                && (! $seDistingueElSujeto || $documento->subject === $pedido->sujeto);
+        });
+    }
+
+    /**
+     * Renovación: el alumno ya tuvo una beca aprobada en otra convocatoria.
+     */
+    private function esRenovacion(Inscription $inscripcion): bool
+    {
+        return Inscription::query()
+            ->where('applicant_person_id', $inscripcion->applicant_person_id)
+            ->where('call_id', '!=', $inscripcion->call_id)
+            ->whereHas('scholarships', fn ($consulta) => $consulta->where('status', ScholarshipStatus::Aprobada))
+            ->exists();
+    }
+}

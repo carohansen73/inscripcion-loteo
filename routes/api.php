@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\ChildrenController;
+use App\Http\Controllers\Api\DocumentsController;
 use App\Http\Controllers\Api\ExtraController;
 use App\Http\Controllers\Api\FamilyMemberController;
 use App\Http\Controllers\Api\IdentityController;
@@ -50,6 +51,13 @@ Route::middleware(['auth:sanctum', 'verified', 'enabled'])->group(function () {
     */
     Route::get('/inscription/children', [ChildrenController::class, 'show'])->name('api.children.show');
     Route::put('/inscription/children', [ChildrenController::class, 'update'])->name('api.children.update');
+
+    /*
+    | Documentos: GET lista lo que se pide (opcional ?step=), POST sube uno, DELETE lo saca.
+    */
+    Route::get('/inscription/documents', [DocumentsController::class, 'index'])->name('api.documents.index');
+    Route::post('/inscription/documents', [DocumentsController::class, 'store'])->name('api.documents.store');
+    Route::delete('/inscription/documents/{document}', [DocumentsController::class, 'destroy'])->name('api.documents.destroy');
 
     /*
     | Madre, padre y responsable (lo que va en la URL es el vínculo: madre, padre o responsable).

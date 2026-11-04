@@ -150,6 +150,20 @@ Viven dentro de la pantalla de Identidad, pero con su propia API. Cada hijo son 
 
 Cómo funciona: el JavaScript manda **la lista completa** y el servidor deja guardado exactamente eso. Si un hijo ya no está en la lista, se borra su vínculo (la persona queda en `people`). Si el DNI ya existía en `people`, se reutiliza esa persona y no se le pisan los datos. Las fotos del DNI de cada hijo se conectan en el sprint 5.
 
+### Documentos: qué se pide y cómo se suben
+| Quiero cambiar... | Dónde |
+|---|---|
+| Qué documento se pide, a quién y en qué paso | `DocumentRequirementSeeder` (tabla `document_requirements`) |
+| Formatos permitidos y tope de los PDF de un documento | tabla `document_types` (`allowed_formats`, `max_kb`) |
+| Tope de las fotos, tamaño al que se achican, calidad, disco | `config/becas.php` → `documentos` |
+| Qué personas corresponden a cada requisito (hijos, madre ausente, responsable) | `DocumentosService::destinatarios` |
+| Cómo se valida y guarda el archivo | `ArchivoSeguroService` |
+| Quién puede ver un archivo | `DocumentosService::puedeVer` |
+
+- El formato se decide por el contenido real del archivo. Las fotos se guardan como JPEG de hasta 1600 px y sin datos EXIF; los PDF, tal cual.
+- Los archivos van al disco privado con nombre al azar y se sirven solo por `/documentos/{id}` a su dueño.
+- Subir de nuevo reemplaza: se borran el registro y el archivo anterior (no quedan huérfanos). Sacar un documento también borra su archivo.
+- La API es `/api/inscription/documents` (listar con `?step=`, subir, sacar). Cada pedido tiene una `key` que la pantalla manda al subir.
 ### Cómo funciona pedir y darse de baja de una beca
 Todo está en `app/Services/InscriptionService.php` (`enroll` y `withdraw`); el controller (`InscriptionController`) solo lo llama y la regla de quién puede darse de baja está en `app/Policies/InscriptionScholarshipPolicy.php`.
 - Hay **una inscripción por persona y convocatoria**; las becas pedidas cuelgan de ella.

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\DocumentStage;
 use App\Enums\DocumentStatus;
+use App\Enums\DocumentSubject;
 use Database\Factories\DocumentFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,7 +12,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * Archivo subido. No se borra: al reemplazarlo queda eliminado lógicamente y el vigente es el último.
+ * Archivo subido. Al reemplazarlo o sacarlo se borran el registro y el archivo (ver DocumentosService),
+ * para no llenar el servidor. Conserva SoftDeletes por si más adelante hace falta.
  */
 class Document extends Model
 {
@@ -24,6 +26,7 @@ class Document extends Model
         'person_id',
         'inscription_id',
         'stage',
+        'subject',
         'disk',
         'path',
         'original_name',
@@ -41,6 +44,7 @@ class Document extends Model
     {
         return [
             'stage' => DocumentStage::class,
+            'subject' => DocumentSubject::class,
             'status' => DocumentStatus::class,
             'reviewed_at' => 'datetime',
         ];
