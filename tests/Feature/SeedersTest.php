@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\DocumentStage;
 use App\Enums\DocumentSubject;
+use App\Enums\FormStep;
 use App\Models\Call;
 use App\Models\DocumentRequirement;
 use App\Models\DocumentType;
@@ -150,6 +151,46 @@ class SeedersTest extends TestCase
         $this->assertNotContains(DocumentSubject::Responsable, $subjectsWithDni('study'));
         $this->assertContains(DocumentSubject::Madre, $subjectsWithDni('study'));
         $this->assertContains(DocumentSubject::Padre, $subjectsWithDni('study'));
+    }
+
+    public function test_cada_documento_de_la_inscripcion_tiene_su_paso_y_el_seguimiento_no(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $requisitos = DocumentRequirement::all();
+
+        foreach ($requisitos as $requisito) {
+            if ($requisito->stage === DocumentStage::Inscripcion) {
+                $this->assertNotNull($requisito->step, "El requisito {$requisito->id} de la inscripción no tiene paso.");
+            } else {
+                $this->assertNull($requisito->step, 'El seguimiento no es un paso del formulario.');
+            }
+        }
+    }
+
+    public function test_los_documentos_se_piden_en_el_paso_que_corresponde(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $paso = fn (string $beca, string $documento, DocumentSubject $sujeto) => $this->requirementsOf($beca)
+            ->first(fn ($r) => $r->documentType->code === $documento && $r->subject === $sujeto && $r->stage === DocumentStage::Inscripcion)
+            ->step;
+
+        $this->assertSame(FormStep::Identidad, $paso('study', 'dni_front', DocumentSubject::Alumno));
+        $this->assertSame(FormStep::Identidad, $paso('study', 'dni_back', DocumentSubject::Hijo));
+        $this->assertSame(FormStep::Estudios, $paso('study', 'enrollment_certificate', DocumentSubject::Alumno));
+        $this->assertSame(FormStep::Estudios, $paso('study', 'study_plan', DocumentSubject::Alumno));
+        $this->assertSame(FormStep::Extra, $paso('study', 'income_proof', DocumentSubject::Alumno));
+        $this->assertSame(FormStep::Extra, $paso('study', 'other', DocumentSubject::Alumno));
+        $this->assertSame(FormStep::Madre, $paso('study', 'income_proof', DocumentSubject::Madre));
+        $this->assertSame(FormStep::Madre, $paso('study', 'absent_parent_proof', DocumentSubject::Madre));
+        $this->assertSame(FormStep::Padre, $paso('study', 'dni_back', DocumentSubject::Padre));
+
+        // Transporte no tiene paso "extra": "otros" va con los estudios. Sea madre, padre o responsable, va en "responsable".
+        $this->assertSame(FormStep::Estudios, $paso('transport', 'other', DocumentSubject::Alumno));
+        foreach ([DocumentSubject::Madre, DocumentSubject::Padre, DocumentSubject::Responsable] as $sujeto) {
+            $this->assertSame(FormStep::Responsable, $paso('transport', 'dni_front', $sujeto));
+        }
     }
 
     public function test_el_dni_es_permanente_y_la_constancia_es_anual(): void

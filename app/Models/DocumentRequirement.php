@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\DocumentAppliesTo;
 use App\Enums\DocumentStage;
 use App\Enums\DocumentSubject;
+use App\Enums\FormStep;
 use Database\Factories\DocumentRequirementFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -25,6 +26,7 @@ class DocumentRequirement extends Model
         'subject',
         'is_required',
         'stage',
+        'step',
         'applies_to',
         'help_text',
         'sort',
@@ -35,6 +37,7 @@ class DocumentRequirement extends Model
         return [
             'subject' => DocumentSubject::class,
             'stage' => DocumentStage::class,
+            'step' => FormStep::class,
             'applies_to' => DocumentAppliesTo::class,
             'is_required' => 'boolean',
         ];
