@@ -85,10 +85,10 @@ Todas las pantallas de paso van dentro del mismo marco:
 |---|---|
 | Qué pasos tiene cada beca y a dónde lleva "Guardar y continuar" | `app/Services/PasosService.php` (`PASOS_ESTUDIO`, `PASOS_TRANSPORTE`, `$rutasDePasos`) |
 | Cómo se ve la barra de progreso y los "Darme de baja" | `resources/views/components/inscripcion/marco.blade.php` |
-| Botones "Guardar y continuar" / "Guardar y salir" | `resources/views/components/inscripcion/botones.blade.php` (los maneja el JS del paso) |
+| Botón "Guardar y continuar" | `resources/views/components/inscripcion/botones.blade.php` (los maneja el JS del paso) |
 | Pedir confirmación antes de la baja | `resources/js/lib/confirmar.js` (formularios con `data-confirmar`) |
 
-- **Pantalla de un paso nuevo:** el controller llama `$pasos->marcoDe($request->user(), 'clave')` y pasa `$marco` a la vista; la vista usa `<x-inscripcion.marco :marco="$marco" titulo="...">` con `<x-inscripcion.botones />` al final del formulario; el formulario lleva `data-url-siguiente` y `data-url-salida` (sacados de `$marco`). Por último, poner la ruta del paso en `$rutasDePasos` de `PasosService`.
+- **Pantalla de un paso nuevo:** el controller llama `$pasos->marcoDe($request->user(), 'clave')` y pasa `$marco` a la vista; la vista usa `<x-inscripcion.marco :marco="$marco" titulo="...">` con `<x-inscripcion.botones />` al final del formulario; el formulario lleva `data-url-siguiente` (sacado de `$marco`). Por último, poner la ruta del paso en `$rutasDePasos` de `PasosService`.
 - Si el alumno pidió las dos becas rigen los pasos de Estudio. Una beca retirada no cuenta.
 - Todavía no se bloquean pasos: se puede entrar a cualquiera que ya tenga pantalla. Si el paso siguiente no está hecho, "Guardar y continuar" lleva a Mi panel.
 
@@ -163,8 +163,19 @@ Cómo funciona: el JavaScript manda **la lista completa** y el servidor deja gua
 - El formato se decide por el contenido real del archivo. Las fotos se guardan como JPEG de hasta 1600 px y sin datos EXIF; los PDF, tal cual.
 - Los archivos van al disco privado con nombre al azar y se sirven solo por `/documentos/{id}` a su dueño.
 - Subir de nuevo reemplaza: se borran el registro y el archivo anterior (no quedan huérfanos). Sacar un documento también borra su archivo.
-- En pantalla: `<x-inscripcion.documentos paso="..." />` (dentro del formulario del paso, antes de los botones) y `resources/js/lib/documentos.js`. Para sumar documentos a un paso nuevo alcanza con poner el componente y llamar `iniciarDocumentos(...).cargar()` desde el JS del paso. Con `:guardar-primero="true"` ofrece un botón "Guardar" (acción `guardar`: guarda sin salir) para habilitar los documentos de madre, padre, responsable e hijos.
+- En pantalla: `<x-inscripcion.documentos paso="..." />` (dentro del formulario del paso, antes del botón) y `resources/js/lib/documentos.js`. Elegir un archivo no lo sube: se sube al tocar "Guardar y continuar", después de guardar los datos. Para sumar documentos a un paso nuevo: poner el componente y, en el JS del paso, llamar `documentos.cargar()` al abrir y `documentos.claves()` / `documentos.despuesDeGuardar(clavesAntes)` al guardar (ver `paso-estudios.js`).
 - La API es `/api/inscription/documents` (listar con `?step=`, subir, sacar). Cada pedido tiene una `key` que la pantalla manda al subir.
+### Revisar y enviar
+| Quiero cambiar... | Dónde |
+|---|---|
+| Qué datos son obligatorios para poder enviar | `EnvioService` (`ALUMNO_OBLIGATORIO`, `FAMILIAR_OBLIGATORIO` y los métodos `...Completo`). **Tienen que coincidir con los `required` de cada FormRequest**: si agregás un campo obligatorio allá, sumalo acá |
+| Qué documentos son obligatorios | `document_requirements` (ver "Documentos") |
+| Qué se guarda como copia de lo enviado | `EnvioService::fotografia` |
+| El texto o el aspecto de la pantalla | `resources/views/student/inscription/review.blade.php` |
+
+- Un paso está completo cuando tiene todos sus datos y todos sus documentos obligatorios. La barra de progreso tilda los completos.
+- Al enviar, las becas en borrador (o incompleta) pasan a `en_revision`, se completa `reference` y `submitted_at`, se guarda `snapshot` y queda un evento en el historial.
+- Desde `en_revision` el alumno ya no puede editar: lo corta la policy `fill` (`ScholarshipStatus::canEdit`).
 ### Cómo funciona pedir y darse de baja de una beca
 Todo está en `app/Services/InscriptionService.php` (`enroll` y `withdraw`); el controller (`InscriptionController`) solo lo llama y la regla de quién puede darse de baja está en `app/Policies/InscriptionScholarshipPolicy.php`.
 - Hay **una inscripción por persona y convocatoria**; las becas pedidas cuelgan de ella.

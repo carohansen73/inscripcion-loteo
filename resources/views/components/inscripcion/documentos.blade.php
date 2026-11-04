@@ -5,30 +5,21 @@
     (DocumentosService); acá solo se dice de qué paso es la sección.
 
     Uso:  <x-inscripcion.documentos paso="estudios" />
-          <x-inscripcion.documentos paso="madre" :guardar-primero="true" />
 
-    `guardar-primero`: para pasos donde los documentos son de otra persona (madre, padre, responsable,
-    hijos). Muestra un aviso con un botón "Guardar" que guarda los datos sin salir del paso, y así
-    habilita los documentos de esa persona.
+    Elegir un archivo no lo sube: se sube al tocar "Guardar y continuar" del paso, después de guardar los datos.
 
-    `data-no-enviar`: lo que hay acá adentro no viaja con los datos del paso (cada archivo se envía solo).
+    `data-no-enviar`: lo que hay acá adentro no viaja con los datos del paso (cada archivo se envía aparte, después de guardar).
 --}}
-@props(['paso', 'guardarPrimero' => false])
+@props(['paso'])
 
 <section class="space-y-4" data-documentos data-no-enviar data-paso="{{ $paso }}"
          data-url-api="{{ route('api.documents.index') }}">
     <h2 class="text-lg font-semibold text-slate-800">Documentos</h2>
+    <p class="text-sm text-slate-600">Elegí los archivos; se suben cuando tocás "Guardar y continuar".</p>
 
     <p data-sin-documentos class="text-sm text-slate-500" role="status">Cargando documentos...</p>
 
     <ul data-lista-documentos class="space-y-3"></ul>
-
-    @if ($guardarPrimero)
-        <div data-aviso-guardar hidden class="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
-            <p>Para subir los documentos de una persona, primero hay que guardar sus datos.</p>
-            <x-ui.button type="button" variant="outline" class="mt-3" data-action="guardar">Guardar</x-ui.button>
-        </div>
-    @endif
 
     <template data-plantilla-documento>
         <li class="rounded-xl border border-slate-200 bg-white p-4">

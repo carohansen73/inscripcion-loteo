@@ -6,6 +6,7 @@
 
     Dónde tocar:
       - Qué pasos hay y a dónde lleva cada uno: PasosService.
+      - Qué pasos se tildan como completos: EnvioService.
       - Cómo se ve la barra de progreso o el cartel de baja: este archivo.
 --}}
 @props(['marco', 'titulo'])
@@ -33,6 +34,9 @@
                         <a href="{{ $paso->url }}" class="hover:text-brand">{{ $loop->iteration }}. {{ $paso->titulo }}</a>
                     @else
                         {{ $loop->iteration }}. {{ $paso->titulo }}
+                    @endif
+                    @if (in_array($paso->clave, $marco['completos'], true))
+                        <span class="text-green-700" aria-hidden="true">✓</span><span class="sr-only">(completo)</span>
                     @endif
                 </li>
             @endforeach

@@ -23,7 +23,7 @@
     ];
 
     $classes = 'inline-flex items-center justify-center gap-2 font-semibold transition cursor-pointer '
-        .'focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 '
+        .'focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 '
         .($variants[$variant] ?? $variants['primary']).' '
         .($sizes[$size] ?? $sizes['md'])
         .($shine ? ' btn-shine' : '');

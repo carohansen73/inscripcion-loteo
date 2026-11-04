@@ -20,6 +20,7 @@ class DocumentRequestResource extends JsonResource
     {
         return [
             'key' => $this->clave,
+            'type_id' => $this->tipo->id,
             'step' => $this->paso->value,
             'subject' => $this->sujeto->value,
             'name' => $this->tipo->name,

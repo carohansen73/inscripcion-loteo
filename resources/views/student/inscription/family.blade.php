@@ -14,8 +14,7 @@
 
         <form id="family-form" novalidate class="mt-8 space-y-8"
               data-api-url="{{ route('api.family.show', $vinculo->value) }}"
-              data-url-siguiente="{{ $marco['urlSiguiente'] }}"
-              data-url-salida="{{ $marco['urlSalida'] }}">
+              data-url-siguiente="{{ $marco['urlSiguiente'] }}">
 
             <p data-form-message role="status" class="rounded-xl px-4 py-3 text-sm" hidden></p>
 
@@ -151,7 +150,7 @@
                 @endif
             </div>
 
-            <x-inscripcion.documentos :paso="$vinculo->value" :guardar-primero="true" />
+            <x-inscripcion.documentos :paso="$vinculo->value" />
 
             <x-inscripcion.botones />
         </form>

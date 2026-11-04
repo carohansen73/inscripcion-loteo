@@ -28,12 +28,14 @@ class PasosService
         'madre' => 'Madre o tutora',
         'padre' => 'Padre o tutor',
         'extra' => 'Información extra',
+        'revisar' => 'Revisar y enviar',
     ];
 
     private const PASOS_TRANSPORTE = [
         'identidad' => 'Tus datos',
         'estudios' => 'Estudios',
         'responsable' => 'Responsable',
+        'revisar' => 'Revisar y enviar',
     ];
 
     /** clave del paso => nombre de la ruta de su pantalla (solo los que ya están hechos) */
@@ -44,9 +46,13 @@ class PasosService
         'padre' => 'inscripcion.padre',
         'responsable' => 'inscripcion.responsable',
         'extra' => 'inscripcion.extra',
+        'revisar' => 'inscripcion.revisar',
     ];
 
-    public function __construct(private readonly InscriptionService $inscripciones) {}
+    public function __construct(
+        private readonly InscriptionService $inscripciones,
+        private readonly EnvioService $envio,
+    ) {}
 
     /**
      * Los pasos de la inscripción, según las becas que sigue pidiendo (las retiradas no cuentan).
@@ -83,7 +89,7 @@ class PasosService
     /**
      * Todo lo que el marco necesita para dibujar la pantalla del paso `$clave`.
      *
-     * @return array{pasos: list<Paso>, numero: int, urlSiguiente: string, urlSalida: string, bajas: list<array{nombre: string, url: string}>}
+     * @return array{pasos: list<Paso>, completos: list<string>, numero: int, urlSiguiente: string, urlSalida: string, bajas: list<array{nombre: string, url: string}>}
      */
     public function marcoDe(User $usuario, string $clave): array
     {
@@ -94,6 +100,8 @@ class PasosService
 
         return [
             'pasos' => $pasos,
+            // Claves de los pasos con todo cargado: la barra de progreso los tilda.
+            'completos' => $this->envio->pasosCompletos($inscripcion),
             'numero' => $posicion + 1,
             'urlSiguiente' => $this->urlDelSiguiente($pasos, $posicion),
             'urlSalida' => route('panel'),

@@ -12,6 +12,7 @@ export default defineConfig({
                 'resources/js/pages/paso-estudios.js',
                 'resources/js/pages/paso-familiar.js',
                 'resources/js/pages/paso-extra.js',
+                'resources/js/pages/paso-revisar.js',
             ],
             refresh: true,
         }),

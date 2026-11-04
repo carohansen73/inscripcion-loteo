@@ -28,7 +28,6 @@ if (formulario) {
 function iniciarExtra(formulario) {
     const urlApi = formulario.dataset.apiUrl;
     const urlSiguiente = formulario.dataset.urlSiguiente;
-    const urlSalida = formulario.dataset.urlSalida;
 
     const documentos = iniciarDocumentos(formulario.querySelector('[data-documentos]'));
 
@@ -36,16 +35,12 @@ function iniciarExtra(formulario) {
     cargarDatos();
     documentos.cargar();
 
-    // El botón "Guardar" es de tipo submit (así Enter dentro de un campo también guarda);
-    // los demás botones (type="button") guardan al hacer clic.
+    // El botón es de tipo submit: así Enter dentro de un campo también guarda.
     formulario.addEventListener('submit', (evento) => {
         evento.preventDefault();
-        guardar('guardar-y-continuar');
+        guardar();
     });
 
-    formulario.querySelectorAll('[data-action]:not([type="submit"])').forEach((boton) => {
-        boton.addEventListener('click', () => guardar(boton.dataset.action));
-    });
 
     /** Trae lo ya cargado y lo muestra en el formulario. */
     async function cargarDatos() {
@@ -60,13 +55,15 @@ function iniciarExtra(formulario) {
     }
 
     /**
-     * Guarda los datos. `accion` es el `data-action` del botón apretado:
-     *  - 'guardar-y-continuar': guarda y va al paso siguiente (data-url-siguiente).
-     *  - 'guardar-y-salir': guarda y vuelve a Mi panel (data-url-salida).
+     * Guarda los datos del paso, después sube los archivos elegidos y, si todo salió bien,
+     * va al paso siguiente (data-url-siguiente).
      */
-    async function guardar(accion) {
+    async function guardar() {
         clearErrors(formulario);
         hideMessage(formulario);
+
+        // Para saber qué documentos aparecen recién después de guardar.
+        const clavesAntes = documentos.claves();
 
         setBusy(formulario, true);
 
@@ -84,6 +81,15 @@ function iniciarExtra(formulario) {
             return;
         }
 
-        window.location.assign(accion === 'guardar-y-salir' ? urlSalida : urlSiguiente);
+        const veredicto = await documentos.despuesDeGuardar(clavesAntes);
+
+        if (!veredicto.continuar) {
+            setBusy(formulario, false);
+            showMessage(formulario, veredicto.mensaje, veredicto.tono);
+
+            return;
+        }
+
+        window.location.assign(urlSiguiente);
     }
 }

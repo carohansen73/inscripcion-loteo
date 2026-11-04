@@ -44,18 +44,18 @@ class MarcoDePasosTest extends TestCase
         return array_map(fn ($paso) => $paso->clave, app(PasosService::class)->pasosDe($inscripcion));
     }
 
-    public function test_estudio_tiene_cinco_pasos(): void
+    public function test_estudio_tiene_seis_pasos_con_el_de_revisar(): void
     {
         $this->pedirBeca('study');
 
-        $this->assertSame(['identidad', 'estudios', 'madre', 'padre', 'extra'], $this->clavesDePasos());
+        $this->assertSame(['identidad', 'estudios', 'madre', 'padre', 'extra', 'revisar'], $this->clavesDePasos());
     }
 
-    public function test_transporte_tiene_tres_pasos(): void
+    public function test_transporte_tiene_cuatro_pasos_con_el_de_revisar(): void
     {
         $this->pedirBeca('transport');
 
-        $this->assertSame(['identidad', 'estudios', 'responsable'], $this->clavesDePasos());
+        $this->assertSame(['identidad', 'estudios', 'responsable', 'revisar'], $this->clavesDePasos());
     }
 
     public function test_transporte_con_un_alumno_mayor_de_edad_no_tiene_paso_de_responsable(): void
@@ -63,7 +63,7 @@ class MarcoDePasosTest extends TestCase
         $this->usuario->person->update(['birth_date' => '2000-01-01']);
         $this->pedirBeca('transport');
 
-        $this->assertSame(['identidad', 'estudios'], $this->clavesDePasos());
+        $this->assertSame(['identidad', 'estudios', 'revisar'], $this->clavesDePasos());
     }
 
     public function test_transporte_con_un_alumno_menor_de_edad_tiene_paso_de_responsable(): void
@@ -71,7 +71,7 @@ class MarcoDePasosTest extends TestCase
         $this->usuario->person->update(['birth_date' => now()->subYears(16)->format('Y-m-d')]);
         $this->pedirBeca('transport');
 
-        $this->assertSame(['identidad', 'estudios', 'responsable'], $this->clavesDePasos());
+        $this->assertSame(['identidad', 'estudios', 'responsable', 'revisar'], $this->clavesDePasos());
     }
 
     public function test_un_alumno_mayor_con_las_dos_becas_sigue_cargando_madre_y_padre(): void
@@ -80,7 +80,7 @@ class MarcoDePasosTest extends TestCase
         $this->pedirBeca('study');
         $this->pedirBeca('transport');
 
-        $this->assertSame(['identidad', 'estudios', 'madre', 'padre', 'extra'], $this->clavesDePasos());
+        $this->assertSame(['identidad', 'estudios', 'madre', 'padre', 'extra', 'revisar'], $this->clavesDePasos());
     }
 
     public function test_con_las_dos_becas_rigen_los_pasos_de_estudio(): void
@@ -88,7 +88,7 @@ class MarcoDePasosTest extends TestCase
         $this->pedirBeca('study');
         $this->pedirBeca('transport');
 
-        $this->assertCount(5, $this->clavesDePasos());
+        $this->assertCount(6, $this->clavesDePasos());
     }
 
     public function test_una_beca_retirada_no_cuenta_para_los_pasos(): void
@@ -100,7 +100,7 @@ class MarcoDePasosTest extends TestCase
         $estudio = $inscripcion->scholarships->first(fn ($pedida) => $pedida->scholarship->code === 'study');
         app(InscriptionService::class)->withdraw($this->usuario, $estudio);
 
-        $this->assertSame(['identidad', 'estudios', 'responsable'], $this->clavesDePasos());
+        $this->assertSame(['identidad', 'estudios', 'responsable', 'revisar'], $this->clavesDePasos());
     }
 
     public function test_la_pantalla_muestra_el_progreso_y_los_botones(): void
@@ -109,20 +109,19 @@ class MarcoDePasosTest extends TestCase
 
         $this->actingAs($this->usuario)->get(route('inscripcion.identidad'))
             ->assertOk()
-            ->assertSee('Paso 1 de 5')
+            ->assertSee('Paso 1 de 6')
             ->assertSee('Madre o tutora')
             ->assertSee('Guardar y continuar')
-            ->assertSee('Guardar y salir');
+            ->assertDontSee('Guardar y salir')
+            ->assertSee('Volver a Mi panel');
     }
 
-    public function test_sin_pantalla_siguiente_guardar_y_continuar_lleva_a_mi_panel(): void
+    public function test_el_ultimo_paso_de_datos_continua_en_revisar_y_enviar(): void
     {
         $this->pedirBeca('study');
 
-        // "Extra" es el último paso de Estudio: no hay siguiente. Cuando se agregue el resumen y el envío, cambiar esto.
         $this->actingAs($this->usuario)->get(route('inscripcion.extra'))
-            ->assertSee('data-url-siguiente="'.route('panel').'"', false)
-            ->assertSee('data-url-salida="'.route('panel').'"', false);
+            ->assertSee('data-url-siguiente="'.route('inscripcion.revisar').'"', false);
     }
 
     public function test_identidad_continua_en_estudios_y_estudios_vuelve_a_enlazar_con_identidad(): void

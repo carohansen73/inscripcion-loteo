@@ -28,7 +28,6 @@ if (form) {
 function initIdentityStep(form) {
     const apiUrl = form.dataset.apiUrl;
     const urlSiguiente = form.dataset.urlSiguiente;
-    const urlSalida = form.dataset.urlSalida;
 
     // Los hijos (solo Estudio) tienen su propia API: si la sección está en la página, se carga y se guarda junto con los datos.
     const seccionHijos = form.querySelector('[data-hijos]');
@@ -41,16 +40,12 @@ function initIdentityStep(form) {
     loadData();
     documentos.cargar();
 
-    // El botón "Guardar" es de tipo submit (así Enter dentro de un campo también guarda);
-    // los demás botones (type="button") guardan al hacer clic.
+    // El botón es de tipo submit: así Enter dentro de un campo también guarda.
     form.addEventListener('submit', (event) => {
         event.preventDefault();
-        save('guardar-y-continuar');
+        save();
     });
 
-    form.querySelectorAll('[data-action]:not([type="submit"])').forEach((button) => {
-        button.addEventListener('click', () => save(button.dataset.action));
-    });
 
     /** Trae los datos del servidor y los muestra en el formulario. */
     async function loadData() {
@@ -70,16 +65,17 @@ function initIdentityStep(form) {
     }
 
     /**
-     * Guarda los datos. `action` es el `data-action` del botón apretado:
-     *  - 'guardar-y-continuar': guarda y va al paso siguiente (data-url-siguiente).
-     *  - 'guardar-y-salir': guarda y vuelve a Mi panel (data-url-salida).
-     *  - 'guardar': guarda y se queda, para poder subir los documentos de los hijos recién cargados.
+     * Guarda los datos del paso, después sube los archivos elegidos y, si todo salió bien,
+     * va al paso siguiente (data-url-siguiente).
      */
-    async function save(action) {
+    async function save() {
         clearErrors(form);
         hideMessage(form);
 
         const values = readForm(form);
+
+        // Para saber qué documentos aparecen recién después de guardar.
+        const clavesAntes = documentos.claves();
 
         setBusy(form, true);
 
@@ -101,14 +97,15 @@ function initIdentityStep(form) {
             return;
         }
 
-        if (action === 'guardar') {
+        const veredicto = await documentos.despuesDeGuardar(clavesAntes);
+
+        if (!veredicto.continuar) {
             setBusy(form, false);
-            showMessage(form, 'Datos guardados.', 'success');
-            await documentos.cargar();
+            showMessage(form, veredicto.mensaje, veredicto.tono);
 
             return;
         }
 
-        window.location.assign(action === 'guardar-y-salir' ? urlSalida : urlSiguiente);
+        window.location.assign(urlSiguiente);
     }
 }

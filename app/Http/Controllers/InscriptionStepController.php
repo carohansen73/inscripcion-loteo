@@ -9,6 +9,7 @@ use App\Enums\MaritalStatus;
 use App\Enums\Sex;
 use App\Models\Inscription;
 use App\Models\Institution;
+use App\Services\EnvioService;
 use App\Services\InscriptionService;
 use App\Services\PasosService;
 use Illuminate\Http\RedirectResponse;
@@ -57,6 +58,29 @@ class InscriptionStepController extends Controller
         return view('student.inscription.extra', [
             'marco' => $pasos->marcoDe($request->user(), 'extra'),
             'viviendas' => Housing::cases(),
+        ]);
+    }
+
+    /**
+     * "Revisar y enviar": qué le falta a cada paso y el botón de envío.
+     */
+    public function review(Request $request, PasosService $pasos, InscriptionService $inscripciones, EnvioService $envio): View|RedirectResponse
+    {
+        if (Gate::denies('fill', Inscription::class)) {
+            return redirect()->route('panel')->with('error', 'No tenés una inscripción abierta para completar.');
+        }
+
+        $marco = $pasos->marcoDe($request->user(), 'revisar');
+        $resumen = $envio->revisar($inscripciones->currentFor($request->user()));
+
+        // Los pasos de datos, en el orden de la barra de progreso (se saltea el propio "Revisar y enviar").
+        $pasosARevisar = array_values(array_filter($marco['pasos'], fn ($paso) => isset($resumen[$paso->clave])));
+
+        return view('student.inscription.review', [
+            'marco' => $marco,
+            'pasosARevisar' => $pasosARevisar,
+            'resumen' => $resumen,
+            'estaCompleta' => collect($resumen)->every(fn ($paso) => $paso->estaCompleto()),
         ]);
     }
 

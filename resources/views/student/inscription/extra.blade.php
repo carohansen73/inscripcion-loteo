@@ -13,8 +13,7 @@
 
         <form id="extra-form" novalidate class="mt-8 space-y-8"
               data-api-url="{{ route('api.inscription.extra.show') }}"
-              data-url-siguiente="{{ $marco['urlSiguiente'] }}"
-              data-url-salida="{{ $marco['urlSalida'] }}">
+              data-url-siguiente="{{ $marco['urlSiguiente'] }}">
 
             <p data-form-message role="status" class="rounded-xl px-4 py-3 text-sm" hidden></p>
 

@@ -31,7 +31,6 @@ if (formulario) {
 function iniciarEstudios(formulario) {
     const urlApi = formulario.dataset.apiUrl;
     const urlSiguiente = formulario.dataset.urlSiguiente;
-    const urlSalida = formulario.dataset.urlSalida;
 
     const selectorInstitucion = formulario.elements.institution_id;
     const campoOtra = formulario.querySelector('[data-campo-otra]');
@@ -45,16 +44,12 @@ function iniciarEstudios(formulario) {
     // Si elige "Otra", aparece el campo para escribir el nombre.
     selectorInstitucion.addEventListener('change', mostrarCampoOtra);
 
-    // El botón "Guardar y continuar" es de tipo submit (así Enter dentro de un campo también guarda);
-    // los demás botones (type="button") guardan al hacer clic.
+    // El botón es de tipo submit: así Enter dentro de un campo también guarda.
     formulario.addEventListener('submit', (evento) => {
         evento.preventDefault();
-        guardar('guardar-y-continuar');
+        guardar();
     });
 
-    formulario.querySelectorAll('[data-action]:not([type="submit"])').forEach((boton) => {
-        boton.addEventListener('click', () => guardar(boton.dataset.action));
-    });
 
     /** Muestra el campo del nombre solo cuando la institución elegida es "Otra". */
     function mostrarCampoOtra() {
@@ -75,13 +70,15 @@ function iniciarEstudios(formulario) {
     }
 
     /**
-     * Guarda los datos. `accion` es el `data-action` del botón apretado:
-     *  - 'guardar-y-continuar': guarda y va al paso siguiente (data-url-siguiente).
-     *  - 'guardar-y-salir': guarda y vuelve a Mi panel (data-url-salida).
+     * Guarda los datos del paso, después sube los archivos elegidos y, si todo salió bien,
+     * va al paso siguiente (data-url-siguiente).
      */
-    async function guardar(accion) {
+    async function guardar() {
         clearErrors(formulario);
         hideMessage(formulario);
+
+        // Para saber qué documentos aparecen recién después de guardar.
+        const clavesAntes = documentos.claves();
 
         setBusy(formulario, true);
 
@@ -99,6 +96,15 @@ function iniciarEstudios(formulario) {
             return;
         }
 
-        window.location.assign(accion === 'guardar-y-salir' ? urlSalida : urlSiguiente);
+        const veredicto = await documentos.despuesDeGuardar(clavesAntes);
+
+        if (!veredicto.continuar) {
+            setBusy(formulario, false);
+            showMessage(formulario, veredicto.mensaje, veredicto.tono);
+
+            return;
+        }
+
+        window.location.assign(urlSiguiente);
     }
 }

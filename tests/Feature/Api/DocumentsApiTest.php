@@ -146,6 +146,15 @@ class DocumentsApiTest extends TestCase
         $this->actingAs($this->usuario)->getJson(self::URL.'?step=otro')->assertUnprocessable();
     }
 
+    public function test_cada_pedido_trae_el_tipo_de_documento_para_reubicar_el_archivo_elegido(): void
+    {
+        $this->pedirBeca('study');
+
+        $pedido = $this->pedidosDe('identidad')[0];
+
+        $this->assertSame(DocumentType::where('code', 'dni_front')->value('id'), $pedido['type_id']);
+    }
+
     public function test_los_hijos_cargados_piden_su_dni(): void
     {
         $this->pedirBeca('study');

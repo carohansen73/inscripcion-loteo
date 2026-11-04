@@ -7,6 +7,7 @@ use App\Http\Controllers\InscriptionController;
 use App\Http\Controllers\InscriptionStepController;
 use App\Http\Controllers\PanelController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SubmissionController;
 use Illuminate\Support\Facades\Route;
 
 /* Home pública (con sesión redirige a "Mi panel") */
@@ -30,6 +31,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/inscripcion/padre', [InscriptionStepController::class, 'father'])->name('inscripcion.padre');
     Route::get('/inscripcion/responsable', [InscriptionStepController::class, 'guardian'])->name('inscripcion.responsable');
     Route::get('/inscripcion/extra', [InscriptionStepController::class, 'extra'])->name('inscripcion.extra');
+    Route::get('/inscripcion/revisar', [InscriptionStepController::class, 'review'])->name('inscripcion.revisar');
+    Route::post('/inscripcion/enviar', SubmissionController::class)->name('inscripcion.enviar');
 });
 
 /* Mail desde la sección de contacto (pública: va a estar en la home sin sesión) */
