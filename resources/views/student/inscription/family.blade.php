@@ -151,6 +151,8 @@
                 @endif
             </div>
 
+            <x-inscripcion.documentos :paso="$vinculo->value" :guardar-primero="true" />
+
             <x-inscripcion.botones />
         </form>
     </x-inscripcion.marco>

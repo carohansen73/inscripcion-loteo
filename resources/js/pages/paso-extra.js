@@ -17,6 +17,7 @@ import {
     showMessage,
 } from '../lib/form.js';
 import { activarConfirmaciones } from '../lib/confirmar.js';
+import { iniciarDocumentos } from '../lib/documentos.js';
 
 const formulario = document.getElementById('extra-form');
 
@@ -29,8 +30,11 @@ function iniciarExtra(formulario) {
     const urlSiguiente = formulario.dataset.urlSiguiente;
     const urlSalida = formulario.dataset.urlSalida;
 
+    const documentos = iniciarDocumentos(formulario.querySelector('[data-documentos]'));
+
     activarConfirmaciones();
     cargarDatos();
+    documentos.cargar();
 
     // El botón "Guardar" es de tipo submit (así Enter dentro de un campo también guarda);
     // los demás botones (type="button") guardan al hacer clic.

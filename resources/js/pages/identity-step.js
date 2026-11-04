@@ -17,6 +17,7 @@ import {
 } from '../lib/form.js';
 import { iniciarHijos } from './paso-hijos.js';
 import { activarConfirmaciones } from '../lib/confirmar.js';
+import { iniciarDocumentos } from '../lib/documentos.js';
 
 const form = document.getElementById('identity-form');
 
@@ -33,8 +34,12 @@ function initIdentityStep(form) {
     const seccionHijos = form.querySelector('[data-hijos]');
     const hijos = seccionHijos ? iniciarHijos(seccionHijos) : null;
 
+    // Documentos de este paso (DNI del alumno y de sus hijos). Los de los hijos se habilitan al guardar.
+    const documentos = iniciarDocumentos(form.querySelector('[data-documentos]'));
+
     activarConfirmaciones();
     loadData();
+    documentos.cargar();
 
     // El botón "Guardar" es de tipo submit (así Enter dentro de un campo también guarda);
     // los demás botones (type="button") guardan al hacer clic.
@@ -68,6 +73,7 @@ function initIdentityStep(form) {
      * Guarda los datos. `action` es el `data-action` del botón apretado:
      *  - 'guardar-y-continuar': guarda y va al paso siguiente (data-url-siguiente).
      *  - 'guardar-y-salir': guarda y vuelve a Mi panel (data-url-salida).
+     *  - 'guardar': guarda y se queda, para poder subir los documentos de los hijos recién cargados.
      */
     async function save(action) {
         clearErrors(form);
@@ -91,6 +97,14 @@ function initIdentityStep(form) {
             }
 
             showMessage(form, error.message, 'error');
+
+            return;
+        }
+
+        if (action === 'guardar') {
+            setBusy(form, false);
+            showMessage(form, 'Datos guardados.', 'success');
+            await documentos.cargar();
 
             return;
         }

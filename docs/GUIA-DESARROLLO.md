@@ -163,6 +163,7 @@ Cómo funciona: el JavaScript manda **la lista completa** y el servidor deja gua
 - El formato se decide por el contenido real del archivo. Las fotos se guardan como JPEG de hasta 1600 px y sin datos EXIF; los PDF, tal cual.
 - Los archivos van al disco privado con nombre al azar y se sirven solo por `/documentos/{id}` a su dueño.
 - Subir de nuevo reemplaza: se borran el registro y el archivo anterior (no quedan huérfanos). Sacar un documento también borra su archivo.
+- En pantalla: `<x-inscripcion.documentos paso="..." />` (dentro del formulario del paso, antes de los botones) y `resources/js/lib/documentos.js`. Para sumar documentos a un paso nuevo alcanza con poner el componente y llamar `iniciarDocumentos(...).cargar()` desde el JS del paso. Con `:guardar-primero="true"` ofrece un botón "Guardar" (acción `guardar`: guarda sin salir) para habilitar los documentos de madre, padre, responsable e hijos.
 - La API es `/api/inscription/documents` (listar con `?step=`, subir, sacar). Cada pedido tiene una `key` que la pantalla manda al subir.
 ### Cómo funciona pedir y darse de baja de una beca
 Todo está en `app/Services/InscriptionService.php` (`enroll` y `withdraw`); el controller (`InscriptionController`) solo lo llama y la regla de quién puede darse de baja está en `app/Policies/InscriptionScholarshipPolicy.php`.

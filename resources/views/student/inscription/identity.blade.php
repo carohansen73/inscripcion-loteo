@@ -148,6 +148,8 @@
                 </fieldset>
             @endif
 
+            <x-inscripcion.documentos paso="identidad" :guardar-primero="$pideHijos" />
+
             <x-inscripcion.botones />
         </form>
     </x-inscripcion.marco>

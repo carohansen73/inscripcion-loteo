@@ -16,6 +16,7 @@ import {
     showMessage,
 } from '../lib/form.js';
 import { activarConfirmaciones } from '../lib/confirmar.js';
+import { iniciarDocumentos } from '../lib/documentos.js';
 
 const formulario = document.getElementById('family-form');
 
@@ -33,8 +34,12 @@ function iniciarFamiliar(formulario) {
     const seccionAusencia = formulario.querySelector('[data-seccion-ausencia]');
     const seccionDatos = formulario.querySelector('[data-seccion-datos]');
 
+    // Documentos de esta persona: se habilitan cuando sus datos están guardados.
+    const documentos = iniciarDocumentos(formulario.querySelector('[data-documentos]'));
+
     activarConfirmaciones();
     cargarDatos();
+    documentos.cargar();
 
     selectorAusencia?.addEventListener('change', mostrarSeccionQueCorresponde);
 
@@ -77,6 +82,7 @@ function iniciarFamiliar(formulario) {
      * Guarda los datos. `accion` es el `data-action` del botón apretado:
      *  - 'guardar-y-continuar': guarda y va al paso siguiente (data-url-siguiente).
      *  - 'guardar-y-salir': guarda y vuelve a Mi panel (data-url-salida).
+     *  - 'guardar': guarda y se queda, para poder subir los documentos de esta persona.
      */
     async function guardar(accion) {
         clearErrors(formulario);
@@ -94,6 +100,14 @@ function iniciarFamiliar(formulario) {
             }
 
             showMessage(formulario, error.message, 'error');
+
+            return;
+        }
+
+        if (accion === 'guardar') {
+            setBusy(formulario, false);
+            showMessage(formulario, 'Datos guardados.', 'success');
+            await documentos.cargar();
 
             return;
         }

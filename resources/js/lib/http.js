@@ -17,6 +17,7 @@ const DEFAULT_MESSAGES = {
     401: 'Tu sesión venció. Volvé a ingresar para continuar.',
     403: 'No tenés permiso para hacer esto.',
     404: 'No encontramos lo que buscabas.',
+    413: 'El archivo pesa demasiado.',
     419: 'La página estuvo abierta mucho tiempo. Recargala e intentá de nuevo.',
     422: 'Revisá los datos marcados en el formulario.',
     429: 'Hiciste muchos intentos seguidos. Esperá un momento e intentá de nuevo.',
@@ -65,7 +66,7 @@ async function readJson(response) {
  *
  * @param {string} method GET, PUT, POST o DELETE
  * @param {string} url Ruta de la API, ej. '/api/inscription/identity'
- * @param {object|null} body Datos a enviar como JSON
+ * @param {object|FormData|null} body Datos a enviar: JSON, o FormData para subir archivos
  */
 async function request(method, url, body = null) {
     const headers = {
@@ -74,7 +75,10 @@ async function request(method, url, body = null) {
         'X-XSRF-TOKEN': readXsrfToken(),
     };
 
-    if (body !== null) {
+    // Con FormData el navegador pone solo el Content-Type (con el separador del archivo).
+    const esArchivo = body instanceof FormData;
+
+    if (body !== null && !esArchivo) {
         headers['Content-Type'] = 'application/json';
     }
 
@@ -85,7 +89,7 @@ async function request(method, url, body = null) {
             method,
             headers,
             credentials: 'same-origin',
-            body: body === null ? undefined : JSON.stringify(body),
+            body: body === null || esArchivo ? body ?? undefined : JSON.stringify(body),
         });
     } catch {
         throw new ApiError(0, DEFAULT_MESSAGES[0]);
@@ -107,6 +111,8 @@ async function request(method, url, body = null) {
 export const http = {
     get: (url) => request('GET', url),
     post: (url, body = {}) => request('POST', url, body),
+    /** Sube archivos: `datos` es un FormData. */
+    upload: (url, datos) => request('POST', url, datos),
     put: (url, body = {}) => request('PUT', url, body),
     delete: (url) => request('DELETE', url),
 };

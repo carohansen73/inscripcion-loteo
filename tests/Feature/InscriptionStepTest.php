@@ -58,6 +58,27 @@ class InscriptionStepTest extends TestCase
             ->assertSee('Guardar y salir');
     }
 
+    public function test_cada_pantalla_trae_su_seccion_de_documentos(): void
+    {
+        $this->startInscription();
+
+        foreach (['identidad', 'estudios', 'madre', 'padre', 'extra'] as $paso) {
+            $this->actingAs($this->user)->get(route('inscripcion.'.$paso))
+                ->assertOk()
+                ->assertSee('data-documentos', false)
+                ->assertSee('data-paso="'.$paso.'"', false)
+                ->assertSee('data-url-api="'.route('api.documents.index').'"', false);
+        }
+    }
+
+    public function test_los_pasos_de_otra_persona_ofrecen_guardar_para_habilitar_sus_documentos(): void
+    {
+        $this->startInscription();
+
+        $this->actingAs($this->user)->get(route('inscripcion.madre'))->assertSee('data-aviso-guardar', false);
+        $this->actingAs($this->user)->get(route('inscripcion.estudios'))->assertDontSee('data-aviso-guardar', false);
+    }
+
     public function test_con_estudio_aparece_la_seccion_de_hijos(): void
     {
         $this->startInscription();

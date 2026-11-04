@@ -17,6 +17,7 @@ import {
     showMessage,
 } from '../lib/form.js';
 import { activarConfirmaciones } from '../lib/confirmar.js';
+import { iniciarDocumentos } from '../lib/documentos.js';
 
 // Mismo valor que App\Models\Institution::OTRA.
 const OPCION_OTRA = 'otra';
@@ -35,8 +36,11 @@ function iniciarEstudios(formulario) {
     const selectorInstitucion = formulario.elements.institution_id;
     const campoOtra = formulario.querySelector('[data-campo-otra]');
 
+    const documentos = iniciarDocumentos(formulario.querySelector('[data-documentos]'));
+
     activarConfirmaciones();
     cargarDatos();
+    documentos.cargar();
 
     // Si elige "Otra", aparece el campo para escribir el nombre.
     selectorInstitucion.addEventListener('change', mostrarCampoOtra);

@@ -59,6 +59,8 @@
                 @endif
             </fieldset>
 
+            <x-inscripcion.documentos paso="estudios" />
+
             <x-inscripcion.botones />
         </form>
     </x-inscripcion.marco>

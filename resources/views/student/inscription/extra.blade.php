@@ -48,6 +48,8 @@
                 </x-ui.field>
             </fieldset>
 
+            <x-inscripcion.documentos paso="extra" />
+
             <x-inscripcion.botones />
         </form>
     </x-inscripcion.marco>
