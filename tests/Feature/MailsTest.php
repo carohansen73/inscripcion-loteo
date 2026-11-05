@@ -109,7 +109,7 @@ class MailsTest extends TestCase
             [ScholarshipStatus::Incompleta, 'Tu inscripción necesita correcciones'],
             [ScholarshipStatus::Aprobada, '¡Tu beca fue aprobada!'],
             [ScholarshipStatus::Rechazada, 'Tu inscripción no fue aprobada'],
-            [ScholarshipStatus::Vencida, 'Cambió el estado de tu inscripción'],
+            [ScholarshipStatus::Retirada, 'Cambió el estado de tu inscripción'],
         ];
 
         foreach ($casos as [$estado, $titulo]) {

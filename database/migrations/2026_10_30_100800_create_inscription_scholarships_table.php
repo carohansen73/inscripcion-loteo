@@ -16,7 +16,7 @@ return new class extends Migration
             $table->foreignId('inscription_id')->constrained()->restrictOnDelete();
             $table->foreignId('scholarship_id')->constrained()->restrictOnDelete();
 
-            // borrador | en_revision | incompleta | aprobada | rechazada | vencida
+            // borrador | en_revision | incompleta | aprobada | rechazada | retirada
             $table->string('status', 15)->default('borrador');
 
             $table->foreignId('decided_by')->nullable()->constrained('users')->restrictOnDelete();

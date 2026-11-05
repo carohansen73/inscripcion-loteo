@@ -243,7 +243,7 @@ class InscriptionTest extends TestCase
 
     public function test_no_se_puede_dar_de_baja_una_beca_ya_decidida(): void
     {
-        foreach ([ScholarshipStatus::Aprobada, ScholarshipStatus::Rechazada, ScholarshipStatus::Vencida] as $status) {
+        foreach ([ScholarshipStatus::Aprobada, ScholarshipStatus::Rechazada] as $status) {
             $this->enroll($this->study);
             InscriptionScholarship::query()->update(['status' => $status]);
 

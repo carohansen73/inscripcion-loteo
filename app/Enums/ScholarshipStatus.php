@@ -12,7 +12,6 @@ enum ScholarshipStatus: string
     case Incompleta = 'incompleta';
     case Aprobada = 'aprobada';
     case Rechazada = 'rechazada';
-    case Vencida = 'vencida';
     case Retirada = 'retirada';
 
     public function label(): string
@@ -23,7 +22,6 @@ enum ScholarshipStatus: string
             self::Incompleta => 'Incompleta',
             self::Aprobada => 'Aprobada',
             self::Rechazada => 'Rechazada',
-            self::Vencida => 'Vencida',
             self::Retirada => 'Retirada',
         };
     }
@@ -36,7 +34,7 @@ enum ScholarshipStatus: string
         return match ($this) {
             self::EnRevision, self::Aprobada => 'brand',
             self::Incompleta, self::Rechazada => 'accent',
-            self::Borrador, self::Vencida, self::Retirada => 'neutral',
+            self::Borrador, self::Retirada => 'neutral',
         };
     }
 
