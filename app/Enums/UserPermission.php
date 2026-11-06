@@ -1,0 +1,35 @@
+<?php
+
+namespace App\Enums;
+
+/**
+ * Permisos del sistema. Las pantallas y acciones del panel de administración se autorizan con
+ * permisos, NO con roles: un rol es solo un paquete de permisos (ver `paraRol()`). Así se puede
+ * dar un permiso suelto a un usuario, o crear uno de solo lectura, sin tocar código.
+ *
+ * Para agregar un permiso:
+ *   1. Agregar el `case` acá y decir en `paraRol()` qué roles lo traen.
+ *   2. Correr `php artisan db:seed --class=RoleSeeder` en cada entorno (crea el permiso y se lo da
+ *      a los roles; es idempotente y no le saca permisos a nadie).
+ *   3. Proteger la ruta con `permission:...` (ver routes/web.php) y, si va en el menú, sumar su
+ *      enlace con `@can` en resources/views/layouts/admin.blade.php.
+ * Nunca escribir los nombres como texto suelto en el código: usar siempre `UserPermission::X`.
+ */
+enum UserPermission: string
+{
+    case AccederAlPanel = 'acceder_al_panel';
+
+    /**
+     * Qué permisos trae cada rol por defecto. El superadmin tiene todos.
+     *
+     * @return list<self>
+     */
+    public static function paraRol(UserRole $rol): array
+    {
+        return match ($rol) {
+            UserRole::Member => [],
+            UserRole::Admin => [self::AccederAlPanel],
+            UserRole::Superadmin => self::cases(),
+        };
+    }
+}

@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\UserPermission;
+use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\ContactoController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\HomeController;
@@ -34,6 +36,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/inscripcion/revisar', [InscriptionStepController::class, 'review'])->name('inscripcion.revisar');
     Route::post('/inscripcion/enviar', SubmissionController::class)->name('inscripcion.enviar');
 });
+
+/* ----------------------  PANEL DE ADMINISTRACIÓN --------------------- */
+/* Cada pantalla se protege con un permiso (App\Enums\UserPermission), no con un rol. */
+
+Route::middleware(['auth', 'verified', 'permission:'.UserPermission::AccederAlPanel->value])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    });
 
 /* Mail desde la sección de contacto (pública: va a estar en la home sin sesión) */
 Route::post('/contacto', [ContactoController::class, 'enviar'])

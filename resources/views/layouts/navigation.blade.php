@@ -15,6 +15,11 @@
                     <x-nav-link :href="route('panel')" :active="request()->routeIs('panel')">
                         Mi panel
                     </x-nav-link>
+                    @can(\App\Enums\UserPermission::AccederAlPanel->value)
+                        <x-nav-link :href="route('admin.dashboard')" :active="false">
+                            Administración
+                        </x-nav-link>
+                    @endcan
                 </div>
             </div>
 
@@ -70,6 +75,11 @@
             <x-responsive-nav-link :href="route('panel')" :active="request()->routeIs('panel')">
                 Mi panel
             </x-responsive-nav-link>
+            @can(\App\Enums\UserPermission::AccederAlPanel->value)
+                <x-responsive-nav-link :href="route('admin.dashboard')" :active="false">
+                    Administración
+                </x-responsive-nav-link>
+            @endcan
         </div>
 
         <!-- Responsive Settings Options -->

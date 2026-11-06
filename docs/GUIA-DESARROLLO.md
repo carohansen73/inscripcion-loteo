@@ -205,6 +205,15 @@ Todo está en `app/Services/InscriptionService.php` (`enroll` y `withdraw`); el 
 ### Agregar un rol
 Seguir los 3 pasos del comentario de `app/Enums/UserRole.php`.
 
+### Panel de administración: agregar una pantalla
+1. Un permiso nuevo si hace falta: `app/Enums/UserPermission.php` (seguir los 3 pasos del comentario; el panel se autoriza con permisos, no con roles).
+2. Controller en `app/Http/Controllers/Admin/` y su ruta dentro del grupo `/admin` de `routes/web.php`, con `permission:...` si es distinto de entrar al panel.
+3. Vista en `resources/views/admin/` con `<x-admin-layout titulo="...">`.
+4. Un bloque `@can(UserPermission::X->value) ... @endcan` con un `<x-admin.enlace>` en el menú de `resources/views/layouts/admin.blade.php` (busca "MENÚ"); solo lo ven quienes tienen el permiso.
+
+### Dar un permiso a un usuario o a un rol
+A un rol, para siempre: `UserPermission::paraRol()` y correr `db:seed --class=RoleSeeder`. A un usuario suelto: `$usuario->givePermissionTo(UserPermission::X->value)` (más adelante, desde la pantalla de usuarios del superadmin).
+
 ### Agregar un campo a un formulario
 Migración nueva → `$fillable` del modelo → `FormRequest` (validación) → la vista → la factory → un test.
 

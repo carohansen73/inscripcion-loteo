@@ -25,7 +25,7 @@
   --font-display: 'Inter', ui-sans-serif, system-ui, sans-serif;
 
   /* Identidad visual de la home (indigo + rosa). Los componentes x-ui.* usan estos tokens;
-     el panel de administración (Filament) debe tomar la misma paleta.
+     el panel de administración usa la misma paleta.
      brand, brand-soft, brand-medium y brand-strong son los nombres que usa Flowbite en su tema,
      así sus componentes quedan en indigo. */
   --color-brand: #6366f1;
@@ -34,6 +34,11 @@
   --color-brand-medium: #a5b4fc;
   --color-brand-strong: #4f46e5;
   --color-accent: #ec4899;
+}
+
+/* Alpine: lo que lleva x-cloak no se ve hasta que Alpine arranca (evita el parpadeo del menú del panel de administración). */
+[x-cloak] {
+  display: none !important;
 }
 
 /* Degradé rosa → indigo de los botones destacados. */
