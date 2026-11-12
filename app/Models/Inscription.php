@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\ScholarshipStatus;
 use Database\Factories\InscriptionFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -45,6 +47,20 @@ class Inscription extends Model
             'snapshot' => 'array',
             'submitted_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Solo las inscripciones con alguna beca ya enviada (en revisión, incompleta, aprobada o rechazada):
+     * es lo único que ven los administradores. Los borradores y las retiradas quedan afuera.
+     *
+     * @param  Builder<Inscription>  $consulta
+     */
+    public function scopeEnviada(Builder $consulta): void
+    {
+        $consulta->whereHas('scholarships', fn (Builder $becas) => $becas->whereIn(
+            'status',
+            array_map(fn (ScholarshipStatus $estado) => $estado->value, ScholarshipStatus::enviadas()),
+        ));
     }
 
     public function call(): BelongsTo

@@ -3,6 +3,8 @@
 namespace App\Policies;
 
 use App\Enums\HouseholdRelationship;
+use App\Enums\UserPermission;
+use App\Models\Inscription;
 use App\Models\User;
 use App\Services\FamiliaService;
 use App\Services\InscriptionService;
@@ -13,6 +15,16 @@ class InscriptionPolicy
         private readonly InscriptionService $inscriptions,
         private readonly FamiliaService $familia,
     ) {}
+
+    /**
+     * ¿Puede un administrador ver esta inscripción? Tiene que tener el permiso de ver inscripciones y la
+     * inscripción tiene que estar enviada: los borradores son del alumno y no se muestran (ver `Inscription::scopeEnviada`).
+     */
+    public function verComoAdministrador(User $usuario, Inscription $inscripcion): bool
+    {
+        return $usuario->can(UserPermission::VerInscripciones->value)
+            && Inscription::enviada()->whereKey($inscripcion->id)->exists();
+    }
 
     /**
      * El alumno puede completar el formulario si su inscripción de la convocatoria vigente tiene

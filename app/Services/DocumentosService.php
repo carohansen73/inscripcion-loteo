@@ -9,6 +9,7 @@ use App\Enums\DocumentSubject;
 use App\Enums\FormStep;
 use App\Enums\HouseholdRelationship;
 use App\Enums\ScholarshipStatus;
+use App\Enums\UserPermission;
 use App\Models\Document;
 use App\Models\DocumentRequirement;
 use App\Models\HouseholdMember;
@@ -183,6 +184,29 @@ class DocumentosService
         }
 
         return $inscripcion->householdMembers()->where('person_id', $documento->person_id)->exists();
+    }
+
+    /**
+     * ¿Puede un administrador ver el archivo? Tiene que tener el permiso de ver inscripciones y el
+     * documento tiene que ser de una inscripción ya enviada: si es anual, de esa inscripción; si es
+     * permanente (DNI, plan de estudios), de alguien que figure en una inscripción enviada, como
+     * alumno o como familiar. Los borradores no se ven.
+     */
+    public function puedeVerComoAdministrador(User $usuario, Document $documento): bool
+    {
+        if (! $usuario->can(UserPermission::VerInscripciones->value)) {
+            return false;
+        }
+
+        if ($documento->inscription_id !== null) {
+            return Inscription::enviada()->whereKey($documento->inscription_id)->exists();
+        }
+
+        return Inscription::enviada()
+            ->where(fn ($consulta) => $consulta
+                ->where('applicant_person_id', $documento->person_id)
+                ->orWhereHas('householdMembers', fn ($miembros) => $miembros->where('person_id', $documento->person_id)))
+            ->exists();
     }
 
     /**

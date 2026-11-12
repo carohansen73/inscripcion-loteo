@@ -50,6 +50,7 @@ Route::middleware(['auth', 'verified', 'permission:'.UserPermission::AccederAlPa
         Route::middleware('permission:'.UserPermission::VerInscripciones->value)->group(function () {
             Route::get('/inscripciones/estudio', [InscriptionsController::class, 'study'])->name('inscripciones.estudio');
             Route::get('/inscripciones/transporte', [InscriptionsController::class, 'transport'])->name('inscripciones.transporte');
+            Route::get('/inscripciones/{inscription}', [InscriptionsController::class, 'show'])->whereNumber('inscription')->name('inscripciones.ver');
         });
     });
 

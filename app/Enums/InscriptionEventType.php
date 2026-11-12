@@ -19,4 +19,23 @@ enum InscriptionEventType: string
     case InscripcionEliminada = 'inscripcion_eliminada';
     case BecaAgregada = 'beca_agregada';
     case BecaRetirada = 'beca_retirada';
+
+    /** Texto para el historial que se muestra en pantalla. */
+    public function label(): string
+    {
+        return match ($this) {
+            self::CambioDeEstado => 'Cambio de estado',
+            self::BecaDecidida => 'Beca decidida',
+            self::CambiosPedidos => 'Cambios pedidos',
+            self::DocumentoRevisado => 'Documento revisado',
+            self::Asignada => 'Asignada',
+            self::EditadaTrasCierre => 'Editada tras el cierre',
+            self::Nota => 'Nota',
+            self::InscripcionCreada => 'Inscripción creada',
+            self::InscripcionRestaurada => 'Inscripción restaurada',
+            self::InscripcionEliminada => 'Inscripción eliminada',
+            self::BecaAgregada => 'Beca agregada',
+            self::BecaRetirada => 'Beca retirada',
+        };
+    }
 }

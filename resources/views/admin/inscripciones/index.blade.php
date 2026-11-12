@@ -66,7 +66,9 @@
                 @forelse ($filas as $fila)
                     @php($inscripcion = $fila->inscription)
                     <tr>
-                        <td class="whitespace-nowrap px-4 py-3 font-medium text-slate-800">{{ $inscripcion->reference }}</td>
+                        <td class="whitespace-nowrap px-4 py-3 font-medium">
+                            <a href="{{ route('admin.inscripciones.ver', $inscripcion) }}" class="text-brand-strong hover:underline">{{ $inscripcion->reference }}</a>
+                        </td>
                         <td class="px-4 py-3">{{ $inscripcion->applicant->full_name ?? '—' }}</td>
                         <td class="whitespace-nowrap px-4 py-3">{{ $inscripcion->applicant->document_number }}</td>
                         <td class="px-4 py-3">{{ $inscripcion->institution?->name ?? $inscripcion->institution_other ?? '—' }}</td>

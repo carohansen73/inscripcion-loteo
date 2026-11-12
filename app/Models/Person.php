@@ -62,6 +62,22 @@ class Person extends Model
     }
 
     /**
+     * Domicilio en una línea ("Calle 123, piso 2, depto A, Ciudad (7500)"), o null si no cargó nada.
+     */
+    public function getDomicilioAttribute(): ?string
+    {
+        $partes = array_filter([
+            trim("{$this->street} {$this->street_number}"),
+            $this->floor ? "piso {$this->floor}" : null,
+            $this->apartment ? "depto {$this->apartment}" : null,
+            $this->city,
+            $this->postal_code ? "({$this->postal_code})" : null,
+        ]);
+
+        return $partes === [] ? null : implode(', ', $partes);
+    }
+
+    /**
      * Menor de edad (config/becas.php). Sin fecha de nacimiento se considera menor
      */
     public function isMinor(): bool

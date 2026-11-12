@@ -158,10 +158,10 @@ Cómo funciona: el JavaScript manda **la lista completa** y el servidor deja gua
 | Tope de las fotos, tamaño al que se achican, calidad, disco | `config/becas.php` → `documentos` |
 | Qué personas corresponden a cada requisito (hijos, madre ausente, responsable) | `DocumentosService::destinatarios` |
 | Cómo se valida y guarda el archivo | `ArchivoSeguroService` |
-| Quién puede ver un archivo | `DocumentosService::puedeVer` |
+| Quién puede ver un archivo | `DocumentosService::puedeVer` (el dueño) y `puedeVerComoAdministrador` (permiso `ver_inscripciones`, solo inscripciones ya enviadas) |
 
 - El formato se decide por el contenido real del archivo. Las fotos se guardan como JPEG de hasta 1600 px y sin datos EXIF; los PDF, tal cual.
-- Los archivos van al disco privado con nombre al azar y se sirven solo por `/documentos/{id}` a su dueño.
+- Los archivos van al disco privado con nombre al azar y se sirven solo por `/documentos/{id}`, a su dueño y a los administradores con permiso (nunca los de un borrador).
 - Subir de nuevo reemplaza: se borran el registro y el archivo anterior (no quedan huérfanos). Sacar un documento también borra su archivo.
 - En pantalla: `<x-inscripcion.documentos paso="..." />` (dentro del formulario del paso, antes del botón) y `resources/js/lib/documentos.js`. Elegir un archivo no lo sube: se sube al tocar "Guardar y continuar", después de guardar los datos. Para sumar documentos a un paso nuevo: poner el componente y, en el JS del paso, llamar `documentos.cargar()` al abrir y `documentos.claves()` / `documentos.despuesDeGuardar(clavesAntes)` al guardar (ver `paso-estudios.js`).
 - La API es `/api/inscription/documents` (listar con `?step=`, subir, sacar). Cada pedido tiene una `key` que la pantalla manda al subir.
@@ -211,6 +211,18 @@ Seguir los 3 pasos del comentario de `app/Enums/UserRole.php`.
 3. Vista en `resources/views/admin/` con `<x-admin-layout titulo="...">`.
 4. Un bloque `@can(UserPermission::X->value) ... @endcan` con un `<x-admin.enlace>` en el menú de `resources/views/layouts/admin.blade.php` (busca "MENÚ"); solo lo ven quienes tienen el permiso.
 
+### Panel de administración: detalle de una inscripción
+| Quiero cambiar... | Dónde |
+|---|---|
+| Qué datos trae cada bloque (becas, familia, ingresos, hermanos, otros años, historial) | `app/Services/DetalleAdminService.php` (un método por bloque) |
+| Cómo se ve la pantalla | `resources/views/admin/inscripciones/show.blade.php` (una `<section>` por bloque) |
+| Qué datos de una persona se muestran | `resources/views/components/admin/persona.blade.php` (`<x-admin.dato>` por dato) |
+| Quién puede ver una inscripción | `InscriptionPolicy::verComoAdministrador` + permiso `ver_inscripciones` en la ruta |
+| Qué cuenta como "enviada" (lo único que ven los admins) | `Inscription::scopeEnviada` (usa `ScholarshipStatus::enviadas()`) |
+
+- El detalle es de solo lectura. Los documentos salen del mismo checklist que ve el alumno (`DocumentosService::pedidos`); "Ver" abre el archivo en otra pestaña por `/documentos/{id}`.
+- Los hermanos se detectan por madre, padre o responsable compartidos (misma persona, que se reutiliza por DNI) en la misma convocatoria. Los hijos no cuentan.
+- Los ingresos son los declarados a mano: suman la familia presente (un ausente no suma) y el alumno.
 ### Dar un permiso a un usuario o a un rol
 A un rol, para siempre: `UserPermission::paraRol()` y correr `db:seed --class=RoleSeeder`. A un usuario suelto: `$usuario->givePermissionTo(UserPermission::X->value)` (más adelante, desde la pantalla de usuarios del superadmin).
 
@@ -236,7 +248,8 @@ Migración nueva → `$fillable` del modelo → `FormRequest` (validación) → 
 ## Antes de publicar (pendientes)
 
 - Cambiar el destinatario del contacto a `becas@tresarroyos.gov.ar` (o hacerlo configurable por `.env`).
-- Crear el primer superadmin (todavía no hay comando).
+- Crear el primer superadmin y los administradores reales: todavía no hay comando (está planeado `becas:crear-usuario`, ver `BACKLOG.md`). `UsuariosDeDesarrolloSeeder` es solo para local y se niega a correr en producción.
+- Seguir la lista completa "Checklist de publicación" de `BACKLOG.md`.
 - Revisar las fechas reales de la convocatoria.
 - Actualizar `symfony/mime` (aviso de seguridad CVE-2026-45070) antes de usar el envío de mails de verdad.
 - Configurar el correo de producción (hoy el mail va al log).

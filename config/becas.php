@@ -90,4 +90,31 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Usuarios de desarrollo
+    |--------------------------------------------------------------------------
+    |
+    | Los usa `Database\Seeders\UsuariosDeDesarrolloSeeder` (solo en local) para tener un admin y un
+    | superadmin con los que probar el panel. El email y la clave salen del .env (SEED_ADMIN_EMAIL,
+    | SEED_ADMIN_PASSWORD, SEED_SUPERADMIN_EMAIL, SEED_SUPERADMIN_PASSWORD): nunca se escriben acá.
+    | El DNI es de relleno (no es de nadie). Si falta el email o la clave, ese usuario no se crea.
+    |
+    */
+
+    'usuarios_de_desarrollo' => [
+        'admin' => [
+            'email' => env('SEED_ADMIN_EMAIL'),
+            'password' => env('SEED_ADMIN_PASSWORD'),
+            'dni' => '10000001',
+            'nombre' => 'Admin',
+        ],
+        'superadmin' => [
+            'email' => env('SEED_SUPERADMIN_EMAIL'),
+            'password' => env('SEED_SUPERADMIN_PASSWORD'),
+            'dni' => '10000002',
+            'nombre' => 'Superadmin',
+        ],
+    ],
+
 ];
