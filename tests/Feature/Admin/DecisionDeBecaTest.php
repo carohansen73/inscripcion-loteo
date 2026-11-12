@@ -1,0 +1,408 @@
+<?php
+
+namespace Tests\Feature\Admin;
+
+use App\Enums\InscriptionEventType;
+use App\Enums\ScholarshipStatus;
+use App\Enums\UserPermission;
+use App\Enums\UserRole;
+use App\Mail\EstadoDeInscripcionCambiado;
+use App\Models\Call;
+use App\Models\Inscription;
+use App\Models\InscriptionEvent;
+use App\Models\InscriptionScholarship;
+use App\Models\Scholarship;
+use App\Models\User;
+use Database\Seeders\RoleSeeder;
+use Database\Seeders\ScholarshipSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+use Tests\TestCase;
+
+/**
+ * La decisión de un administrador sobre cada beca (aprobar, pedir correcciones, rechazar) con observación para
+ * el alumno y nota interna, y lo que el alumno ve de eso.
+ */
+class DecisionDeBecaTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Call $convocatoria;
+
+    private User $alumno;
+
+    private Inscription $inscripcion;
+
+    private InscriptionScholarship $estudio;
+
+    private ?User $adminPorDefecto = null;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Mail::fake();
+        $this->seed(ScholarshipSeeder::class);
+        $this->convocatoria = Call::factory()->create();
+
+        $this->alumno = User::factory()->withDni('30111222')->create(['email' => 'alumna@example.test']);
+        $this->alumno->person->update(['first_name' => 'Ana', 'last_name' => 'Gómez']);
+
+        $this->inscripcion = Inscription::factory()->create([
+            'call_id' => $this->convocatoria->id,
+            'applicant_person_id' => $this->alumno->person->id,
+            'reference' => 'BEC-2026-000001',
+            'submitted_at' => now(),
+        ]);
+
+        $this->estudio = $this->pedir('study', ScholarshipStatus::EnRevision);
+    }
+
+    private function pedir(string $codigo, ScholarshipStatus $estado): InscriptionScholarship
+    {
+        return InscriptionScholarship::factory()->withStatus($estado)->create([
+            'inscription_id' => $this->inscripcion->id,
+            'scholarship_id' => Scholarship::firstWhere('code', $codigo)->id,
+        ]);
+    }
+
+    private function admin(string $email = 'admin@example.test'): User
+    {
+        return User::factory()->admin()->create(['email' => $email]);
+    }
+
+    private function decidir(InscriptionScholarship $beca, string $decision, ?string $observacion = null, ?string $nota = null, ?User $usuario = null)
+    {
+        return $this->actingAs($usuario ?? ($this->adminPorDefecto ??= $this->admin()))->post(
+            route('admin.becas.decidir', [$beca->inscription_id, $beca]),
+            ['decision' => $decision, 'observation' => $observacion, 'internal_note' => $nota],
+        );
+    }
+
+    /* -------------------------------- Acceso --------------------------------- */
+
+    public function test_sin_sesion_va_al_login(): void
+    {
+        $this->post(route('admin.becas.decidir', [$this->inscripcion, $this->estudio]), ['decision' => 'aprobada'])
+            ->assertRedirect(route('login'));
+    }
+
+    public function test_un_alumno_no_puede_decidir(): void
+    {
+        $this->seed(RoleSeeder::class);
+        $otro = User::factory()->create()->assignRole(UserRole::Member);
+
+        $this->decidir($this->estudio, 'aprobada', usuario: $otro)->assertForbidden();
+        $this->decidir($this->estudio, 'aprobada', usuario: $this->alumno)->assertForbidden();
+
+        $this->assertSame(ScholarshipStatus::EnRevision, $this->estudio->fresh()->status);
+    }
+
+    public function test_ver_inscripciones_no_alcanza_hace_falta_el_permiso_de_decidir(): void
+    {
+        $this->seed(RoleSeeder::class);
+        $lector = User::factory()->create();
+        $lector->givePermissionTo([UserPermission::AccederAlPanel->value, UserPermission::VerInscripciones->value]);
+
+        $this->decidir($this->estudio, 'aprobada', usuario: $lector)->assertForbidden();
+        $this->assertSame(ScholarshipStatus::EnRevision, $this->estudio->fresh()->status);
+
+        $lector->givePermissionTo(UserPermission::DecidirBecas->value);
+        $this->decidir($this->estudio, 'aprobada', usuario: $lector->fresh())->assertRedirect();
+        $this->assertSame(ScholarshipStatus::Aprobada, $this->estudio->fresh()->status);
+    }
+
+    public function test_admin_y_superadmin_tienen_el_permiso(): void
+    {
+        $this->decidir($this->estudio, 'aprobada', usuario: User::factory()->superadmin()->create())->assertRedirect();
+        $this->decidir($this->estudio, 'aprobada', usuario: $this->admin())->assertRedirect();
+    }
+
+    public function test_no_se_deciden_borradores_ni_retiradas(): void
+    {
+        $borrador = $this->pedir('transport', ScholarshipStatus::Borrador);
+        $this->decidir($borrador, 'aprobada')->assertForbidden();
+        $this->assertSame(ScholarshipStatus::Borrador, $borrador->fresh()->status);
+
+        $retirada = InscriptionScholarship::factory()->withStatus(ScholarshipStatus::Retirada)->create([
+            'inscription_id' => Inscription::factory()->create(['call_id' => $this->convocatoria->id])->id,
+            'scholarship_id' => Scholarship::firstWhere('code', 'study')->id,
+        ]);
+        $this->decidir($retirada, 'aprobada')->assertForbidden();
+    }
+
+    public function test_una_beca_de_otra_inscripcion_da_404(): void
+    {
+        $otra = Inscription::factory()->create(['call_id' => $this->convocatoria->id]);
+
+        $this->actingAs($this->admin())
+            ->post(route('admin.becas.decidir', [$otra, $this->estudio]), ['decision' => 'aprobada'])
+            ->assertNotFound();
+
+        $this->assertSame(ScholarshipStatus::EnRevision, $this->estudio->fresh()->status);
+    }
+
+    /* ------------------------------- Decidir --------------------------------- */
+
+    public function test_aprobar_no_pide_observacion_y_guarda_quien_y_cuando(): void
+    {
+        $admin = $this->admin();
+
+        $this->decidir($this->estudio, 'aprobada', usuario: $admin)
+            ->assertRedirect(route('admin.inscripciones.ver', $this->inscripcion).'#beca-'.$this->estudio->id)
+            ->assertSessionHas('status', 'Decisión guardada.');
+
+        $beca = $this->estudio->fresh();
+        $this->assertSame(ScholarshipStatus::Aprobada, $beca->status);
+        $this->assertSame($admin->id, $beca->decided_by);
+        $this->assertNotNull($beca->decided_at);
+        $this->assertNull($beca->decision_reason);
+    }
+
+    public function test_aprobar_deja_el_evento_y_avisa_al_alumno_por_mail(): void
+    {
+        $admin = $this->admin();
+
+        $this->decidir($this->estudio, 'aprobada', usuario: $admin);
+
+        $evento = InscriptionEvent::where('type', InscriptionEventType::BecaDecidida)->sole();
+        $this->assertSame($this->estudio->id, $evento->inscription_scholarship_id);
+        $this->assertSame('en_revision', $evento->from_value);
+        $this->assertSame('aprobada', $evento->to_value);
+        $this->assertSame($admin->id, $evento->actor_id);
+        $this->assertTrue($evento->visible_to_applicant);
+
+        Mail::assertQueued(EstadoDeInscripcionCambiado::class, fn ($mail) => $mail->hasTo('alumna@example.test')
+            && $mail->becaPedida->is($this->estudio)
+            && $mail->becaPedida->status === ScholarshipStatus::Aprobada);
+    }
+
+    public function test_pedir_correcciones_exige_la_observacion(): void
+    {
+        $this->decidir($this->estudio, 'incompleta')->assertSessionHasErrors('observation');
+        $this->decidir($this->estudio, 'incompleta', '   ')->assertSessionHasErrors('observation');
+
+        $this->assertSame(ScholarshipStatus::EnRevision, $this->estudio->fresh()->status);
+        $this->assertSame(0, InscriptionEvent::count());
+        Mail::assertNothingQueued();
+    }
+
+    public function test_pedir_correcciones_guarda_la_observacion_la_deja_en_el_historial_y_avisa(): void
+    {
+        $this->decidir($this->estudio, 'incompleta', '  Falta el dorso del DNI  ');
+
+        $beca = $this->estudio->fresh();
+        $this->assertSame(ScholarshipStatus::Incompleta, $beca->status);
+        $this->assertSame('Falta el dorso del DNI', $beca->decision_reason);
+
+        $evento = InscriptionEvent::where('type', InscriptionEventType::CambiosPedidos)->sole();
+        $this->assertSame('Falta el dorso del DNI', $evento->message);
+        $this->assertTrue($evento->visible_to_applicant);
+
+        Mail::assertQueued(EstadoDeInscripcionCambiado::class, 1);
+    }
+
+    public function test_rechazar_exige_el_motivo(): void
+    {
+        $this->decidir($this->estudio, 'rechazada')->assertSessionHasErrors('observation');
+        $this->assertSame(ScholarshipStatus::EnRevision, $this->estudio->fresh()->status);
+
+        $this->decidir($this->estudio, 'rechazada', 'Los ingresos superan el tope');
+
+        $beca = $this->estudio->fresh();
+        $this->assertSame(ScholarshipStatus::Rechazada, $beca->status);
+        $this->assertSame('Los ingresos superan el tope', $beca->decision_reason);
+        $this->assertSame(1, InscriptionEvent::where('type', InscriptionEventType::BecaDecidida)->count());
+    }
+
+    public function test_la_observacion_tiene_tope(): void
+    {
+        $this->decidir($this->estudio, 'rechazada', str_repeat('a', 1001))->assertSessionHasErrors('observation');
+    }
+
+    public function test_no_se_puede_decidir_cualquier_estado(): void
+    {
+        foreach (['en_revision', 'borrador', 'retirada', 'xyz', ''] as $invalida) {
+            $this->decidir($this->estudio, $invalida, 'algo')->assertSessionHasErrors('decision');
+        }
+
+        $this->assertSame(ScholarshipStatus::EnRevision, $this->estudio->fresh()->status);
+    }
+
+    public function test_la_nota_interna_se_guarda_y_si_queda_vacia_se_borra(): void
+    {
+        $this->decidir($this->estudio, 'aprobada', nota: '  Se divide con su hermano  ');
+        $this->assertSame('Se divide con su hermano', $this->estudio->fresh()->admin_note);
+
+        $this->decidir($this->estudio, 'rechazada', 'Sin vínculo', nota: '   ');
+        $this->assertNull($this->estudio->fresh()->admin_note);
+    }
+
+    public function test_se_puede_volver_a_decidir_y_vale_la_ultima(): void
+    {
+        $this->decidir($this->estudio, 'aprobada', usuario: $this->admin('primera@example.test'));
+        $segundo = $this->admin('segundo@example.test');
+        $this->decidir($this->estudio, 'rechazada', 'Me equivoqué: tiene otra beca', usuario: $segundo);
+
+        $beca = $this->estudio->fresh();
+        $this->assertSame(ScholarshipStatus::Rechazada, $beca->status);
+        $this->assertSame($segundo->id, $beca->decided_by);
+
+        $ultimo = InscriptionEvent::latest('id')->first();
+        $this->assertSame('aprobada', $ultimo->from_value);
+        $this->assertSame('rechazada', $ultimo->to_value);
+    }
+
+    public function test_guardar_de_nuevo_solo_con_otra_nota_no_repite_evento_ni_mail(): void
+    {
+        $primero = $this->admin('primero@example.test');
+        $this->decidir($this->estudio, 'incompleta', 'Falta el dorso', 'nota 1', $primero);
+
+        $segundo = $this->admin('segundo@example.test');
+        $this->decidir($this->estudio, 'incompleta', 'Falta el dorso', 'nota 2', $segundo);
+
+        $beca = $this->estudio->fresh();
+        $this->assertSame('nota 2', $beca->admin_note);
+        $this->assertSame($primero->id, $beca->decided_by);
+        $this->assertSame(1, InscriptionEvent::count());
+        Mail::assertQueued(EstadoDeInscripcionCambiado::class, 1);
+    }
+
+    public function test_cambiar_solo_la_observacion_si_avisa_al_alumno(): void
+    {
+        $this->decidir($this->estudio, 'incompleta', 'Falta el dorso');
+        $this->decidir($this->estudio, 'incompleta', 'Falta el dorso y el frente');
+
+        $this->assertSame(2, InscriptionEvent::count());
+        Mail::assertQueued(EstadoDeInscripcionCambiado::class, 2);
+    }
+
+    public function test_decidir_una_beca_no_toca_la_otra(): void
+    {
+        $transporte = $this->pedir('transport', ScholarshipStatus::EnRevision);
+
+        $this->decidir($this->estudio, 'aprobada');
+
+        $this->assertSame(ScholarshipStatus::EnRevision, $transporte->fresh()->status);
+        $this->assertNull($transporte->fresh()->decided_by);
+    }
+
+    /* ------------------------------- La pantalla ------------------------------ */
+
+    public function test_el_detalle_muestra_el_formulario_con_tres_botones_a_quien_puede_decidir(): void
+    {
+        $this->actingAs($this->admin())->get(route('admin.inscripciones.ver', $this->inscripcion))
+            ->assertOk()
+            ->assertSee(route('admin.becas.decidir', [$this->inscripcion, $this->estudio]), false)
+            ->assertSee('Observación para el alumno')
+            ->assertSee('Nota interna')
+            ->assertSeeInOrder(['Aprobar', 'Pedir correcciones', 'Rechazar']);
+    }
+
+    public function test_el_detalle_muestra_quien_decidio_y_el_formulario_viene_con_lo_ultimo_guardado(): void
+    {
+        $this->decidir($this->estudio, 'incompleta', 'Falta el dorso', 'Llamar a la madre', $this->admin('revisora@example.test'));
+
+        $this->actingAs($this->admin('otro@example.test'))->get(route('admin.inscripciones.ver', $this->inscripcion))
+            ->assertOk()
+            ->assertSee('Última decisión: revisora@example.test')
+            ->assertSee('Falta el dorso')
+            ->assertSee('Llamar a la madre');
+    }
+
+    public function test_el_detalle_no_ofrece_decidir_un_borrador(): void
+    {
+        $this->pedir('transport', ScholarshipStatus::Borrador);
+
+        $this->actingAs($this->admin())->get(route('admin.inscripciones.ver', $this->inscripcion))
+            ->assertOk()
+            ->assertSee('todavía no fue enviada');
+    }
+
+    public function test_quien_solo_puede_ver_lee_la_observacion_y_la_nota_pero_no_ve_los_botones(): void
+    {
+        $this->decidir($this->estudio, 'rechazada', 'Por los ingresos', 'Ojo con el hermano');
+        $this->seed(RoleSeeder::class);
+        $lector = User::factory()->create();
+        $lector->givePermissionTo([UserPermission::AccederAlPanel->value, UserPermission::VerInscripciones->value]);
+
+        $this->actingAs($lector)->get(route('admin.inscripciones.ver', $this->inscripcion))
+            ->assertOk()
+            ->assertSee('Por los ingresos')
+            ->assertSee('Ojo con el hermano')
+            ->assertDontSee(route('admin.becas.decidir', [$this->inscripcion, $this->estudio]), false);
+    }
+
+    public function test_un_error_de_validacion_se_muestra_solo_en_el_formulario_de_esa_beca(): void
+    {
+        $this->pedir('transport', ScholarshipStatus::EnRevision);
+        $admin = $this->admin();
+        $detalle = route('admin.inscripciones.ver', $this->inscripcion);
+
+        $this->actingAs($admin)->from($detalle)
+            ->post(route('admin.becas.decidir', [$this->inscripcion, $this->estudio]), ['beca' => $this->estudio->id, 'decision' => 'rechazada'])
+            ->assertRedirect($detalle);
+
+        $html = $this->actingAs($admin)->get($detalle)->getContent();
+
+        $this->assertSame(1, substr_count($html, 'Escribí la observación para el alumno'));
+    }
+
+    public function test_el_listado_muestra_quien_reviso(): void
+    {
+        $this->decidir($this->estudio, 'aprobada', usuario: $this->admin('revisora@example.test'));
+
+        $this->actingAs($this->admin())->get(route('admin.inscripciones.estudio'))
+            ->assertOk()->assertSee('Revisada por')->assertSee('revisora@example.test');
+    }
+
+    /* ------------------------------- Lo que ve el alumno ------------------------------- */
+
+    public function test_el_alumno_ve_la_observacion_en_su_panel_pero_no_la_nota_interna(): void
+    {
+        $this->decidir($this->estudio, 'incompleta', 'Falta el dorso del DNI', 'Nota solo para admins');
+
+        $this->actingAs($this->alumno)->get(route('panel'))
+            ->assertOk()
+            ->assertSee('Observación de la Oficina de Becas')
+            ->assertSee('Falta el dorso del DNI')
+            ->assertSee('Incompleta')
+            ->assertDontSee('Nota solo para admins')
+            ->assertDontSee('admin@example.test');
+    }
+
+    public function test_el_alumno_ve_el_motivo_si_la_rechazaron(): void
+    {
+        $this->decidir($this->estudio, 'rechazada', 'Los ingresos superan el tope');
+
+        $this->actingAs($this->alumno)->get(route('panel'))
+            ->assertOk()->assertSee('Los ingresos superan el tope')->assertSee('Rechazada');
+    }
+
+    public function test_la_observacion_vieja_no_se_muestra_si_vuelve_a_estar_en_revision(): void
+    {
+        $this->decidir($this->estudio, 'incompleta', 'Falta el dorso del DNI');
+        $this->estudio->fresh()->forceFill(['status' => ScholarshipStatus::EnRevision])->save();
+
+        $this->actingAs($this->alumno)->get(route('panel'))
+            ->assertOk()->assertDontSee('Falta el dorso del DNI');
+    }
+
+    public function test_con_correcciones_pedidas_el_alumno_las_ve_arriba_de_cada_paso_y_puede_editar(): void
+    {
+        $this->decidir($this->estudio, 'incompleta', 'Subí de nuevo el DNI');
+
+        $this->actingAs($this->alumno)->get(route('inscripcion.identidad'))
+            ->assertOk()
+            ->assertSee('La Oficina de Becas pidió correcciones')
+            ->assertSee('Subí de nuevo el DNI');
+    }
+
+    public function test_el_alumno_no_ve_el_cartel_de_correcciones_si_no_hay(): void
+    {
+        $this->estudio->forceFill(['status' => ScholarshipStatus::Borrador])->save();
+
+        $this->actingAs($this->alumno)->get(route('inscripcion.identidad'))
+            ->assertOk()->assertDontSee('pidió correcciones');
+    }
+}

@@ -39,7 +39,7 @@ class BandejaService
             ->where('scholarship_id', $beca->id)
             ->whereIn('status', array_map(fn (ScholarshipStatus $estado) => $estado->value, ScholarshipStatus::enviadas()))
             ->whereHas('inscription', fn (Builder $inscripcion) => $inscripcion->where('call_id', $convocatoria->id))
-            ->with(['inscription.applicant', 'inscription.institution']);
+            ->with(['inscription.applicant', 'inscription.institution', 'decidedBy']);
 
         $this->aplicarFiltros($consulta, $filtros);
 

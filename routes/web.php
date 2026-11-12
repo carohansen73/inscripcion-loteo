@@ -2,6 +2,7 @@
 
 use App\Enums\UserPermission;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\DecisionController;
 use App\Http\Controllers\Admin\DocumentReviewController;
 use App\Http\Controllers\Admin\InscriptionsController;
 use App\Http\Controllers\ContactoController;
@@ -53,6 +54,11 @@ Route::middleware(['auth', 'verified', 'permission:'.UserPermission::AccederAlPa
             Route::get('/inscripciones/transporte', [InscriptionsController::class, 'transport'])->name('inscripciones.transporte');
             Route::get('/inscripciones/{inscription}', [InscriptionsController::class, 'show'])->whereNumber('inscription')->name('inscripciones.ver');
         });
+
+        Route::middleware('permission:'.UserPermission::DecidirBecas->value)
+            ->post('/inscripciones/{inscription}/becas/{scholarship}/decision', [DecisionController::class, 'store'])
+            ->whereNumber(['inscription', 'scholarship'])
+            ->name('becas.decidir');
 
         Route::middleware('permission:'.UserPermission::RevisarDocumentos->value)
             ->prefix('/inscripciones/{inscription}/documentos/{document}')

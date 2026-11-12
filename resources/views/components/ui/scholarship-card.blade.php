@@ -4,7 +4,7 @@
     (accesible con teclado).
     Opcionales: `status` (etiqueta de estado, con `statusTone`), `actionLabel` con `actionUrl` (botón; sin URL
     queda deshabilitado), `actionMethod` (`post` envía un formulario), `note` (aviso debajo del botón) y
-    `withdrawUrl` (ofrece "Darme de baja", con confirmación).
+    `withdrawUrl` (ofrece "Darme de baja", con confirmación) y `observation` (lo que le escribió la Oficina de Becas).
 --}}
 @props([
     'tone' => 'brand',
@@ -20,6 +20,7 @@
     'note' => null,
     'actionMethod' => 'get',
     'withdrawUrl' => null,
+    'observation' => null,
 ])
 
 @php
@@ -56,6 +57,13 @@
         @if ($period)
             <p class="text-xs text-slate-500">Período de inscripción</p>
             <p class="text-sm font-medium text-slate-800 mb-4">{{ $period }}</p>
+        @endif
+
+        @if ($observation)
+            <div class="mb-4 rounded-xl bg-white p-3 text-sm text-slate-700 border border-slate-200">
+                <p class="text-xs font-semibold text-slate-500">Observación de la Oficina de Becas</p>
+                <p class="mt-1 whitespace-pre-line">{{ $observation }}</p>
+            </div>
         @endif
 
         @if ($actionLabel)

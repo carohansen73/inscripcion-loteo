@@ -60,6 +60,7 @@
                     @endif
                     <th scope="col" class="px-4 py-3 font-medium">Estado</th>
                     <th scope="col" class="px-4 py-3 font-medium">Enviada</th>
+                    <th scope="col" class="px-4 py-3 font-medium">Revisada por</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
@@ -77,10 +78,11 @@
                         @endif
                         <td class="whitespace-nowrap px-4 py-3"><x-ui.badge :tone="$fila->status->tone()">{{ $fila->status->label() }}</x-ui.badge></td>
                         <td class="whitespace-nowrap px-4 py-3 text-slate-600">{{ $inscripcion->submitted_at?->format('d/m/Y H:i') }}</td>
+                        <td class="px-4 py-3 text-slate-600">{{ $fila->decidedBy?->email ?? '—' }}</td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="{{ $tipo === ScholarshipType::Estudio ? 7 : 6 }}" class="px-4 py-10 text-center text-slate-500">
+                        <td colspan="{{ $tipo === ScholarshipType::Estudio ? 8 : 7 }}" class="px-4 py-10 text-center text-slate-500">
                             {{ $filtros === [] ? 'Todavía no hay inscripciones enviadas.' : 'No hay inscripciones que coincidan con la búsqueda.' }}
                         </td>
                     </tr>

@@ -83,6 +83,26 @@ enum ScholarshipStatus: string
     }
 
     /**
+     * Lo que un administrador puede decidir sobre una beca ya enviada: aprobarla, pedir correcciones
+     * ("incompleta") o rechazarla. Pasar a "en revisión" lo hace el alumno al reenviar.
+     *
+     * @return list<self>
+     */
+    public static function decisiones(): array
+    {
+        return [self::Aprobada, self::Incompleta, self::Rechazada];
+    }
+
+    /**
+     * Al decidir este estado hay que escribirle una observación al alumno: qué falta corregir
+     * ("incompleta") o por qué no se aprobó ("rechazada"). Al aprobar es opcional.
+     */
+    public function pideObservacion(): bool
+    {
+        return in_array($this, [self::Incompleta, self::Rechazada], true);
+    }
+
+    /**
      * La beca sigue "pedida" (todas menos la que el alumno retiró).
      */
     public function isRequested(): bool

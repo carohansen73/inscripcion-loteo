@@ -35,6 +35,18 @@ class InscriptionScholarship extends Model
         ];
     }
 
+    /**
+     * La observación de la Oficina de Becas que el alumno tiene que ver: solo mientras la beca está en una
+     * decisión (incompleta, aprobada o rechazada). Si reenvió la inscripción y vuelve a estar en revisión,
+     * la observación vieja ya no corresponde y no se muestra.
+     */
+    public function observacionVisible(): ?string
+    {
+        return in_array($this->status, ScholarshipStatus::decisiones(), true) && filled($this->decision_reason)
+            ? $this->decision_reason
+            : null;
+    }
+
     public function inscription(): BelongsTo
     {
         return $this->belongsTo(Inscription::class);

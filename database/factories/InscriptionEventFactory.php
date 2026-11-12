@@ -19,7 +19,7 @@ class InscriptionEventFactory extends Factory
     {
         return [
             'inscription_id' => Inscription::factory(),
-            'type' => InscriptionEventType::Nota,
+            'type' => InscriptionEventType::CambioDeEstado,
             'message' => fake()->sentence(),
         ];
     }

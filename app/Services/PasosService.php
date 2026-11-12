@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\HouseholdRelationship;
+use App\Enums\ScholarshipStatus;
 use App\Enums\ScholarshipType;
 use App\Models\Inscription;
 use App\Models\User;
@@ -106,6 +107,7 @@ class PasosService
             'urlSiguiente' => $this->urlDelSiguiente($pasos, $posicion),
             'urlSalida' => route('panel'),
             'bajas' => $this->bajasPosibles($inscripcion),
+            'observaciones' => $this->observacionesDeCorreccion($inscripcion),
         ];
     }
 
@@ -134,6 +136,25 @@ class PasosService
         $siguiente = $pasos[$posicion + 1] ?? null;
 
         return $siguiente?->url ?? route('panel');
+    }
+
+    /**
+     * Lo que la Oficina de Becas pidió corregir en las becas que están "incompleta": se muestra arriba de
+     * cada paso para que el alumno sepa qué falta mientras completa el formulario.
+     *
+     * @return list<array{nombre: string, texto: string}>
+     */
+    private function observacionesDeCorreccion(Inscription $inscripcion): array
+    {
+        $observaciones = [];
+
+        foreach ($inscripcion->scholarships as $becaPedida) {
+            if ($becaPedida->status === ScholarshipStatus::Incompleta && $becaPedida->observacionVisible() !== null) {
+                $observaciones[] = ['nombre' => $becaPedida->scholarship->name, 'texto' => $becaPedida->observacionVisible()];
+            }
+        }
+
+        return $observaciones;
     }
 
     /**

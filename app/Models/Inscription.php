@@ -21,7 +21,7 @@ class Inscription extends Model
     use HasFactory, SoftDeletes;
 
     /**
-     * Solo lo que completa el alumno. Referencia, cuenta, asignación y envío los fijan los servicios.
+     * Solo lo que completa el alumno. Referencia, cuenta y envío los fijan los servicios.
      *
      * @var list<string>
      */
@@ -81,14 +81,6 @@ class Inscription extends Model
     public function paymentAccount(): BelongsTo
     {
         return $this->belongsTo(PaymentAccount::class);
-    }
-
-    /**
-     * Administrador que la atiende (solo lo ve la administración).
-     */
-    public function assignedTo(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'assigned_to');
     }
 
     public function scholarships(): HasMany

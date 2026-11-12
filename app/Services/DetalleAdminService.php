@@ -39,7 +39,7 @@ class DetalleAdminService
      */
     public function armar(Inscription $inscripcion): array
     {
-        $inscripcion->load(['call', 'applicant.user', 'institution', 'scholarships.scholarship', 'householdMembers.person.user']);
+        $inscripcion->load(['call', 'applicant.user', 'institution', 'scholarships.scholarship', 'scholarships.decidedBy', 'householdMembers.person.user']);
 
         $familiares = $this->miembros($inscripcion, self::FAMILIARES);
 

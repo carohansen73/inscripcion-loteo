@@ -1,10 +1,11 @@
 {{--
     Detalle de una inscripción en el panel de administración (solo lectura): becas pedidas, datos del alumno,
-    estudios, familia con ingresos y su suma, documentos, historial año a año, hermanos y registro de cambios.
+    estudios, familia con ingresos y su suma, documentos, historial año a año, hermanos y registro de cambios, y la decisión de cada beca.
     Dónde tocar: cada bloque es una <section>; qué datos trae cada uno, en App\Services\DetalleAdminService.
     La ficha de una persona está en components/admin/persona.blade.php.
 --}}
 @use('App\Enums\DocumentStatus')
+@use('App\Enums\ScholarshipStatus')
 @use('App\Enums\ScholarshipType')
 @use('App\Enums\UserPermission')
 
@@ -39,6 +40,82 @@
             </ul>
         </div>
     </section>
+
+    {{-- Decisión de cada beca: un solo formulario, un clic. El sistema guarda solo quién decidió y cuándo. --}}
+    @foreach ($becas as $beca)
+        @php
+            $sePuedeDecidir = in_array($beca->status, ScholarshipStatus::enviadas(), true);
+            // Si la validación falló en el formulario de esta beca, se muestran sus errores y lo que escribió.
+            $esteFormulario = (int) old('beca') === $beca->id;
+        @endphp
+
+        <section id="beca-{{ $beca->id }}" class="mb-6 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="decision-{{ $beca->id }}">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <h2 id="decision-{{ $beca->id }}" class="text-base font-semibold text-slate-800">Decisión · {{ $beca->scholarship->name }}</h2>
+                <x-ui.badge :tone="$beca->status->tone()">{{ $beca->status->label() }}</x-ui.badge>
+            </div>
+
+            @if ($beca->decided_at)
+                <p class="mb-4 text-xs text-slate-500">
+                    Última decisión: {{ $beca->decidedBy?->email ?? '—' }} · {{ $beca->decided_at->format('d/m/Y H:i') }}
+                </p>
+            @endif
+
+            @can(UserPermission::DecidirBecas->value)
+                @if ($sePuedeDecidir)
+                    <form method="POST" action="{{ route('admin.becas.decidir', [$inscripcion, $beca]) }}" class="space-y-4">
+                        @csrf
+                        <input type="hidden" name="beca" value="{{ $beca->id }}">
+
+                        <div>
+                            <label for="observacion-{{ $beca->id }}" class="block text-sm font-medium text-slate-700">Observación para el alumno</label>
+                            <p class="mb-1 text-xs text-slate-500">La ve en su panel y le llega por mail. Obligatoria si pedís correcciones (qué tiene que corregir) o rechazás (el motivo).</p>
+                            <textarea id="observacion-{{ $beca->id }}" name="observation" rows="3" maxlength="1000"
+                                      class="w-full rounded-lg border border-slate-300 p-2 text-sm">{{ $esteFormulario ? old('observation') : $beca->decision_reason }}</textarea>
+                            @if ($esteFormulario)
+                                @error('observation')
+                                    <p role="alert" class="mt-1 text-xs text-red-700">{{ $message }}</p>
+                                @enderror
+                            @endif
+                        </div>
+
+                        <div>
+                            <label for="nota-{{ $beca->id }}" class="block text-sm font-medium text-slate-700">Nota interna</label>
+                            <p class="mb-1 text-xs text-slate-500">Solo la ve la administración (por ejemplo: "se divide con su hermano"). Opcional.</p>
+                            <textarea id="nota-{{ $beca->id }}" name="internal_note" rows="2" maxlength="1000"
+                                      class="w-full rounded-lg border border-slate-300 p-2 text-sm">{{ $esteFormulario ? old('internal_note') : $beca->admin_note }}</textarea>
+                            @if ($esteFormulario)
+                                @error('internal_note')
+                                    <p role="alert" class="mt-1 text-xs text-red-700">{{ $message }}</p>
+                                @enderror
+                                @error('decision')
+                                    <p role="alert" class="mt-1 text-xs text-red-700">{{ $message }}</p>
+                                @enderror
+                            @endif
+                        </div>
+
+                        <div class="flex flex-wrap gap-2">
+                            <button type="submit" name="decision" value="{{ ScholarshipStatus::Aprobada->value }}"
+                                    class="rounded-lg bg-brand-strong px-4 py-2 text-sm font-semibold text-white hover:opacity-90">Aprobar</button>
+                            <button type="submit" name="decision" value="{{ ScholarshipStatus::Incompleta->value }}"
+                                    class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Pedir correcciones</button>
+                            <button type="submit" name="decision" value="{{ ScholarshipStatus::Rechazada->value }}"
+                                    class="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700">Rechazar</button>
+                        </div>
+                    </form>
+                @else
+                    <p class="text-sm text-slate-600">Esta beca todavía no fue enviada: no se puede decidir.</p>
+                @endif
+            @else
+                @if ($beca->decision_reason)
+                    <p class="text-sm text-slate-700"><span class="font-medium">Observación para el alumno:</span> {{ $beca->decision_reason }}</p>
+                @endif
+                @if ($beca->admin_note)
+                    <p class="mt-2 text-sm text-slate-700"><span class="font-medium">Nota interna:</span> {{ $beca->admin_note }}</p>
+                @endif
+            @endcan
+        </section>
+    @endforeach
 
     {{-- Alumno --}}
     <section class="mb-6 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="alumno">

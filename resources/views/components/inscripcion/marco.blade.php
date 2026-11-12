@@ -45,6 +45,14 @@
 
     <h1 class="mt-6 text-3xl font-bold text-slate-800">{{ $titulo }}</h1>
 
+    {{-- Si la Oficina de Becas pidió correcciones, se recuerda qué falta en todos los pasos. --}}
+    @foreach ($marco['observaciones'] as $observacion)
+        <div role="status" class="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-slate-800">
+            <p class="font-semibold">La Oficina de Becas pidió correcciones en la {{ $observacion['nombre'] }}:</p>
+            <p class="mt-1 whitespace-pre-line">{{ $observacion['texto'] }}</p>
+        </div>
+    @endforeach
+
     {{ $slot }}
 
     {{-- Fuera del formulario del paso (no se pueden anidar formularios). --}}

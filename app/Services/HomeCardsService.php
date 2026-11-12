@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\ScholarshipStatus;
 use App\Models\Call;
 use App\Models\Inscription;
+use App\Models\InscriptionScholarship;
 use App\Models\Scholarship;
 use App\Models\User;
 use App\Support\HomeCard;
@@ -106,7 +107,7 @@ class HomeCardsService
 
             // Si la pidió, la tarjeta muestra su estado; si no, ofrece inscribirse (o ingresar).
             $cards[] = $requested
-                ? $this->requestedCard($scholarship->code, $call, $requested->status)
+                ? $this->requestedCard($scholarship->code, $call, $requested)
                 : $this->scholarshipCard($scholarship->code, $call, $user);
         }
 
@@ -119,8 +120,10 @@ class HomeCardsService
      * Tarjeta de una beca que el alumno ya pidió: muestra el estado ("Borrador", "En revisión"...),
      * el botón para continuar el formulario (solo si todavía se puede editar) y "Darme de baja".
      */
-    private function requestedCard(string $code, ?Call $call, ScholarshipStatus $status): HomeCard
+    private function requestedCard(string $code, ?Call $call, InscriptionScholarship $requested): HomeCard
     {
+        $status = $requested->status;
+
         return new HomeCard(
             $code,
             $this->period($call),
@@ -129,6 +132,7 @@ class HomeCardsService
             // Mientras se pueda completar, el botón lleva al primer paso del formulario.
             $status->canEdit($call?->isOpen() ?? false) ? route('inscripcion.identidad') : null,
             withdrawUrl: $status->canWithdraw() ? route('inscripciones.destroy', $code) : null,
+            observation: $requested->observacionVisible(),
         );
     }
 

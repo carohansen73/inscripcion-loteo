@@ -235,6 +235,22 @@ Seguir los 3 pasos del comentario de `app/Enums/UserRole.php`.
 - Cada revisión guarda quién y cuándo (`reviewed_by`, `reviewed_at`), el motivo si se rechaza, y deja un evento `documento_revisado` en el historial (no visible para el alumno). Se puede cambiar de opinión.
 - Un documento **aprobado** el alumno no lo puede reemplazar ni sacar (`DocumentosService::subir` y `quitar`, error 422; la pantalla esconde los botones). Uno **rechazado** sí: al subir el nuevo, el anterior se borra y el nuevo queda "sin revisar".
 - Revisar un documento **no** cambia el estado de la beca ni avisa al alumno: pedirle correcciones es la acción "Incompleta" (sprint 7). Los permanentes (DNI) aprobados siguen valiendo en los años siguientes.
+### Decidir una beca (aprobar, pedir correcciones, rechazar)
+| Quiero cambiar... | Dónde |
+|---|---|
+| Qué pasa al decidir (campos, historial, mail al alumno) | `app/Services/DecisionService.php` |
+| Qué estados se pueden decidir y cuáles piden observación | `ScholarshipStatus::decisiones()` y `pideObservacion()` |
+| Quién puede decidir | permiso `decidir_becas` (`UserPermission`, ruta en `routes/web.php`) + `InscriptionScholarshipPolicy::decidir` |
+| Validación (largo de los textos, observación obligatoria) | `app/Http/Requests/Admin/DecideScholarshipRequest.php` |
+| El formulario y los tres botones | un bloque por beca en `resources/views/admin/inscripciones/show.blade.php` |
+| Lo que ve el alumno de la decisión | `InscriptionScholarship::observacionVisible()`, tarjeta de Mi panel (`HomeCardsService`) y cartel arriba de los pasos (`PasosService::observacionesDeCorreccion`) |
+| El texto del mail | `app/Mail/EstadoDeInscripcionCambiado.php` |
+
+- **Un solo formulario por beca, un clic:** el administrador escribe la observación (la lee el alumno; obligatoria al pedir correcciones o rechazar) y, si quiere, una **nota interna** que solo ve la administración (`inscription_scholarships.admin_note`), y toca el botón de la decisión.
+- **Quién revisó se guarda solo** (`decided_by`, `decided_at`): no hay que "tomar" ni "atender" la inscripción. El listado muestra la columna "Revisada por".
+- Se puede volver a decidir; vale la última. Cada decisión deja un evento en el historial (`beca_decidida` o `cambios_pedidos`) y le llega un mail al alumno. Si el administrador guarda de nuevo cambiando solo la nota interna, no se repite el evento ni el mail.
+- Con **"Pedir correcciones"** (`incompleta`) el alumno vuelve a poder editar, aunque la convocatoria esté cerrada; no puede tocar los documentos ya aprobados. Al reenviar vuelve a `en_revision` y la observación vieja deja de mostrarse.
+- La nota interna **nunca** llega al alumno (ni a la API, ni al mail, ni a su panel).
 ### Dar un permiso a un usuario o a un rol
 A un rol, para siempre: `UserPermission::paraRol()` y correr `db:seed --class=RoleSeeder`. A un usuario suelto: `$usuario->givePermissionTo(UserPermission::X->value)` (más adelante, desde la pantalla de usuarios del superadmin).
 

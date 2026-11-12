@@ -27,7 +27,8 @@
                     :action-url="$card->actionUrl"
                     :action-method="$card->actionMethod"
                     :withdraw-url="$card->withdrawUrl"
-                    :note="$card->note">
+                    :note="$card->note"
+                    :observation="$card->observation">
                     <x-slot:icon>
                         <x-dynamic-component :component="'icons.'.$look['icon']" class="w-28 h-28" />
                     </x-slot:icon>
