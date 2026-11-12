@@ -223,6 +223,18 @@ Seguir los 3 pasos del comentario de `app/Enums/UserRole.php`.
 - El detalle es de solo lectura. Los documentos salen del mismo checklist que ve el alumno (`DocumentosService::pedidos`); "Ver" abre el archivo en otra pestaña por `/documentos/{id}`.
 - Los hermanos se detectan por madre, padre o responsable compartidos (misma persona, que se reutiliza por DNI) en la misma convocatoria. Los hijos no cuentan.
 - Los ingresos son los declarados a mano: suman la familia presente (un ausente no suma) y el alumno.
+### Revisar documentos (aprobar o rechazar)
+| Quiero cambiar... | Dónde |
+|---|---|
+| Qué pasa al aprobar o rechazar (campos, historial) | `app/Services/RevisionDocumentosService.php` |
+| Quién puede revisar | permiso `revisar_documentos` (`UserPermission`, ruta en `routes/web.php`) + `DocumentPolicy::revisar` |
+| Los botones y cómo se ve el estado | columna "Revisión" de `resources/views/admin/inscripciones/show.blade.php` |
+| Reglas del motivo del rechazo | `app/Http/Requests/Admin/RejectDocumentRequest.php` |
+| Lo que ve el alumno de la revisión | `DocumentRequestResource` (API) y `resources/js/lib/documentos.js` |
+
+- Cada revisión guarda quién y cuándo (`reviewed_by`, `reviewed_at`), el motivo si se rechaza, y deja un evento `documento_revisado` en el historial (no visible para el alumno). Se puede cambiar de opinión.
+- Un documento **aprobado** el alumno no lo puede reemplazar ni sacar (`DocumentosService::subir` y `quitar`, error 422; la pantalla esconde los botones). Uno **rechazado** sí: al subir el nuevo, el anterior se borra y el nuevo queda "sin revisar".
+- Revisar un documento **no** cambia el estado de la beca ni avisa al alumno: pedirle correcciones es la acción "Incompleta" (sprint 7). Los permanentes (DNI) aprobados siguen valiendo en los años siguientes.
 ### Dar un permiso a un usuario o a un rol
 A un rol, para siempre: `UserPermission::paraRol()` y correr `db:seed --class=RoleSeeder`. A un usuario suelto: `$usuario->givePermissionTo(UserPermission::X->value)` (más adelante, desde la pantalla de usuarios del superadmin).
 

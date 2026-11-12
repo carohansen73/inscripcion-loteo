@@ -19,6 +19,7 @@ enum UserPermission: string
 {
     case AccederAlPanel = 'acceder_al_panel';
     case VerInscripciones = 'ver_inscripciones';
+    case RevisarDocumentos = 'revisar_documentos';
 
     /**
      * Qué permisos trae cada rol por defecto. El superadmin tiene todos.
@@ -29,7 +30,7 @@ enum UserPermission: string
     {
         return match ($rol) {
             UserRole::Member => [],
-            UserRole::Admin => [self::AccederAlPanel, self::VerInscripciones],
+            UserRole::Admin => [self::AccederAlPanel, self::VerInscripciones, self::RevisarDocumentos],
             UserRole::Superadmin => self::cases(),
         };
     }

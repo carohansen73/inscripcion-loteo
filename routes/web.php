@@ -2,6 +2,7 @@
 
 use App\Enums\UserPermission;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\DocumentReviewController;
 use App\Http\Controllers\Admin\InscriptionsController;
 use App\Http\Controllers\ContactoController;
 use App\Http\Controllers\DocumentController;
@@ -52,6 +53,14 @@ Route::middleware(['auth', 'verified', 'permission:'.UserPermission::AccederAlPa
             Route::get('/inscripciones/transporte', [InscriptionsController::class, 'transport'])->name('inscripciones.transporte');
             Route::get('/inscripciones/{inscription}', [InscriptionsController::class, 'show'])->whereNumber('inscription')->name('inscripciones.ver');
         });
+
+        Route::middleware('permission:'.UserPermission::RevisarDocumentos->value)
+            ->prefix('/inscripciones/{inscription}/documentos/{document}')
+            ->whereNumber(['inscription', 'document'])
+            ->group(function () {
+                Route::post('/aprobar', [DocumentReviewController::class, 'approve'])->name('documentos.aprobar');
+                Route::post('/rechazar', [DocumentReviewController::class, 'reject'])->name('documentos.rechazar');
+            });
     });
 
 /* Mail desde la sección de contacto (pública: va a estar en la home sin sesión) */

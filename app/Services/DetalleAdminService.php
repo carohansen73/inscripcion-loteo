@@ -48,7 +48,8 @@ class DetalleAdminService
             'familiares' => $familiares,
             'hijos' => $this->miembros($inscripcion, [HouseholdRelationship::Hijo]),
             'ingresos' => $this->ingresos($inscripcion, $familiares),
-            'documentos' => $this->documentos->pedidos($inscripcion),
+            'documentos' => $this->documentos->pedidos($inscripcion)
+                ->each(fn (PedidoDeDocumento $pedido) => $pedido->documento?->load('reviewedBy')),
             'otrosAnios' => $this->otrosAnios($inscripcion),
             'hermanos' => $this->hermanos($inscripcion, $familiares),
             'eventos' => $inscripcion->events()->with('actor.person')->orderByDesc('id')->get(),

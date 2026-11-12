@@ -74,6 +74,8 @@ export function iniciarDocumentos(seccion) {
         const entrada = fila.querySelector('input[type="file"]');
         const subida = pedido.document;
         const elegido = pendientes.get(pedido.key);
+        // Un documento aprobado por la administración no se cambia ni se saca (el servidor también lo impide).
+        const aprobado = subida?.status === 'aprobado';
 
         fila.querySelector('[data-nombre]').textContent = pedido.name;
         fila.querySelector('[data-obligatorio]').hidden = !pedido.required;
@@ -97,6 +99,12 @@ export function iniciarDocumentos(seccion) {
             estado.textContent = `Se reemplazará por «${elegido.file.name}» (${tamanio(elegido.file.size / 1024)}) al guardar.`;
         } else if (elegido) {
             estado.textContent = `Listo para subir: «${elegido.file.name}» (${tamanio(elegido.file.size / 1024)}). Se sube al guardar.`;
+        } else if (aprobado) {
+            estado.textContent = `Aprobado: ${subida.original_name} (${tamanio(subida.size_kb)})`;
+            estado.classList.add('text-green-700');
+        } else if (subida?.status === 'rechazado') {
+            estado.textContent = `Rechazado: ${subida.rejection_reason ?? 'sin motivo'}. Subí uno nuevo.`;
+            estado.classList.add('text-red-700');
         } else if (subida) {
             estado.textContent = `Subido: ${subida.original_name} (${tamanio(subida.size_kb)})`;
             estado.classList.add('text-green-700');
@@ -116,7 +124,8 @@ export function iniciarDocumentos(seccion) {
         }
 
         // Con un archivo elegido, el botón lo descarta; si no, saca el que ya estaba subido.
-        botonQuitar.hidden = !elegido && !subida;
+        fila.querySelector('[data-etiqueta-subir]').hidden = aprobado;
+        botonQuitar.hidden = (!elegido && !subida) || aprobado;
         botonQuitar.textContent = elegido ? 'Descartar el elegido' : 'Quitar';
         botonQuitar.addEventListener('click', () => (elegido ? descartar(pedido) : quitar(fila, subida)));
 

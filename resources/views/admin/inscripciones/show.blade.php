@@ -4,7 +4,9 @@
     Dónde tocar: cada bloque es una <section>; qué datos trae cada uno, en App\Services\DetalleAdminService.
     La ficha de una persona está en components/admin/persona.blade.php.
 --}}
+@use('App\Enums\DocumentStatus')
 @use('App\Enums\ScholarshipType')
+@use('App\Enums\UserPermission')
 
 @php
     $alumno = $inscripcion->applicant;
@@ -125,7 +127,15 @@
 
     {{-- Documentos: lo que se pide, de quién, y el archivo si ya se subió (se abre en otra pestaña) --}}
     <section class="mb-6 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="documentos">
-        <h2 id="documentos" class="mb-4 text-base font-semibold text-slate-800">Documentos</h2>
+        <h2 id="documentos" class="mb-1 text-base font-semibold text-slate-800">Documentos</h2>
+        @php($sinRevisar = $documentos->filter(fn ($pedido) => $pedido->documento?->status === DocumentStatus::Pendiente)->count())
+        <p class="mb-4 text-sm text-slate-600">
+            {{ $sinRevisar === 0 ? 'No hay documentos sin revisar.' : ($sinRevisar === 1 ? '1 documento sin revisar.' : $sinRevisar.' documentos sin revisar.') }}
+        </p>
+
+        @if ($errors->has('reason'))
+            <p role="alert" class="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{{ $errors->first('reason') }}</p>
+        @endif
 
         @if ($documentos->isEmpty())
             <p class="text-sm text-slate-600">Esta inscripción no pide documentos.</p>
@@ -138,7 +148,8 @@
                             <th scope="col" class="py-2 pr-4 font-medium">Documento</th>
                             <th scope="col" class="py-2 pr-4 font-medium">De quién</th>
                             <th scope="col" class="py-2 pr-4 font-medium">Estado</th>
-                            <th scope="col" class="py-2 font-medium">Archivo</th>
+                            <th scope="col" class="py-2 pr-4 font-medium">Archivo</th>
+                            <th scope="col" class="py-2 font-medium">Revisión</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
@@ -161,6 +172,50 @@
                                     @if ($pedido->documento !== null)
                                         <a href="{{ route('documentos.mostrar', $pedido->documento) }}" target="_blank" rel="noopener"
                                            class="font-medium text-brand-strong hover:underline">Ver<span class="sr-only"> {{ $pedido->tipo->name }}</span></a>
+                                    @else
+                                        —
+                                    @endif
+                                </td>
+                                <td class="py-2 align-top">
+                                    @if ($pedido->documento !== null)
+                                        @php($documento = $pedido->documento)
+                                        <x-ui.badge :tone="$documento->status->tone()">{{ $documento->status->label() }}</x-ui.badge>
+
+                                        @if ($documento->status !== DocumentStatus::Pendiente && $documento->reviewed_at)
+                                            <p class="mt-1 text-xs text-slate-500">
+                                                {{ $documento->reviewedBy?->email ?? '—' }} · {{ $documento->reviewed_at->format('d/m/Y H:i') }}
+                                            </p>
+                                        @endif
+
+                                        @if ($documento->status === DocumentStatus::Rechazado && $documento->rejection_reason)
+                                            <p class="mt-1 max-w-xs text-xs text-slate-700">Motivo: {{ $documento->rejection_reason }}</p>
+                                        @endif
+
+                                        @can(UserPermission::RevisarDocumentos->value)
+                                            <div class="mt-2 space-y-2">
+                                                @if ($documento->status !== DocumentStatus::Aprobado)
+                                                    <form method="POST" action="{{ route('admin.documentos.aprobar', [$inscripcion, $documento]) }}">
+                                                        @csrf
+                                                        <button type="submit" class="rounded-lg bg-brand-strong px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">
+                                                            Aprobar<span class="sr-only"> {{ $pedido->tipo->name }}</span>
+                                                        </button>
+                                                    </form>
+                                                @endif
+
+                                                @if ($documento->status !== DocumentStatus::Rechazado)
+                                                    <details class="text-xs">
+                                                        <summary class="cursor-pointer font-semibold text-red-700 hover:underline">Rechazar<span class="sr-only"> {{ $pedido->tipo->name }}</span></summary>
+                                                        <form method="POST" action="{{ route('admin.documentos.rechazar', [$inscripcion, $documento]) }}" class="mt-2 space-y-2">
+                                                            @csrf
+                                                            <label for="motivo-{{ $documento->id }}" class="block font-medium text-slate-600">Motivo (lo lee el alumno)</label>
+                                                            <textarea id="motivo-{{ $documento->id }}" name="reason" rows="3" required minlength="5" maxlength="500"
+                                                                      class="w-56 rounded-lg border border-slate-300 p-2 text-sm"></textarea>
+                                                            <button type="submit" class="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700">Rechazar documento</button>
+                                                        </form>
+                                                    </details>
+                                                @endif
+                                            </div>
+                                        @endcan
                                     @else
                                         —
                                     @endif

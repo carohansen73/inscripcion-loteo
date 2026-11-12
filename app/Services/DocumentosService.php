@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\DocumentAppliesTo;
 use App\Enums\DocumentOwner;
 use App\Enums\DocumentStage;
+use App\Enums\DocumentStatus;
 use App\Enums\DocumentSubject;
 use App\Enums\FormStep;
 use App\Enums\HouseholdRelationship;
@@ -103,6 +104,11 @@ class DocumentosService
             throw ValidationException::withMessages(['clave' => 'Primero guardá los datos de esta persona.']);
         }
 
+        // Un documento que la administración ya aprobó no se reemplaza (si hay que cambiarlo, lo rechaza primero).
+        if ($pedido->documento?->status === DocumentStatus::Aprobado) {
+            throw ValidationException::withMessages(['clave' => 'Este documento ya fue aprobado y no se puede reemplazar.']);
+        }
+
         $guardado = $this->archivos->guardar($archivo, $pedido->tipo);
 
         try {
@@ -143,6 +149,10 @@ class DocumentosService
     {
         $esDeEstaInscripcion = $this->pedidos($inscripcion)
             ->contains(fn (PedidoDeDocumento $pedido) => $pedido->documento?->id === $documento->id);
+
+        if ($esDeEstaInscripcion && $documento->status === DocumentStatus::Aprobado) {
+            throw ValidationException::withMessages(['document' => 'Este documento ya fue aprobado y no se puede sacar.']);
+        }
 
         if ($esDeEstaInscripcion) {
             $this->borrarPorCompleto($documento);

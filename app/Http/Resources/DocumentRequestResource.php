@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\DocumentStatus;
 use App\Support\PedidoDeDocumento;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -34,6 +35,7 @@ class DocumentRequestResource extends JsonResource
                 'original_name' => $this->documento->original_name,
                 'size_kb' => $this->documento->size_kb,
                 'status' => $this->documento->status->value,
+                'rejection_reason' => $this->documento->status === DocumentStatus::Rechazado ? $this->documento->rejection_reason : null,
                 'url' => route('documentos.mostrar', $this->documento),
             ] : null,
         ];
