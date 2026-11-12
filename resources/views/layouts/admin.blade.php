@@ -53,6 +53,12 @@
                     @can(UserPermission::AccederAlPanel->value)
                         <x-admin.enlace :href="route('admin.dashboard')" activa="admin.dashboard">Inicio</x-admin.enlace>
                     @endcan
+
+                    @can(UserPermission::VerInscripciones->value)
+                        <p class="px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-slate-500">Inscripciones</p>
+                        <x-admin.enlace :href="route('admin.inscripciones.estudio')" activa="admin.inscripciones.estudio">Estudio</x-admin.enlace>
+                        <x-admin.enlace :href="route('admin.inscripciones.transporte')" activa="admin.inscripciones.transporte">Transporte</x-admin.enlace>
+                    @endcan
                 </nav>
 
                 <div class="shrink-0 border-t border-slate-800 p-3">

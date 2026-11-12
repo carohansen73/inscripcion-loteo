@@ -73,6 +73,16 @@ enum ScholarshipStatus: string
     }
 
     /**
+     * Los estados de una beca ya enviada: lo que ven los administradores (los borradores y las retiradas no).
+     *
+     * @return list<self>
+     */
+    public static function enviadas(): array
+    {
+        return [self::EnRevision, self::Incompleta, self::Aprobada, self::Rechazada];
+    }
+
+    /**
      * La beca sigue "pedida" (todas menos la que el alumno retiró).
      */
     public function isRequested(): bool

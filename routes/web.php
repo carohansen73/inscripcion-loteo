@@ -2,6 +2,7 @@
 
 use App\Enums\UserPermission;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\InscriptionsController;
 use App\Http\Controllers\ContactoController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\HomeController;
@@ -45,6 +46,11 @@ Route::middleware(['auth', 'verified', 'permission:'.UserPermission::AccederAlPa
     ->name('admin.')
     ->group(function () {
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+
+        Route::middleware('permission:'.UserPermission::VerInscripciones->value)->group(function () {
+            Route::get('/inscripciones/estudio', [InscriptionsController::class, 'study'])->name('inscripciones.estudio');
+            Route::get('/inscripciones/transporte', [InscriptionsController::class, 'transport'])->name('inscripciones.transporte');
+        });
     });
 
 /* Mail desde la sección de contacto (pública: va a estar en la home sin sesión) */

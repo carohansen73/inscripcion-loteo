@@ -12,18 +12,10 @@ use App\Models\Scholarship;
  * por estado en la convocatoria actual. Los borradores y las retiradas no se cuentan: los
  * administradores trabajan solo con lo que ya se envió.
  *
- * Dónde tocar: para contar otros estados, cambiar `ESTADOS_VISIBLES`.
+ * Dónde tocar: qué estados se cuentan, en el Enum `ScholarshipStatus::enviadas()`.
  */
 class ResumenAdminService
 {
-    /** @var list<ScholarshipStatus> */
-    private const ESTADOS_VISIBLES = [
-        ScholarshipStatus::EnRevision,
-        ScholarshipStatus::Incompleta,
-        ScholarshipStatus::Aprobada,
-        ScholarshipStatus::Rechazada,
-    ];
-
     /**
      * @return array{convocatoria: ?Call, becas: list<array{nombre: string, total: int, estados: list<array{etiqueta: string, tono: string, cantidad: int}>}>}
      */
@@ -37,7 +29,7 @@ class ResumenAdminService
 
         $cantidades = InscriptionScholarship::query()
             ->whereHas('inscription', fn ($consulta) => $consulta->where('call_id', $convocatoria->id))
-            ->whereIn('status', array_map(fn (ScholarshipStatus $estado) => $estado->value, self::ESTADOS_VISIBLES))
+            ->whereIn('status', array_map(fn (ScholarshipStatus $estado) => $estado->value, ScholarshipStatus::enviadas()))
             ->selectRaw('scholarship_id, status, count(*) as cantidad')
             ->groupBy('scholarship_id', 'status')
             ->get()
@@ -50,7 +42,7 @@ class ResumenAdminService
                 'etiqueta' => $estado->label(),
                 'tono' => $estado->tone(),
                 'cantidad' => (int) $deEstaBeca->firstWhere('status', $estado)?->cantidad,
-            ], self::ESTADOS_VISIBLES);
+            ], ScholarshipStatus::enviadas());
 
             return [
                 'nombre' => $beca->name,
