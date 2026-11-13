@@ -79,6 +79,15 @@ Route::middleware(['auth', 'verified', 'permission:'.UserPermission::AccederAlPa
             ->whereNumber(['inscription', 'scholarship'])
             ->name('becas.decidir');
 
+        /* Cuenta de cobro: cargarla en nombre del alumno (hoy, el superadmin). */
+        Route::middleware('permission:'.UserPermission::CargarCuentas->value)
+            ->prefix('/inscripciones/{inscription}/cuenta')
+            ->whereNumber('inscription')
+            ->group(function () {
+                Route::get('/cargar', [AdminPaymentAccountController::class, 'create'])->name('cuentas.cargar');
+                Route::post('/cargar', [AdminPaymentAccountController::class, 'store'])->name('cuentas.guardar');
+            });
+
         /* Cuenta de cobro: ver el CBU completo y la imagen, y verificarla o rechazarla (hoy, el superadmin). */
         Route::middleware('permission:'.UserPermission::VerCuentas->value)
             ->prefix('/inscripciones/{inscription}/cuenta')

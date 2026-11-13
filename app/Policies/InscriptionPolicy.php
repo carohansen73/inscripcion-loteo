@@ -41,6 +41,17 @@ class InscriptionPolicy
     }
 
     /**
+     * ¿Puede un administrador cargar la cuenta de cobro en nombre del alumno? Hace falta el permiso `cargar_cuentas`,
+     * poder ver la inscripción (ya enviada) y que tenga alguna beca aprobada, igual que para el alumno.
+     */
+    public function cargarCuentaDelAlumno(User $usuario, Inscription $inscripcion): bool
+    {
+        return $usuario->can(UserPermission::CargarCuentas->value)
+            && $this->verComoAdministrador($usuario, $inscripcion)
+            && $this->cuentas->puedeCargar($inscripcion);
+    }
+
+    /**
      * El alumno puede completar el formulario si su inscripción de la convocatoria vigente tiene
      * alguna beca editable (ver `ScholarshipStatus::canEdit`). No recibe una inscripción por
      * parámetro: siempre es la propia, así que no hay un id ajeno que pedir.

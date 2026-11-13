@@ -158,6 +158,7 @@ class CuentaDeCobroService
      * la cuenta como la vigente de la inscripción. La anterior, si había, no se borra.
      *
      * @param  array<string, mixed>  $datosDelTitular  lo que falta del titular, ya validado por PaymentAccountRequest
+     * @param  bool  $cargadaPorLaAdministracion  la cargó un administrador en nombre del alumno (se aclara en el historial)
      *
      * @throws ValidationException si el titular no es de los permitidos, o si el archivo no sirve
      */
@@ -168,6 +169,7 @@ class CuentaDeCobroService
         string $cbu,
         UploadedFile $imagen,
         array $datosDelTitular,
+        bool $cargadaPorLaAdministracion = false,
     ): PaymentAccount {
         $elegido = $this->titulares($inscripcion)->first(fn (TitularPosible $posible) => $posible->clave === $titular)
             ?? throw ValidationException::withMessages(['holder' => 'Elegí quién es el titular de la cuenta.']);
@@ -182,7 +184,7 @@ class CuentaDeCobroService
         }
 
         try {
-            return DB::transaction(function () use ($inscripcion, $actor, $elegido, $cbu, $imagen, $datosDelTitular, $tipo, $guardado) {
+            return DB::transaction(function () use ($inscripcion, $actor, $elegido, $cbu, $imagen, $datosDelTitular, $tipo, $guardado, $cargadaPorLaAdministracion) {
                 $persona = $this->personaDelTitular($inscripcion, $elegido, $datosDelTitular);
 
                 $documento = Document::create([
@@ -207,7 +209,7 @@ class CuentaDeCobroService
                 InscriptionEvent::create([
                     'inscription_id' => $inscripcion->id,
                     'type' => InscriptionEventType::CuentaCargada,
-                    'message' => 'Titular: '.$elegido->clave->label().'.',
+                    'message' => 'Titular: '.$elegido->clave->label().'.'.($cargadaPorLaAdministracion ? ' Cargada por la administración en nombre del alumno.' : ''),
                     'visible_to_applicant' => false,
                     'actor_id' => $actor->id,
                 ]);

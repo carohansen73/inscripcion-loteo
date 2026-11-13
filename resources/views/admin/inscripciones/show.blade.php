@@ -316,6 +316,10 @@
 
             @if ($cuenta === null)
                 <p class="text-sm text-slate-600">El alumno todavía no cargó su cuenta de cobro.</p>
+                @can('cargarCuentaDelAlumno', $inscripcion)
+                    <a href="{{ route('admin.cuentas.cargar', $inscripcion) }}"
+                       class="mt-4 inline-block rounded-lg bg-brand-strong px-4 py-2 text-sm font-semibold text-white hover:opacity-90">Cargar la cuenta por el alumno</a>
+                @endcan
             @else
                 <div class="mb-3 flex flex-wrap items-center gap-2">
                     <x-ui.badge :tone="$cuenta['estado']->tone()">{{ $cuenta['estado']->label() }}</x-ui.badge>
@@ -334,6 +338,11 @@
                 @if ($cuenta['motivo_rechazo'])
                     <p class="mt-3 text-sm text-slate-700"><span class="font-medium">Motivo del rechazo:</span> {{ $cuenta['motivo_rechazo'] }}</p>
                 @endif
+
+                @can('cargarCuentaDelAlumno', $inscripcion)
+                    <a href="{{ route('admin.cuentas.cargar', $inscripcion) }}"
+                       class="mt-4 mr-2 inline-block rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cambiar la cuenta del alumno</a>
+                @endcan
 
                 @can(UserPermission::VerCuentas->value)
                     <a href="{{ route('admin.cuentas.ver', $inscripcion) }}"

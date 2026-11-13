@@ -27,6 +27,9 @@ enum UserPermission: string
     /** Ver el CBU completo y la imagen de una cuenta de cobro, y verificarla o rechazarla. Hoy, solo el superadmin. */
     case VerCuentas = 'ver_cuentas';
 
+    /** Cargar la cuenta de cobro en nombre de un alumno (queda en el historial). Hoy, solo el superadmin. */
+    case CargarCuentas = 'cargar_cuentas';
+
     /**
      * Qué permisos trae cada rol por defecto. El superadmin tiene todos.
      *
