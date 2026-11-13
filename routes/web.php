@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\UserPermission;
+use App\Http\Controllers\Admin\ApprovedWithoutAccountController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DecisionController;
 use App\Http\Controllers\Admin\DocumentReviewController;
@@ -61,6 +62,7 @@ Route::middleware(['auth', 'verified', 'permission:'.UserPermission::AccederAlPa
             Route::get('/inscripciones/transporte', [InscriptionsController::class, 'transport'])->name('inscripciones.transporte');
             Route::get('/inscripciones/{inscription}', [InscriptionsController::class, 'show'])->whereNumber('inscription')->name('inscripciones.ver');
             Route::get('/no-inscriptos', [NotEnrolledController::class, 'index'])->name('no-inscriptos');
+            Route::get('/aprobadas-sin-cuenta', [ApprovedWithoutAccountController::class, 'index'])->name('aprobadas-sin-cuenta');
         });
 
         /* Borradores: solo con permisos propios (hoy, el superadmin). */

@@ -9,6 +9,7 @@ use App\Mail\InscripcionEnviada;
 use App\Models\Call;
 use App\Models\Inscription;
 use App\Models\InscriptionScholarship;
+use App\Models\PaymentAccount;
 use App\Models\Scholarship;
 use App\Models\User;
 use App\Services\InscriptionService;
@@ -135,6 +136,42 @@ class MailsTest extends TestCase
         foreach ([null, '', '   '] as $vacia) {
             (new EstadoDeInscripcionCambiado($this->inscripcion, $incompleta, $vacia))
                 ->assertDontSeeInHtml('Observación de la Oficina de Becas');
+        }
+    }
+
+    public function test_el_mail_de_aprobacion_pide_cargar_la_cuenta_y_aclara_que_es_una_sola(): void
+    {
+        $mail = new EstadoDeInscripcionCambiado($this->inscripcion, $this->conEstado(ScholarshipStatus::Aprobada));
+
+        $mail->assertSeeInHtml('cargar tu cuenta de cobro');
+        $mail->assertSeeInHtml('Es una sola cuenta para todas tus becas aprobadas');
+        $mail->assertSeeInHtml('Banco Provincia');
+        $mail->assertSeeInHtml('Cargar mi cuenta de cobro');
+        $mail->assertSeeInHtml(route('cuenta'));
+        $mail->assertSeeInText('Es una sola cuenta para todas tus becas aprobadas');
+        $mail->assertSeeInText(route('cuenta'));
+    }
+
+    public function test_si_ya_cargo_la_cuenta_el_mail_de_aprobacion_no_se_la_vuelve_a_pedir(): void
+    {
+        $cuenta = PaymentAccount::factory()->create(['person_id' => $this->inscripcion->applicant_person_id]);
+        $this->inscripcion->forceFill(['payment_account_id' => $cuenta->id])->save();
+
+        $mail = new EstadoDeInscripcionCambiado($this->inscripcion->refresh(), $this->conEstado(ScholarshipStatus::Aprobada));
+
+        $mail->assertSeeInHtml('Ya tenés tu cuenta de cobro cargada');
+        $mail->assertDontSeeInHtml('Cargar mi cuenta de cobro');
+        $mail->assertDontSeeInHtml(route('cuenta'));
+        $mail->assertSeeInHtml(route('panel'));
+    }
+
+    public function test_los_otros_estados_no_hablan_de_la_cuenta(): void
+    {
+        foreach ([ScholarshipStatus::EnRevision, ScholarshipStatus::Incompleta, ScholarshipStatus::Rechazada] as $estado) {
+            $mail = new EstadoDeInscripcionCambiado($this->inscripcion, $this->conEstado($estado));
+
+            $mail->assertDontSeeInHtml('cuenta de cobro');
+            $mail->assertDontSeeInHtml(route('cuenta'));
         }
     }
 

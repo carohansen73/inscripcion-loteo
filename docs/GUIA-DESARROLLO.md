@@ -287,6 +287,8 @@ Seguir los 3 pasos del comentario de `app/Enums/UserRole.php`.
 | El aviso de "Mi panel" | `resources/views/student/panel.blade.php` (arma los datos `CuentaDeCobroService::paraElPanel`) |
 | Revisión por la administración (CBU junto a la imagen, verificar o rechazar) | `app/Services/RevisionCuentasService.php`, `app/Http/Controllers/Admin/PaymentAccountController.php`, `resources/views/admin/cuentas/show.blade.php` |
 | Qué ve el admin sin el permiso (solo últimos 4 dígitos) | `CuentaDeCobroService::resumenParaAdmin` y el bloque "Cuenta de cobro" de `resources/views/admin/inscripciones/show.blade.php` |
+| El mail de aprobación (pide cargar la cuenta) | `app/Mail/EstadoDeInscripcionCambiado.php` (`textos()` y `hayQueCargarLaCuenta()`) y `resources/views/emails/estado-de-inscripcion.blade.php` |
+| Listado "aprobadas sin cuenta" (a quién reclamarle el CBU) | `app/Services/AprobadasSinCuentaService.php`, `app/Http/Controllers/Admin/ApprovedWithoutAccountController.php`, `resources/views/admin/aprobadas-sin-cuenta/index.blade.php` |
 | Quién puede ver el CBU entero y la imagen | permiso `UserPermission::VerCuentas`; `InscriptionPolicy::verCuenta`; `DocumentosService::puedeVerComoAdministrador` (la imagen) |
 
 - **Una sola cuenta por inscripción**, sirve para todas las becas aprobadas (`inscriptions.payment_account_id`). Cambiarla crea una cuenta nueva y conserva la anterior con su imagen.

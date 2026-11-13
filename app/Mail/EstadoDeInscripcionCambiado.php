@@ -20,7 +20,8 @@ use Illuminate\Queue\SerializesModels;
  *     Mail::to($email)->queue(new EstadoDeInscripcionCambiado($inscripcion, $becaPedida, 'Falta el DNI dorso.'));
  *
  * Dónde tocar:
- *  - Qué dice cada estado: textos() de este archivo.
+ *  - Qué dice cada estado: textos() de este archivo. El de "aprobada" le pide cargar la cuenta de cobro (con el botón a
+ *    /cuenta) mientras no la haya cargado; si ya la tiene, se lo dice y no se la pide de nuevo.
  *  - El aspecto: resources/views/emails/estado-de-inscripcion.blade.php y el marco en resources/views/vendor/mail.
  */
 class EstadoDeInscripcionCambiado extends Mailable implements ShouldQueue
@@ -52,8 +53,19 @@ class EstadoDeInscripcionCambiado extends Mailable implements ShouldQueue
                 'texto' => $this->textos()['texto'],
                 'observacion' => filled($this->observacion) ? trim($this->observacion) : null,
                 'urlPanel' => route('panel'),
+                'urlCuenta' => $this->hayQueCargarLaCuenta() ? route('cuenta') : null,
             ],
         );
+    }
+
+    /**
+     * Si la beca está aprobada y el alumno todavía no cargó su cuenta de cobro. Es una sola cuenta por inscripción:
+     * si ya la cargó (por ejemplo con otra beca aprobada antes), no se la vuelve a pedir.
+     */
+    private function hayQueCargarLaCuenta(): bool
+    {
+        return $this->becaPedida->status === ScholarshipStatus::Aprobada
+            && $this->inscripcion->payment_account_id === null;
     }
 
     /**
@@ -74,7 +86,9 @@ class EstadoDeInscripcionCambiado extends Mailable implements ShouldQueue
             ],
             ScholarshipStatus::Aprobada => [
                 'titulo' => '¡Tu beca fue aprobada!',
-                'texto' => 'Tenemos buenas noticias: tu beca fue aprobada. Entrá a tu panel para ver los pasos que siguen.',
+                'texto' => $this->hayQueCargarLaCuenta()
+                    ? 'Tenemos buenas noticias: tu beca fue aprobada. Para poder pagártela, tenés que cargar tu cuenta de cobro: el CBU de una cuenta del Banco Provincia a nombre tuyo, de tu madre o de tu padre, y una captura donde se vea el número. Es una sola cuenta para todas tus becas aprobadas, así que la cargás una única vez.'
+                    : 'Tenemos buenas noticias: tu beca fue aprobada. Ya tenés tu cuenta de cobro cargada (es una sola para todas tus becas aprobadas), así que no tenés que hacer nada más.',
             ],
             ScholarshipStatus::Rechazada => [
                 'titulo' => 'Tu inscripción no fue aprobada',
