@@ -13,7 +13,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * La revisión de la cuenta de cobro por parte de la administración. Quien tiene el permiso `ver_cuentas` ve el
  * CBU COMPLETO junto a la imagen que subió el alumno, los compara, y la verifica o la rechaza con un motivo
- * (el alumno lo lee y vuelve a cargarla). Solo las cuentas verificadas se pasan al sistema de subsidios.
+ * (el alumno lo lee y vuelve a cargarla). Es a pedido, cuando hay un reclamo o falla un pago: NO es un paso obligatorio,
+ * las cuentas sin verificar también pasan al sistema de subsidios.
  *
  * Es el único lugar que muestra el CBU entero. Cada vez que se consulta queda un evento en el historial
  * (quién y cuándo), y el número NUNCA se escribe en el historial. Se puede cambiar de opinión: una cuenta

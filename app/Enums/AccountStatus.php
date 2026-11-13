@@ -4,7 +4,7 @@ namespace App\Enums;
 
 /**
  * Revisión de una cuenta de cobro por parte de la administración: alguien compara el CBU escrito con la imagen
- * que subió el alumno. Solo las cuentas verificadas se tienen que pasar al sistema de subsidios.
+ * que subió el alumno.
  */
 enum AccountStatus: string
 {
@@ -15,7 +15,7 @@ enum AccountStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Pendiente => 'Sin revisar',
+            self::Pendiente => 'Sin verificar',
             self::Verificada => 'Verificada',
             self::Rechazada => 'Rechazada',
         };

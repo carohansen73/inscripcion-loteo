@@ -38,9 +38,11 @@
                         Cargá la cuenta de nuevo acá abajo.
                     </p>
                 @else
-                    <p class="mt-2">Estado: <strong>{{ $cuentaActual['estado']->label() }}</strong>. La administración compara el CBU con la imagen para asegurarse de que no haya errores de tipeo.</p>
+                    @if ($cuentaActual['estado'] === \App\Enums\AccountStatus::Verificada)
+                        <p class="mt-2">La administración ya revisó esta cuenta y está todo bien.</p>
+                    @endif
                 @endif
-                <p class="mt-2 text-slate-500">Si el CBU está mal o querés cobrar en otra cuenta, cargá la nueva acá abajo: reemplaza a esta y la administración la vuelve a revisar.</p>
+                <p class="mt-2 text-slate-500">Si el CBU está mal o querés cobrar en otra cuenta, cargá la nueva acá abajo: reemplaza a esta. Revisá bien el CBU antes de guardar: si está mal, el pago no te va a llegar.</p>
             </div>
         @endif
 

@@ -389,12 +389,15 @@ class RevisionDeCuentasTest extends TestCase
             ->assertSee('Falta un número del CBU');
     }
 
-    public function test_el_panel_del_alumno_dice_si_esta_pendiente_o_verificada(): void
+    public function test_el_panel_del_alumno_avisa_solo_si_ya_fue_verificada(): void
     {
         $alumno = User::factory()->create();
         $inscripcion = $this->inscripcionConCuenta(ScholarshipStatus::Aprobada, $alumno);
 
-        $this->actingAs($alumno)->get(route('panel'))->assertSee('La administración la va a revisar.');
+        $this->actingAs($alumno)->get(route('panel'))
+            ->assertSee('CBU terminado en '.substr($this->cbu, -4))
+            ->assertDontSee('Ya la revisamos')
+            ->assertDontSee('va a revisar');
 
         $this->actingAs($this->superadmin())
             ->post(route('admin.cuentas.verificar', [$inscripcion, $inscripcion->payment_account_id]));

@@ -1,6 +1,7 @@
 {{--
     Revisión de la cuenta de cobro: el CBU que escribió el alumno junto a la imagen que subió, para compararlos
-    a ojo. Quien revisa la verifica, o la rechaza con un motivo (el alumno lo lee y la vuelve a cargar).
+    a ojo cuando hay un reclamo o falló un pago (no se revisan todas). Quien revisa la verifica, o la rechaza con un
+    motivo (el alumno lo lee y la vuelve a cargar).
     Solo entra quien tiene el permiso `ver_cuentas`; cada vez que se abre queda anotado en el historial.
 
     Dónde tocar: cómo se muestra el CBU, en RevisionCuentasService::formatear; los permisos, en routes/web.php.

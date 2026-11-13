@@ -36,7 +36,9 @@
                             @endif
                         @elseif ($cuenta['cargada'])
                             CBU terminado en {{ $cuenta['ultimos_digitos'] }}@if ($cuenta['titular']), titular {{ $cuenta['titular'] }}@endif.
-                            {{ $cuenta['estado'] === \App\Enums\AccountStatus::Verificada ? 'Ya la revisamos y está todo bien.' : 'La administración la va a revisar.' }}
+                            @if ($cuenta['estado'] === \App\Enums\AccountStatus::Verificada)
+                                Ya la revisamos y está todo bien.
+                            @endif
                             Es una sola cuenta para todas tus becas aprobadas.
                         @else
                             Te aprobaron una beca. Para poder pagártela, cargá el CBU de tu cuenta del Banco Provincia.

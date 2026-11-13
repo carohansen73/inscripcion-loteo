@@ -338,7 +338,7 @@
                 @can(UserPermission::VerCuentas->value)
                     <a href="{{ route('admin.cuentas.ver', $inscripcion) }}"
                        class="mt-4 inline-block rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Revisar la cuenta (ver el CBU y la imagen)</a>
-                    <p class="mt-1 text-xs text-slate-500">Mirar el CBU completo queda registrado en el historial.</p>
+                    <p class="mt-1 text-xs text-slate-500">Para cuando hay un reclamo o falló un pago. Mirar el CBU completo queda registrado en el historial.</p>
                 @else
                     <p class="mt-3 text-xs text-slate-500">Para ver el CBU completo y la imagen hace falta un permiso especial.</p>
                 @endcan
