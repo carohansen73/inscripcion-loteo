@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Enums\HouseholdRelationship;
+use App\Enums\FamilySlot;
 use App\Enums\InscriptionEventType;
 use App\Enums\ScholarshipStatus;
 use App\Exceptions\InscriptionNotAllowedException;
@@ -38,7 +38,7 @@ class EnvioService
         'first_name', 'last_name', 'cuil', 'birth_date', 'sex', 'marital_status', 'phone', 'street', 'street_number', 'city',
     ];
 
-    /** Datos de madre, padre o responsable (en `people`). */
+    /** Datos de madre o padre, o tutora o tutor (en `people`). */
     private const FAMILIAR_OBLIGATORIO = [
         'first_name', 'last_name', 'cuil', 'birth_date', 'sex', 'street', 'street_number', 'city',
     ];
@@ -61,8 +61,8 @@ class EnvioService
 
         $claves = ['identidad', 'estudios'];
 
-        foreach ($this->familia->vinculosAPedir($inscripcion) as $vinculo) {
-            $claves[] = $vinculo->value;
+        foreach ($this->familia->casillerosAPedir($inscripcion) as $casillero) {
+            $claves[] = $casillero->value;
         }
 
         if ($tipo?->pideDatosExtra()) {
@@ -173,7 +173,7 @@ class EnvioService
                 && $inscripcion->has_vehicle !== null
                 && $this->lleno($inscripcion->occupation)
                 && $inscripcion->declared_income !== null,
-            default => $this->familiarCompleto($inscripcion, HouseholdRelationship::from($clave), $tipo?->asksParentIncome() === true),
+            default => $this->familiarCompleto($inscripcion, FamilySlot::from($clave), $tipo?->asksParentIncome() === true),
         };
     }
 
@@ -192,9 +192,9 @@ class EnvioService
         return ! $this->inscripciones->pideValorDelPasaje($inscripcion) || $inscripcion->ticket_price !== null;
     }
 
-    private function familiarCompleto(Inscription $inscripcion, HouseholdRelationship $vinculo, bool $pideIngresos): bool
+    private function familiarCompleto(Inscription $inscripcion, FamilySlot $casillero, bool $pideIngresos): bool
     {
-        $miembro = $this->familia->obtener($inscripcion, $vinculo);
+        $miembro = $this->familia->obtener($inscripcion, $casillero);
 
         if ($miembro === null) {
             return false;

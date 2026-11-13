@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\MaritalStatus;
 use App\Enums\Sex;
 use Database\Factories\PersonFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * Datos fijos de una persona (alumno, madre, padre, responsable, hijo). Lo que se declara cada año
+ * Datos fijos de una persona (alumno, madre, padre, hijo). Lo que se declara cada año
  * vive en la inscripción.
  */
 class Person extends Model
@@ -49,6 +50,24 @@ class Person extends Model
             'sex' => Sex::class,
             'marital_status' => MaritalStatus::class,
         ];
+    }
+
+    /**
+     * Busca por nombre, apellido, "nombre apellido", DNI o CUIL (cualquier parte del texto). Los % y _ que
+     * escriba quien busca se toman como texto, no como comodines.
+     *
+     * @param  Builder<Person>  $consulta
+     */
+    public function scopeBuscar(Builder $consulta, string $texto): void
+    {
+        $patron = '%'.addcslashes($texto, '%_\\').'%';
+
+        $consulta->where(fn (Builder $persona) => $persona
+            ->where('first_name', 'like', $patron)
+            ->orWhere('last_name', 'like', $patron)
+            ->orWhereRaw("concat(first_name, ' ', last_name) like ?", [$patron])
+            ->orWhere('document_number', 'like', $patron)
+            ->orWhere('cuil', 'like', $patron));
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\HouseholdRelationship;
 use App\Enums\ScholarshipStatus;
 use Database\Factories\InscriptionFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -10,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Inscripción de un alumno en una convocatoria (lo común a las dos becas). No tiene estado propio:
@@ -61,6 +63,60 @@ class Inscription extends Model
             'status',
             array_map(fn (ScholarshipStatus $estado) => $estado->value, ScholarshipStatus::enviadas()),
         ));
+    }
+
+    /**
+     * Inscripciones de renovación: el alumno ya tuvo una beca aprobada en otra convocatoria. Es la misma regla
+     * con la que se deciden los documentos que se piden (ver `DocumentosService`).
+     *
+     * @param  Builder<Inscription>  $consulta
+     */
+    public function scopeRenovacion(Builder $consulta): void
+    {
+        $consulta->whereExists(fn ($anteriores) => $anteriores
+            ->select(DB::raw(1))
+            ->from('inscriptions as anteriores')
+            ->whereColumn('anteriores.applicant_person_id', 'inscriptions.applicant_person_id')
+            ->whereColumn('anteriores.call_id', '!=', 'inscriptions.call_id')
+            ->whereNull('anteriores.deleted_at')
+            ->whereExists(fn ($becas) => $becas
+                ->select(DB::raw(1))
+                ->from('inscription_scholarships as becas_anteriores')
+                ->whereColumn('becas_anteriores.inscription_id', 'anteriores.id')
+                ->where('becas_anteriores.status', ScholarshipStatus::Aprobada->value)));
+    }
+
+    /**
+     * Inscripciones con hermanos: otra inscripción ya enviada, de la misma convocatoria, que comparte madre,
+     * padre (la misma persona, que se reutiliza por DNI). Los hijos del alumno no cuentan.
+     *
+     * @param  Builder<Inscription>  $consulta
+     */
+    public function scopeConHermanos(Builder $consulta): void
+    {
+        $progenitores = array_map(fn (HouseholdRelationship $vinculo) => $vinculo->value, HouseholdRelationship::progenitores());
+        $enviadas = array_map(fn (ScholarshipStatus $estado) => $estado->value, ScholarshipStatus::enviadas());
+
+        $consulta->whereExists(fn ($propios) => $propios
+            ->select(DB::raw(1))
+            ->from('household_members as propios')
+            ->whereColumn('propios.inscription_id', 'inscriptions.id')
+            ->whereIn('propios.relationship', $progenitores)
+            ->whereNotNull('propios.person_id')
+            ->whereExists(fn ($ajenos) => $ajenos
+                ->select(DB::raw(1))
+                ->from('household_members as ajenos')
+                ->join('inscriptions as otras', 'otras.id', '=', 'ajenos.inscription_id')
+                ->whereColumn('ajenos.person_id', 'propios.person_id')
+                ->whereColumn('ajenos.inscription_id', '!=', 'propios.inscription_id')
+                ->whereIn('ajenos.relationship', $progenitores)
+                ->whereColumn('otras.call_id', 'inscriptions.call_id')
+                ->whereNull('otras.deleted_at')
+                ->whereExists(fn ($becas) => $becas
+                    ->select(DB::raw(1))
+                    ->from('inscription_scholarships as becas_ajenas')
+                    ->whereColumn('becas_ajenas.inscription_id', 'otras.id')
+                    ->whereIn('becas_ajenas.status', $enviadas))));
     }
 
     public function call(): BelongsTo

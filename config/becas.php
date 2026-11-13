@@ -8,7 +8,7 @@ return [
     |--------------------------------------------------------------------------
     |
     | Por debajo de esta edad, la beca de Transporte pide los datos de un
-    | progenitor o responsable. Ver App\Enums\ScholarshipType.
+    | madre o padre (o tutora o tutor). Ver App\Enums\ScholarshipType.
     |
     */
 

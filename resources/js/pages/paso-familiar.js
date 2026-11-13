@@ -1,7 +1,7 @@
 /**
- * Paso de madre, padre o responsable: precarga lo ya cargado y lo guarda sin recargar la página.
+ * Paso de madre, padre o el de Transporte: precarga lo ya cargado y lo guarda sin recargar la página.
  *
- * Habla con la API:  GET y PUT  /api/inscription/family/{madre|padre|responsable}   (ver routes/api.php)
+ * Habla con la API:  GET y PUT  /api/inscription/family/{madre|padre|progenitor}   (ver routes/api.php)
  * La pantalla es resources/views/student/inscription/family.blade.php, que pasa las URLs por data-*.
  */
 import { http } from '../lib/http.js';

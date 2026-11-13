@@ -10,7 +10,6 @@ enum DocumentSubject: string
     case Alumno = 'alumno';
     case Madre = 'madre';
     case Padre = 'padre';
-    case Responsable = 'responsable';
     case Hijo = 'hijo';
 
     /** Texto para las pantallas (por ejemplo, el detalle del panel de administración). */
@@ -20,7 +19,6 @@ enum DocumentSubject: string
             self::Alumno => 'Alumno',
             self::Madre => 'Madre o tutora',
             self::Padre => 'Padre o tutor',
-            self::Responsable => 'Responsable',
             self::Hijo => 'Hijo',
         };
     }

@@ -1,7 +1,7 @@
 {{--
-    Paso de madre, padre o responsable (la misma pantalla para los tres: cambia $vinculo).
+    Paso de madre, padre o el de Transporte (la misma pantalla para los tres: cambia $casillero).
     La página solo dibuja el formulario vacío: los datos se cargan y se guardan desde el navegador con
-    resources/js/pages/paso-familiar.js (API: /api/inscription/family/{vinculo}, ver routes/api.php).
+    resources/js/pages/paso-familiar.js (API: /api/inscription/family/{casillero}, ver routes/api.php).
 
     Dónde tocar:
      - Qué campos se piden y sus reglas: FamilyMemberRequest. Si agregás uno, también va en FamilyMemberResource.
@@ -9,30 +9,30 @@
      - Ocupación e ingresos: solo si la beca los exige ($pideIngresos).
 --}}
 <x-app-layout>
-    <x-inscripcion.marco :marco="$marco" :titulo="$vinculo->titulo()">
+    <x-inscripcion.marco :marco="$marco" :titulo="$casillero->titulo()">
         <p class="mt-2 text-slate-600">Los campos con <span class="text-brand">*</span> son obligatorios.</p>
 
         <form id="family-form" novalidate class="mt-8 space-y-8"
-              data-api-url="{{ route('api.family.show', $vinculo->value) }}"
+              data-api-url="{{ route('api.family.show', $casillero->value) }}"
               data-url-siguiente="{{ $marco['urlSiguiente'] }}">
 
             <p data-form-message role="status" class="rounded-xl px-4 py-3 text-sm" hidden></p>
 
-            {{-- Solo en Transporte: quién es la persona responsable del alumno menor. --}}
+            {{-- Solo en Transporte: si el alumno menor carga a su madre o a su padre (o tutora o tutor). --}}
             @if ($vinculosParaElegir)
                 <fieldset class="grid gap-4" disabled data-form-body>
-                    <legend class="sr-only">¿Quién es tu responsable?</legend>
+                    <legend class="sr-only">¿A quién vas a cargar?</legend>
 
                     <p class="text-slate-600">
-                        Como sos menor de edad, tenés que cargar a una persona adulta responsable de vos.
-                        Puede ser tu madre, tu padre u otra persona (por ejemplo, un tutor).
+                        Como sos menor de edad, tenés que cargar los datos de tu madre o de tu padre.
+                        Si vivís con una tutora o un tutor, cargala o cargalo en la opción que corresponda.
                     </p>
 
-                    <x-ui.field name="relationship" label="¿Quién es?" required>
+                    <x-ui.field name="relationship" label="¿A quién vas a cargar?" required>
                         <x-ui.select id="relationship" name="relationship">
                             <option value="">Seleccioná una opción</option>
                             @foreach ($vinculosParaElegir as $opcion)
-                                <option value="{{ $opcion->value }}">{{ $opcion->comoResponsable() }}</option>
+                                <option value="{{ $opcion->value }}">{{ $opcion->enPrimeraPersona() }}</option>
                             @endforeach
                         </x-ui.select>
                     </x-ui.field>
@@ -150,7 +150,7 @@
                 @endif
             </div>
 
-            <x-inscripcion.documentos :paso="$vinculo->value" />
+            <x-inscripcion.documentos :paso="$casillero->value" />
 
             <x-inscripcion.botones />
         </form>

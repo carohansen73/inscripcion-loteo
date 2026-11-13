@@ -254,12 +254,12 @@ class DetalleDeInscripcionTest extends TestCase
     {
         $alumno = Person::factory()->complete()->create();
         $inscripcion = $this->inscripcion(alumno: $alumno);
-        $anterior = $this->inscripcion(ScholarshipStatus::Aprobada, alumno: $alumno, convocatoria: Call::factory()->create(['year' => 2031]));
-        $borrador = $this->inscripcion(ScholarshipStatus::Borrador, alumno: $alumno, convocatoria: Call::factory()->create(['year' => 2032]));
+        $anterior = $this->inscripcion(ScholarshipStatus::Aprobada, alumno: $alumno, convocatoria: Call::factory()->create(['year' => 2021]));
+        $borrador = $this->inscripcion(ScholarshipStatus::Borrador, alumno: $alumno, convocatoria: Call::factory()->create(['year' => 2022]));
 
         $this->ver($inscripcion)->assertOk()
             ->assertSee('Otras convocatorias del alumno')
-            ->assertSee('2031 · '.$anterior->reference)
+            ->assertSee('2021 · '.$anterior->reference)
             ->assertSee(route('admin.inscripciones.ver', $anterior), false)
             ->assertDontSee($borrador->reference);
     }

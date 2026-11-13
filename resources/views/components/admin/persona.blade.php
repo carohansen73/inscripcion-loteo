@@ -1,5 +1,5 @@
 {{--
-    Ficha con los datos fijos de una persona (alumno, madre, padre, responsable o hijo).
+    Ficha con los datos fijos de una persona (alumno, madre, padre o hijo).
     Uso:  <x-admin.persona :persona="$inscripcion->applicant" />
     Dónde tocar: agregar o sacar un <x-admin.dato> para cambiar qué datos se muestran.
 --}}

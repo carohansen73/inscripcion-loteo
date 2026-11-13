@@ -58,6 +58,11 @@
                         <p class="px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-slate-500">Inscripciones</p>
                         <x-admin.enlace :href="route('admin.inscripciones.estudio')" activa="admin.inscripciones.estudio">Estudio</x-admin.enlace>
                         <x-admin.enlace :href="route('admin.inscripciones.transporte')" activa="admin.inscripciones.transporte">Transporte</x-admin.enlace>
+                        <x-admin.enlace :href="route('admin.no-inscriptos')" activa="admin.no-inscriptos">No inscriptos</x-admin.enlace>
+                    @endcan
+
+                    @can(UserPermission::VerBorradores->value)
+                        <x-admin.enlace :href="route('admin.borradores.index')" activa="admin.borradores.*">Borradores</x-admin.enlace>
                     @endcan
                 </nav>
 

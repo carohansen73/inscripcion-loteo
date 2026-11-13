@@ -7,9 +7,11 @@ use App\Models\Call;
 use App\Models\Inscription;
 use App\Models\InscriptionScholarship;
 use App\Models\Scholarship;
+use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator as Paginador;
+use Illuminate\Support\Collection;
 
 /**
  * El listado de inscripciones del panel de administración: las becas pedidas de una beca (Estudio o
@@ -24,7 +26,7 @@ class BandejaService
     private const POR_PAGINA = 25;
 
     /**
-     * @param  array{buscar?: string, estado?: string, institucion?: int}  $filtros
+     * @param  array{buscar?: string, estado?: string, institucion?: int, revisada_por?: string, renovacion?: string, hermanos?: string}  $filtros
      * @return LengthAwarePaginator<int, InscriptionScholarship>
      */
     public function listar(Scholarship $beca, array $filtros): LengthAwarePaginator
@@ -35,10 +37,7 @@ class BandejaService
             return new Paginador([], 0, self::POR_PAGINA);
         }
 
-        $consulta = InscriptionScholarship::query()
-            ->where('scholarship_id', $beca->id)
-            ->whereIn('status', array_map(fn (ScholarshipStatus $estado) => $estado->value, ScholarshipStatus::enviadas()))
-            ->whereHas('inscription', fn (Builder $inscripcion) => $inscripcion->where('call_id', $convocatoria->id))
+        $consulta = $this->enviadasDeLaConvocatoria($beca)
             ->with(['inscription.applicant', 'inscription.institution', 'decidedBy']);
 
         $this->aplicarFiltros($consulta, $filtros);
@@ -52,11 +51,73 @@ class BandejaService
     }
 
     /**
+     * Cuántas becas enviadas hay en cada estado (convocatoria actual), para los botones de arriba del listado.
+     * No depende de los demás filtros: es siempre el total de esa beca.
+     *
+     * @return array<string, int> estado => cantidad (con todos los estados, aunque sea 0)
+     */
+    public function contarPorEstado(Scholarship $beca): array
+    {
+        $cantidades = $this->enviadasDeLaConvocatoria($beca)
+            ->selectRaw('status, count(*) as cantidad')
+            ->groupBy('status')
+            ->pluck('cantidad', 'status');
+
+        $resultado = [];
+
+        foreach (ScholarshipStatus::enviadas() as $estado) {
+            $resultado[$estado->value] = (int) $cantidades->get($estado->value, 0);
+        }
+
+        return $resultado;
+    }
+
+    /**
+     * Los administradores que ya decidieron alguna beca de este listado (para el filtro "revisada por").
+     *
+     * @return Collection<int, User>
+     */
+    public function revisores(Scholarship $beca): Collection
+    {
+        return User::query()
+            ->whereIn('id', $this->enviadasDeLaConvocatoria($beca)->whereNotNull('decided_by')->select('decided_by'))
+            ->orderBy('email')
+            ->get(['id', 'email']);
+    }
+
+    /**
+     * Las becas pedidas de esa beca, ya enviadas, en la convocatoria actual (sin convocatoria, ninguna).
+     *
+     * @return Builder<InscriptionScholarship>
+     */
+    private function enviadasDeLaConvocatoria(Scholarship $beca): Builder
+    {
+        return InscriptionScholarship::query()
+            ->where('scholarship_id', $beca->id)
+            ->whereIn('status', array_map(fn (ScholarshipStatus $estado) => $estado->value, ScholarshipStatus::enviadas()))
+            ->whereHas('inscription', fn (Builder $inscripcion) => $inscripcion->where('call_id', Call::current()?->id));
+    }
+
+    /**
      * @param  Builder<InscriptionScholarship>  $consulta
-     * @param  array{buscar?: string, estado?: string, institucion?: int}  $filtros
+     * @param  array{buscar?: string, estado?: string, institucion?: int, revisada_por?: string, renovacion?: string, hermanos?: string}  $filtros
      */
     private function aplicarFiltros(Builder $consulta, array $filtros): void
     {
+        if (isset($filtros['revisada_por'])) {
+            $filtros['revisada_por'] === 'ninguno'
+                ? $consulta->whereNull('decided_by')
+                : $consulta->where('decided_by', (int) $filtros['revisada_por']);
+        }
+
+        foreach (['renovacion' => 'renovacion', 'hermanos' => 'conHermanos'] as $filtro => $scope) {
+            if (isset($filtros[$filtro])) {
+                $filtros[$filtro] === 'si'
+                    ? $consulta->whereHas('inscription', fn (Builder $inscripcion) => $inscripcion->{$scope}())
+                    : $consulta->whereDoesntHave('inscription', fn (Builder $inscripcion) => $inscripcion->{$scope}());
+            }
+        }
+
         if (isset($filtros['estado'])) {
             $consulta->where('status', $filtros['estado']);
         }
@@ -69,14 +130,9 @@ class BandejaService
             $texto = '%'.addcslashes($filtros['buscar'], '%_\\').'%';
 
             // Cada palabra puede estar en el nombre, el apellido, el DNI, el CUIL o el número de inscripción.
-            $consulta->whereHas('inscription', function (Builder $inscripcion) use ($texto) {
+            $consulta->whereHas('inscription', function (Builder $inscripcion) use ($texto, $filtros) {
                 $inscripcion->where('reference', 'like', $texto)
-                    ->orWhereHas('applicant', fn (Builder $persona) => $persona
-                        ->where('first_name', 'like', $texto)
-                        ->orWhere('last_name', 'like', $texto)
-                        ->orWhereRaw("concat(first_name, ' ', last_name) like ?", [$texto])
-                        ->orWhere('document_number', 'like', $texto)
-                        ->orWhere('cuil', 'like', $texto));
+                    ->orWhereHas('applicant', fn (Builder $persona) => $persona->buscar($filtros['buscar']));
             });
         }
     }

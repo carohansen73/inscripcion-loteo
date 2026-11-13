@@ -17,7 +17,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * API de madre, padre y responsable: GET y PUT /api/inscription/family/{vinculo}.
+ * API de madre y padre (o tutora y tutor): GET y PUT /api/inscription/family/{casillero}.
  */
 class FamilyMemberApiTest extends TestCase
 {
@@ -96,13 +96,21 @@ class FamilyMemberApiTest extends TestCase
         $this->actingAs($this->usuario)->getJson($this->url('tio'))->assertNotFound();
     }
 
-    public function test_estudio_no_pide_responsable_ni_hijo(): void
+    public function test_estudio_no_pide_el_casillero_de_transporte(): void
     {
         $this->pedirBeca('study');
 
-        foreach (['responsable', 'hijo'] as $vinculo) {
-            $this->actingAs($this->usuario)->getJson($this->url($vinculo))->assertForbidden();
-            $this->actingAs($this->usuario)->putJson($this->url($vinculo), $this->datos())->assertForbidden();
+        $this->actingAs($this->usuario)->getJson($this->url('progenitor'))->assertForbidden();
+        $this->actingAs($this->usuario)->putJson($this->url('progenitor'), $this->datos())->assertForbidden();
+    }
+
+    public function test_no_existen_los_casilleros_de_hijo_ni_de_responsable(): void
+    {
+        $this->pedirBeca('study');
+
+        foreach (['responsable', 'hijo'] as $casillero) {
+            $this->actingAs($this->usuario)->getJson($this->url($casillero))->assertNotFound();
+            $this->actingAs($this->usuario)->putJson($this->url($casillero), $this->datos())->assertNotFound();
         }
     }
 
@@ -111,7 +119,7 @@ class FamilyMemberApiTest extends TestCase
         $this->usuario->person->update(['birth_date' => '2000-01-01']);
         $this->pedirBeca('transport');
 
-        foreach (['madre', 'padre', 'responsable'] as $vinculo) {
+        foreach (['madre', 'padre', 'progenitor'] as $vinculo) {
             $this->actingAs($this->usuario)->putJson($this->url($vinculo), $this->datos())->assertForbidden();
         }
     }
@@ -402,29 +410,29 @@ class FamilyMemberApiTest extends TestCase
 
     /* ------------------------------ Transporte ------------------------------ */
 
-    public function test_transporte_con_un_alumno_menor_carga_al_responsable_sin_ingresos(): void
+    public function test_transporte_con_un_alumno_menor_carga_a_su_padre_sin_ingresos(): void
     {
         $this->usuario->person->update(['birth_date' => now()->subYears(16)->format('Y-m-d')]);
         $this->pedirBeca('transport');
 
         $this->actingAs($this->usuario)
-            ->putJson($this->url('responsable'), $this->datosDeResponsable('responsable'))
+            ->putJson($this->url('progenitor'), $this->datosDeProgenitor('padre'))
             ->assertOk()
-            ->assertJsonPath('data.relationship', 'responsable');
+            ->assertJsonPath('data.relationship', 'padre');
 
         $this->assertDatabaseHas('household_members', [
-            'relationship' => HouseholdRelationship::Responsable->value,
+            'relationship' => HouseholdRelationship::Padre->value,
             'occupation' => null,
             'declared_income' => null,
         ]);
     }
 
     /**
-     * Cuerpo válido para el casillero del responsable (sin ocupación ni ingresos, con el vínculo elegido).
+     * Cuerpo válido para el casillero de Transporte (sin ocupación ni ingresos, con el vínculo elegido).
      *
      * @return array<string, mixed>
      */
-    private function datosDeResponsable(string $vinculo, string $dni = '20111222'): array
+    private function datosDeProgenitor(string $vinculo, string $dni = '20111222'): array
     {
         $datos = $this->datos($dni, ['relationship' => $vinculo]);
         unset($datos['occupation'], $datos['declared_income']);
@@ -438,26 +446,26 @@ class FamilyMemberApiTest extends TestCase
         $this->pedirBeca('transport');
     }
 
-    public function test_transporte_el_responsable_puede_ser_la_madre_y_se_guarda_como_madre(): void
+    public function test_transporte_la_persona_puede_ser_la_madre_y_se_guarda_como_madre(): void
     {
         $this->alumnoMenorDeTransporte();
 
         $this->actingAs($this->usuario)
-            ->putJson($this->url('responsable'), $this->datosDeResponsable('madre'))
+            ->putJson($this->url('progenitor'), $this->datosDeProgenitor('madre'))
             ->assertOk()
             ->assertJsonPath('data.relationship', 'madre');
 
         $this->assertDatabaseHas('household_members', ['relationship' => 'madre']);
-        $this->assertDatabaseMissing('household_members', ['relationship' => 'responsable']);
+        $this->assertSame(1, HouseholdMember::count());
     }
 
-    public function test_transporte_exige_decir_quien_es_y_solo_acepta_madre_padre_o_responsable(): void
+    public function test_transporte_exige_decir_quien_es_y_solo_acepta_madre_o_padre(): void
     {
         $this->alumnoMenorDeTransporte();
 
-        foreach ([null, 'hijo', 'tio'] as $vinculo) {
+        foreach ([null, 'hijo', 'tio', 'responsable'] as $vinculo) {
             $this->actingAs($this->usuario)
-                ->putJson($this->url('responsable'), $this->datosDeResponsable($vinculo ?? ''))
+                ->putJson($this->url('progenitor'), $this->datosDeProgenitor($vinculo ?? ''))
                 ->assertUnprocessable()
                 ->assertJsonValidationErrors(['relationship']);
         }
@@ -466,11 +474,11 @@ class FamilyMemberApiTest extends TestCase
     public function test_transporte_cambiar_el_vinculo_de_la_misma_persona_no_la_duplica(): void
     {
         $this->alumnoMenorDeTransporte();
-        $url = $this->url('responsable');
+        $url = $this->url('progenitor');
 
-        $this->actingAs($this->usuario)->putJson($url, $this->datosDeResponsable('madre'))->assertOk();
+        $this->actingAs($this->usuario)->putJson($url, $this->datosDeProgenitor('madre'))->assertOk();
         // Mismo DNI, ahora dice que es el padre: no es "otro familiar", es la misma persona.
-        $this->actingAs($this->usuario)->putJson($url, $this->datosDeResponsable('padre'))->assertOk();
+        $this->actingAs($this->usuario)->putJson($url, $this->datosDeProgenitor('padre'))->assertOk();
 
         $this->assertSame(1, HouseholdMember::count());
         $this->assertDatabaseHas('household_members', ['relationship' => 'padre']);
@@ -479,9 +487,9 @@ class FamilyMemberApiTest extends TestCase
     public function test_transporte_devuelve_lo_ya_cargado_con_su_vinculo(): void
     {
         $this->alumnoMenorDeTransporte();
-        $this->actingAs($this->usuario)->putJson($this->url('responsable'), $this->datosDeResponsable('padre'))->assertOk();
+        $this->actingAs($this->usuario)->putJson($this->url('progenitor'), $this->datosDeProgenitor('padre'))->assertOk();
 
-        $this->actingAs($this->usuario)->getJson($this->url('responsable'))
+        $this->actingAs($this->usuario)->getJson($this->url('progenitor'))
             ->assertOk()
             ->assertJsonPath('data.relationship', 'padre')
             ->assertJsonPath('data.document_number', '20111222');
@@ -490,18 +498,35 @@ class FamilyMemberApiTest extends TestCase
     public function test_si_primero_pidio_transporte_la_madre_cargada_se_reutiliza_en_estudio(): void
     {
         $this->alumnoMenorDeTransporte();
-        $this->actingAs($this->usuario)->putJson($this->url('responsable'), $this->datosDeResponsable('madre'))->assertOk();
+        $this->actingAs($this->usuario)->putJson($this->url('progenitor'), $this->datosDeProgenitor('madre'))->assertOk();
 
         $this->pedirBeca('study');
 
         $this->actingAs($this->usuario)->getJson($this->url('madre'))
             ->assertOk()
             ->assertJsonPath('data.document_number', '20111222');
-        // Rige Estudio: ya no se pide el casillero del responsable.
-        $this->actingAs($this->usuario)->getJson($this->url('responsable'))->assertForbidden();
+        // Rige Estudio: ya no se pide el casillero de Transporte.
+        $this->actingAs($this->usuario)->getJson($this->url('progenitor'))->assertForbidden();
     }
 
-    public function test_no_se_pisan_la_madre_y_el_padre_de_estudio_al_cargar_un_responsable(): void
+    public function test_si_primero_pidio_estudio_la_madre_cargada_se_reutiliza_en_transporte(): void
+    {
+        $this->usuario->person->update(['birth_date' => now()->subYears(16)->format('Y-m-d')]);
+        $estudio = $this->pedirBeca('study');
+        $this->pedirBeca('transport');
+
+        $this->actingAs($this->usuario)->putJson($this->url('madre'), $this->datos('20111222'))->assertOk();
+
+        // Retira Estudio: queda solo Transporte y se pide el casillero de Transporte, con la madre ya cargada.
+        app(InscriptionService::class)->withdraw($this->usuario, $estudio);
+
+        $this->actingAs($this->usuario)->getJson($this->url('progenitor'))
+            ->assertOk()
+            ->assertJsonPath('data.relationship', 'madre')
+            ->assertJsonPath('data.document_number', '20111222');
+    }
+
+    public function test_en_transporte_no_se_pisa_al_padre_ya_cargado_al_cargar_a_la_madre(): void
     {
         $this->usuario->person->update(['birth_date' => now()->subYears(16)->format('Y-m-d')]);
         $estudio = $this->pedirBeca('study');
@@ -510,17 +535,18 @@ class FamilyMemberApiTest extends TestCase
         $this->actingAs($this->usuario)->putJson($this->url('madre'), $this->datos('20111222'))->assertOk();
         $this->actingAs($this->usuario)->putJson($this->url('padre'), $this->datos('20333444'))->assertOk();
 
-        // Retira Estudio: queda solo Transporte y vuelve a pedirse el responsable.
         app(InscriptionService::class)->withdraw($this->usuario, $estudio);
 
+        // Solo Transporte: elige a su madre con otra persona. Hay una sola madre por inscripción, así que
+        // se cambia la madre; el padre queda como estaba.
         $this->actingAs($this->usuario)
-            ->putJson($this->url('responsable'), $this->datosDeResponsable('responsable', '20555666'))
+            ->putJson($this->url('progenitor'), $this->datosDeProgenitor('madre', '20555666'))
             ->assertOk();
 
-        $this->assertSame(3, HouseholdMember::count());
+        $this->assertSame(2, HouseholdMember::count());
         $this->assertSame(
-            ['20111222', '20333444', '20555666'],
-            HouseholdMember::with('person')->get()->map(fn ($m) => $m->person->document_number)->sort()->values()->all(),
+            ['madre' => '20555666', 'padre' => '20333444'],
+            HouseholdMember::with('person')->get()->mapWithKeys(fn ($m) => [$m->relationship->value => $m->person->document_number])->sortKeys()->all(),
         );
     }
 
@@ -531,7 +557,7 @@ class FamilyMemberApiTest extends TestCase
 
         // is_absent se ignora: se siguen exigiendo los datos de la persona.
         $this->actingAs($this->usuario)
-            ->putJson($this->url('responsable'), ['is_absent' => 1, 'absence_reason' => 'fallecido'])
+            ->putJson($this->url('progenitor'), ['is_absent' => 1, 'absence_reason' => 'fallecido'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['document_number', 'cuil', 'first_name']);
     }

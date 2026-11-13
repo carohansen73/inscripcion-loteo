@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\AbsenceReason;
-use App\Enums\HouseholdRelationship;
+use App\Enums\FamilySlot;
 use App\Enums\Housing;
 use App\Enums\MaritalStatus;
 use App\Enums\Sex;
@@ -41,12 +41,12 @@ class InscriptionStepController extends Controller
 
     public function mother(Request $request, PasosService $pasos, InscriptionService $inscripciones): View|RedirectResponse
     {
-        return $this->familyScreen($request, HouseholdRelationship::Madre, $pasos, $inscripciones);
+        return $this->familyScreen($request, FamilySlot::Madre, $pasos, $inscripciones);
     }
 
     public function father(Request $request, PasosService $pasos, InscriptionService $inscripciones): View|RedirectResponse
     {
-        return $this->familyScreen($request, HouseholdRelationship::Padre, $pasos, $inscripciones);
+        return $this->familyScreen($request, FamilySlot::Padre, $pasos, $inscripciones);
     }
 
     public function extra(Request $request, PasosService $pasos): View|RedirectResponse
@@ -84,34 +84,35 @@ class InscriptionStepController extends Controller
         ]);
     }
 
-    public function guardian(Request $request, PasosService $pasos, InscriptionService $inscripciones): View|RedirectResponse
+    /**
+     * El paso de Transporte: el alumno menor carga a su madre o a su padre (o tutora o tutor).
+     */
+    public function parent(Request $request, PasosService $pasos, InscriptionService $inscripciones): View|RedirectResponse
     {
-        return $this->familyScreen($request, HouseholdRelationship::Responsable, $pasos, $inscripciones);
+        return $this->familyScreen($request, FamilySlot::Progenitor, $pasos, $inscripciones);
     }
 
     /**
-     * Pantalla de madre, padre o responsable: es la misma vista para los tres, cambia el vínculo.
+     * Pantalla de madre, padre o el casillero de Transporte: es la misma vista para los tres, cambia el casillero.
      */
-    private function familyScreen(Request $request, HouseholdRelationship $vinculo, PasosService $pasos, InscriptionService $inscripciones): View|RedirectResponse
+    private function familyScreen(Request $request, FamilySlot $casillero, PasosService $pasos, InscriptionService $inscripciones): View|RedirectResponse
     {
-        if (Gate::denies('cargarFamiliar', [Inscription::class, $vinculo])) {
+        if (Gate::denies('cargarFamiliar', [Inscription::class, $casillero])) {
             return redirect()->route('panel')->with('error', 'No tenés una inscripción abierta para completar.');
         }
 
         $tipo = $inscripciones->tipoQueRige($inscripciones->currentFor($request->user()));
 
         return view('student.inscription.family', [
-            'marco' => $pasos->marcoDe($request->user(), $vinculo->value),
-            'vinculo' => $vinculo,
+            'marco' => $pasos->marcoDe($request->user(), $casillero->value),
+            'casillero' => $casillero,
             // Solo Estudio permite madre/padre ausente y pide ocupación e ingresos.
             'permiteAusencia' => $tipo->allowsMissingParent(),
             'pideIngresos' => $tipo->asksParentIncome(),
             'sexes' => Sex::cases(),
             'motivos' => AbsenceReason::cases(),
-            // En Transporte el alumno dice si su responsable es la madre, el padre u otra persona.
-            'vinculosParaElegir' => $vinculo === HouseholdRelationship::Responsable
-                ? [HouseholdRelationship::Madre, HouseholdRelationship::Padre, HouseholdRelationship::Responsable]
-                : [],
+            // En Transporte el alumno elige si carga a su madre (o tutora) o a su padre (o tutor).
+            'vinculosParaElegir' => $casillero === FamilySlot::Progenitor ? $casillero->vinculosPosibles() : [],
         ]);
     }
 

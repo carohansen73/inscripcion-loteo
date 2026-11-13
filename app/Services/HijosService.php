@@ -109,7 +109,7 @@ class HijosService
 
     /**
      * Registra a la persona como hijo de la inscripción (si ya lo era, no hace nada).
-     * Si esa misma persona ya está cargada como madre, padre o responsable, avisa con un error.
+     * Si esa misma persona ya está cargada como madre o padre, avisa con un error.
      */
     private function vincularComoHijo(Inscription $inscripcion, Person $persona, int $posicion): void
     {

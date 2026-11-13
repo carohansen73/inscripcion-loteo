@@ -3,18 +3,18 @@
 namespace App\Http\Requests\Inscription;
 
 use App\Enums\AbsenceReason;
+use App\Enums\FamilySlot;
 use App\Enums\HouseholdRelationship;
 use App\Enums\Sex;
 use App\Models\Inscription;
 use App\Rules\Cuil;
-use App\Services\FamiliaService;
 use App\Services\InscriptionService;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Validación de madre, padre o responsable. Los campos y sus reglas están todos acá.
+ * Validación de madre (tutora) o padre (o tutor). Los campos y sus reglas están todos acá.
  *
  * Si la beca permite la ausencia (Estudio) y el alumno marca `is_absent`, solo se pide el motivo.
  * Ocupación e ingresos se piden solo si la beca los exige (Estudio).
@@ -25,7 +25,7 @@ class FamilyMemberRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return $this->user()->can('cargarFamiliar', [Inscription::class, $this->route('relationship')]);
+        return $this->user()->can('cargarFamiliar', [Inscription::class, $this->route('slot')]);
     }
 
     /**
@@ -60,9 +60,9 @@ class FamilyMemberRequest extends FormRequest
 
         $reglas = [];
 
-        // En Transporte el alumno dice quién es esa persona: su madre, su padre u otro responsable.
-        if ($this->route('relationship') === HouseholdRelationship::Responsable) {
-            $reglas['relationship'] = ['required', Rule::enum(HouseholdRelationship::class)->only(FamiliaService::VINCULOS_DE_UN_RESPONSABLE)];
+        // En Transporte el alumno dice quién es esa persona: su madre (o tutora) o su padre (o tutor).
+        if ($this->route('slot') === FamilySlot::Progenitor) {
+            $reglas['relationship'] = ['required', Rule::enum(HouseholdRelationship::class)->only(FamilySlot::Progenitor->vinculosPosibles())];
         }
 
         $reglas += [
@@ -138,13 +138,11 @@ class FamilyMemberRequest extends FormRequest
      */
     private function dnisYaCargados(): array
     {
-        /** @var HouseholdRelationship $casillero */
-        $casillero = $this->route('relationship');
+        /** @var FamilySlot $casillero */
+        $casillero = $this->route('slot');
 
-        // El casillero del responsable puede ser la madre o el padre: ninguno de los tres cuenta como "otro".
-        $propios = $casillero === HouseholdRelationship::Responsable
-            ? FamiliaService::VINCULOS_DE_UN_RESPONSABLE
-            : [$casillero];
+        // El casillero de Transporte puede ser la madre o el padre: ninguno de los dos cuenta como "otro".
+        $propios = $casillero->vinculosPosibles();
 
         $deLosOtros = $this->inscripcion()->householdMembers()
             ->whereNotIn('relationship', $propios)

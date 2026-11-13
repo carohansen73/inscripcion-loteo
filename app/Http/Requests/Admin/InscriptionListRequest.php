@@ -26,13 +26,17 @@ class InscriptionListRequest extends FormRequest
             'buscar' => ['nullable', 'string', 'max:100'],
             'estado' => ['nullable', Rule::in(array_map(fn (ScholarshipStatus $estado) => $estado->value, ScholarshipStatus::enviadas()))],
             'institucion' => ['nullable', 'integer', 'exists:institutions,id'],
+            // Un administrador (su id) o "ninguno" (las que todavía nadie decidió).
+            'revisada_por' => ['nullable', 'regex:/^(ninguno|\d+)$/'],
+            'renovacion' => ['nullable', Rule::in(['si', 'no'])],
+            'hermanos' => ['nullable', Rule::in(['si', 'no'])],
         ];
     }
 
     /**
      * Los filtros ya validados, sin los vacíos.
      *
-     * @return array{buscar?: string, estado?: string, institucion?: int}
+     * @return array{buscar?: string, estado?: string, institucion?: int, revisada_por?: string, renovacion?: string, hermanos?: string}
      */
     public function filtros(): array
     {

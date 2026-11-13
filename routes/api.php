@@ -60,10 +60,11 @@ Route::middleware(['auth:sanctum', 'verified', 'enabled'])->group(function () {
     Route::delete('/inscription/documents/{document}', [DocumentsController::class, 'destroy'])->name('api.documents.destroy');
 
     /*
-    | Madre, padre y responsable (lo que va en la URL es el vínculo: madre, padre o responsable).
+    | Madre y padre, o tutora y tutor (lo que va en la URL es el casillero: madre, padre o progenitor).
+    | `progenitor` es el de Transporte: el alumno menor elige ahí si carga a su madre o a su padre.
     | GET /api/inscription/family/madre  → lo ya cargado (vacío si todavía no cargó nada)
     | PUT /api/inscription/family/madre  → lo guarda (o guarda la ausencia, si la beca la permite)
     */
-    Route::get('/inscription/family/{relationship}', [FamilyMemberController::class, 'show'])->name('api.family.show');
-    Route::put('/inscription/family/{relationship}', [FamilyMemberController::class, 'update'])->name('api.family.update');
+    Route::get('/inscription/family/{slot}', [FamilyMemberController::class, 'show'])->name('api.family.show');
+    Route::put('/inscription/family/{slot}', [FamilyMemberController::class, 'update'])->name('api.family.update');
 });

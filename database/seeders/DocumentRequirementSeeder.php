@@ -15,7 +15,7 @@ use Illuminate\Database\Seeder;
  * Qué documento se pide, a quién y cuándo. Corre después de
  * ScholarshipSeeder y DocumentTypeSeeder.
  *
- * Los requisitos de madre, padre y responsable se cargan completos: el código solo los pide a
+ * Los requisitos de madre y padre se cargan completos: el código solo los pide a
  * quien el alumno efectivamente cargó (y, si falta madre o padre, pide el acta en su lugar).
  *
  * Idempotente y sin pisar cambios: si el requisito ya existe no se toca.
@@ -110,11 +110,11 @@ class DocumentRequirementSeeder extends Seeder
         }
         $rows[] = ['transport', 'other', DocumentSubject::Alumno, [...$optional, 'step' => FormStep::Estudios]];
 
-        // El alumno menor carga a UNA persona, que puede ser su madre, su padre u otro responsable:
-        // sea cual sea, se la carga en el paso "responsable".
-        foreach ([DocumentSubject::Madre, DocumentSubject::Padre, DocumentSubject::Responsable] as $guardian) {
+        // El alumno menor carga a UNA persona, que puede ser su madre o su padre (o tutora o tutor):
+        // sea cual sea, se la carga en el paso "progenitor".
+        foreach ([DocumentSubject::Madre, DocumentSubject::Padre] as $parent) {
             foreach (['dni_front', 'dni_back'] as $type) {
-                $rows[] = ['transport', $type, $guardian, ['step' => FormStep::Responsable]];
+                $rows[] = ['transport', $type, $parent, ['step' => FormStep::Progenitor]];
             }
         }
 

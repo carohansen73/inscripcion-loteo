@@ -20,9 +20,6 @@ use Illuminate\Support\Collection;
  */
 class DetalleAdminService
 {
-    /** Los vínculos que se muestran como "familia" (los hijos van aparte y no tienen ingresos). */
-    private const FAMILIARES = [HouseholdRelationship::Madre, HouseholdRelationship::Padre, HouseholdRelationship::Responsable];
-
     public function __construct(private readonly DocumentosService $documentos) {}
 
     /**
@@ -41,7 +38,7 @@ class DetalleAdminService
     {
         $inscripcion->load(['call', 'applicant.user', 'institution', 'scholarships.scholarship', 'scholarships.decidedBy', 'householdMembers.person.user']);
 
-        $familiares = $this->miembros($inscripcion, self::FAMILIARES);
+        $familiares = $this->miembros($inscripcion, HouseholdRelationship::progenitores());
 
         return [
             'becas' => $inscripcion->scholarships->filter(fn ($beca) => $beca->status->isRequested())->values(),
@@ -57,7 +54,7 @@ class DetalleAdminService
     }
 
     /**
-     * Los integrantes del grupo familiar de esos vínculos, en el orden en que se piden (madre, padre, responsable).
+     * Los integrantes del grupo familiar de esos vínculos, en el orden en que se piden (madre, padre).
      *
      * @param  list<HouseholdRelationship>  $vinculos
      * @return Collection<int, HouseholdMember>
@@ -103,7 +100,7 @@ class DetalleAdminService
 
     /**
      * Los hermanos: otras inscripciones enviadas de la misma convocatoria que comparten madre, padre o
-     * responsable con esta (misma persona, que se reutiliza por DNI). Para cada una se dice cuáles comparten.
+     * padre con esta (misma persona, que se reutiliza por DNI). Para cada una se dice cuáles comparten.
      *
      * @param  Collection<int, HouseholdMember>  $familiares
      * @return Collection<int, array{inscripcion: Inscription, comparten: list<string>}>

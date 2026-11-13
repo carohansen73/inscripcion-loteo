@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\FamilySlot;
 use App\Enums\HouseholdRelationship;
 use App\Enums\ScholarshipType;
 use App\Models\Person;
@@ -32,17 +33,30 @@ class ScholarshipTypeTest extends TestCase
     {
         $this->assertSame(2, ScholarshipType::Estudio->parentsToLoad(true));
         $this->assertSame(2, ScholarshipType::Estudio->parentsToLoad(false));
-        $this->assertSame(
-            [HouseholdRelationship::Madre, HouseholdRelationship::Padre],
-            ScholarshipType::Estudio->parentRelationships(),
-        );
+        $this->assertSame([FamilySlot::Madre, FamilySlot::Padre], ScholarshipType::Estudio->casillerosAPedir(true));
+        $this->assertSame([FamilySlot::Madre, FamilySlot::Padre], ScholarshipType::Estudio->casillerosAPedir(false));
     }
 
-    public function test_transporte_pide_un_progenitor_o_responsable_solo_a_menores(): void
+    public function test_transporte_pide_un_solo_casillero_de_madre_o_padre_solo_a_menores(): void
     {
         $this->assertSame(1, ScholarshipType::Transporte->parentsToLoad(true));
         $this->assertSame(0, ScholarshipType::Transporte->parentsToLoad(false));
-        $this->assertContains(HouseholdRelationship::Responsable, ScholarshipType::Transporte->parentRelationships());
+        $this->assertSame([FamilySlot::Progenitor], ScholarshipType::Transporte->casillerosAPedir(true));
+        $this->assertSame([], ScholarshipType::Transporte->casillerosAPedir(false));
+    }
+
+    public function test_el_casillero_de_transporte_acepta_madre_o_padre_y_los_de_estudio_son_fijos(): void
+    {
+        $this->assertSame([HouseholdRelationship::Madre, HouseholdRelationship::Padre], FamilySlot::Progenitor->vinculosPosibles());
+        $this->assertNull(FamilySlot::Progenitor->vinculoFijo());
+        $this->assertSame(HouseholdRelationship::Madre, FamilySlot::Madre->vinculoFijo());
+        $this->assertSame([HouseholdRelationship::Padre], FamilySlot::Padre->vinculosPosibles());
+    }
+
+    public function test_no_existe_el_vinculo_de_responsable(): void
+    {
+        $this->assertNull(HouseholdRelationship::tryFrom('responsable'));
+        $this->assertSame([HouseholdRelationship::Madre, HouseholdRelationship::Padre], HouseholdRelationship::progenitores());
     }
 
     public function test_solo_estudio_pide_ingresos_ausencia_de_progenitor_y_seguimiento(): void

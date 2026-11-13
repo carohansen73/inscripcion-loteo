@@ -7,9 +7,8 @@ use App\Enums\DocumentOwner;
 use App\Enums\DocumentStage;
 use App\Enums\DocumentStatus;
 use App\Enums\DocumentSubject;
+use App\Enums\FamilySlot;
 use App\Enums\FormStep;
-use App\Enums\HouseholdRelationship;
-use App\Enums\ScholarshipStatus;
 use App\Enums\UserPermission;
 use App\Models\Document;
 use App\Models\DocumentRequirement;
@@ -32,8 +31,8 @@ use Throwable;
  * El checklist sale de la tabla `document_requirements` (qué se pide, a quién y en qué paso),
  * filtrada por lo que el alumno realmente tiene cargado:
  *  - solo las becas que sigue pidiendo (las retiradas no cuentan);
- *  - solo los pasos que su formulario tiene (un mayor de edad en Transporte no carga responsable);
- *  - a cada persona cargada: el alumno, sus hijos, y madre, padre o responsable;
+ *  - solo los pasos que su formulario tiene (un mayor de edad en Transporte no carga madre ni padre);
+ *  - a cada persona cargada: el alumno, sus hijos, y madre o padre (o tutora o tutor);
  *  - si madre o padre está ausente, se pide el comprobante de ausencia EN LUGAR de sus documentos;
  *  - los requisitos "solo renovación" solo si el alumno ya tuvo una beca aprobada en otra convocatoria;
  *  - un documento permanente (DNI, plan de estudios) ya subido no se vuelve a pedir; los anuales
@@ -172,7 +171,7 @@ class DocumentosService
 
     /**
      * ¿Puede este usuario ver el archivo? Solo si es suyo o de una persona de su inscripción
-     * (madre, padre, responsable, hijo), y si es un documento anual, de esta inscripción.
+     * (madre, padre, hijo), y si es un documento anual, de esta inscripción.
      */
     public function puedeVer(User $usuario, Document $documento): bool
     {
@@ -230,7 +229,7 @@ class DocumentosService
             ->filter(fn ($pedida) => $pedida->status->isRequested())
             ->pluck('scholarship_id');
 
-        $familiares = $this->familia->vinculosAPedir($inscripcion);
+        $familiares = $this->familia->casillerosAPedir($inscripcion);
         $esRenovacion = $this->esRenovacion($inscripcion);
 
         $requisitos = DocumentRequirement::query()
@@ -269,7 +268,7 @@ class DocumentosService
     }
 
     /**
-     * @param  list<HouseholdRelationship>  $familiares  los vínculos que el formulario del alumno pide cargar
+     * @param  list<FamilySlot>  $familiares  los casilleros de familiar que el formulario del alumno pide completar
      */
     private function corresponde(DocumentRequirement $requisito, array $familiares, bool $esRenovacion): bool
     {
@@ -278,9 +277,9 @@ class DocumentosService
         }
 
         // Un paso de familiar que el formulario del alumno no tiene (madre en Transporte, etc.).
-        $vinculoDelPaso = HouseholdRelationship::tryFrom($requisito->step->value);
+        $casilleroDelPaso = FamilySlot::tryFrom($requisito->step->value);
 
-        return $vinculoDelPaso === null || in_array($vinculoDelPaso, $familiares, true);
+        return $casilleroDelPaso === null || in_array($casilleroDelPaso, $familiares, true);
     }
 
     /**
@@ -307,16 +306,17 @@ class DocumentosService
                 ->all();
         }
 
-        // Madre, padre o responsable. En Transporte se carga a UNA persona en el paso "responsable",
-        // y puede ser la madre, el padre u otro: solo se piden los documentos de lo que eligió.
-        if ($requisito->step === FormStep::Responsable) {
-            $miembro = $this->familia->obtener($inscripcion, HouseholdRelationship::Responsable);
+        // Madre o padre. En Transporte se carga a UNA persona en el paso "progenitor", y puede ser la madre o el
+        // padre: solo se piden los documentos de lo que eligió. Si todavía no cargó a nadie, se muestra un único
+        // pedido (el de "madre") sin persona, que se habilita cuando guarde los datos.
+        if ($requisito->step === FormStep::Progenitor) {
+            $miembro = $this->familia->obtener($inscripcion, FamilySlot::Progenitor);
 
-            if (($miembro?->relationship->value ?? DocumentSubject::Responsable->value) !== $requisito->subject->value) {
+            if (($miembro?->relationship->value ?? DocumentSubject::Madre->value) !== $requisito->subject->value) {
                 return [];
             }
         } else {
-            $miembro = $this->familia->obtener($inscripcion, HouseholdRelationship::from($requisito->subject->value));
+            $miembro = $this->familia->obtener($inscripcion, FamilySlot::from($requisito->subject->value));
         }
 
         $esComprobante = $requisito->documentType->code === self::COMPROBANTE_DE_AUSENCIA;
@@ -385,10 +385,6 @@ class DocumentosService
      */
     private function esRenovacion(Inscription $inscripcion): bool
     {
-        return Inscription::query()
-            ->where('applicant_person_id', $inscripcion->applicant_person_id)
-            ->where('call_id', '!=', $inscripcion->call_id)
-            ->whereHas('scholarships', fn ($consulta) => $consulta->where('status', ScholarshipStatus::Aprobada))
-            ->exists();
+        return Inscription::renovacion()->whereKey($inscripcion->id)->exists();
     }
 }

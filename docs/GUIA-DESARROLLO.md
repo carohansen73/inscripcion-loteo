@@ -118,23 +118,23 @@ Los datos viven en la **inscripción**. Mismo patrón que Estudios.
 
 - **Valor del pasaje:** se pide en el paso Estudios (`StudiesRequest`, campo `ticket_price`) cuando pidió Transporte, aunque rija Estudio. La regla está en `ScholarshipType::pideValorDelPasaje` y se consulta con `InscriptionService::pideValorDelPasaje`.
 
-### Madre, padre y responsable
-La misma pantalla y la misma API sirven para los tres; solo cambia el vínculo (`madre`, `padre`, `responsable`).
+### Madre y padre (o tutora y tutor)
+La misma pantalla y la misma API sirven para los tres casilleros del formulario (`madre`, `padre` y `progenitor`, ver `app/Enums/FamilySlot.php`). Lo que queda guardado es siempre un vínculo `madre` o `padre`.
 
 | Qué | Dónde |
 |---|---|
 | Campos y reglas (ausencia, ocupación e ingresos según la beca) | `app/Http/Requests/Inscription/FamilyMemberRequest.php` |
 | Guardar y compartir personas entre hermanos | `app/Services/FamiliaService.php` |
-| Qué familiares pide cada beca | `ScholarshipType::vinculosAPedir` |
-| Quién puede cargarlos | `InscriptionPolicy::cargarFamiliar` |
+| Qué casilleros pide cada beca | `ScholarshipType::casillerosAPedir` |
+| Quién puede completarlos | `InscriptionPolicy::cargarFamiliar` |
 | Pantalla y JavaScript | `resources/views/student/inscription/family.blade.php`, `resources/js/pages/paso-familiar.js` |
 
 - La persona se busca por DNI. Si ya existe, el CUIL tiene que coincidir; si tiene cuenta propia, sus datos no se pisan.
 - Ausente (solo Estudio): no se guarda persona, solo el motivo. La persona anterior no se borra.
-- Estudio pide madre y padre; Transporte, una sola persona y solo si el alumno es menor de 18. Si rigen las dos becas, rige Estudio y no hay paso de responsable.
-- **El casillero `responsable` de Transporte** (`/api/inscription/family/responsable`) no guarda siempre "responsable": el alumno elige en el campo `relationship` si es su madre, su padre u otra persona, y se guarda con ese vínculo. Si ya había cargado a esa persona con otro vínculo, se cambia el de la misma fila (solo si es la única; nunca se pisan una madre y un padre ya cargados). Ver `FamiliaService::miembroParaGuardar`.
-- Qué pasos aparecen en la barra lo decide `PasosService::pasosDe` (un mayor de edad en Transporte no ve el de responsable).
-
+- Estudio pide madre y padre; Transporte, **un solo casillero** (`progenitor`) y solo si el alumno es menor de 18. Si rigen las dos becas, rige Estudio y no hay paso de Transporte.
+- **No existe el vínculo "responsable".** Una tutora o un tutor se carga como "madre o tutora" o "padre o tutor". En el casillero de Transporte (`/api/inscription/family/progenitor`) el alumno elige en el campo `relationship` si carga a su madre o a su padre, y se guarda con ese vínculo: por eso, si después suma Estudio, esos mismos datos aparecen en el paso "Madre" (o "Padre").
+- Hay una sola madre y un solo padre por inscripción. Si el alumno ya había cargado a esa persona con el otro vínculo (la cargó como madre y ahora dice padre) y es la única, se cambia el vínculo de la misma fila; nunca se pisan una madre y un padre ya cargados. Si queda solo Transporte y elige "madre" con otra persona, se cambia la madre. Ver `FamiliaService::miembroParaGuardar`.
+- Qué pasos aparecen en la barra lo decide `PasosService::pasosDe` (un mayor de edad en Transporte no ve el de madre o padre).
 ### Hijos del alumno (solo Estudio, sin tope)
 Viven dentro de la pantalla de Identidad, pero con su propia API. Cada hijo son dos filas: sus datos en `people` y el vínculo "es hijo" en `household_members`.
 
@@ -156,7 +156,7 @@ Cómo funciona: el JavaScript manda **la lista completa** y el servidor deja gua
 | Qué documento se pide, a quién y en qué paso | `DocumentRequirementSeeder` (tabla `document_requirements`) |
 | Formatos permitidos y tope de los PDF de un documento | tabla `document_types` (`allowed_formats`, `max_kb`) |
 | Tope de las fotos, tamaño al que se achican, calidad, disco | `config/becas.php` → `documentos` |
-| Qué personas corresponden a cada requisito (hijos, madre ausente, responsable) | `DocumentosService::destinatarios` |
+| Qué personas corresponden a cada requisito (hijos, madre o padre ausente) | `DocumentosService::destinatarios` |
 | Cómo se valida y guarda el archivo | `ArchivoSeguroService` |
 | Quién puede ver un archivo | `DocumentosService::puedeVer` (el dueño) y `puedeVerComoAdministrador` (permiso `ver_inscripciones`, solo inscripciones ya enviadas) |
 
@@ -221,7 +221,7 @@ Seguir los 3 pasos del comentario de `app/Enums/UserRole.php`.
 | Qué cuenta como "enviada" (lo único que ven los admins) | `Inscription::scopeEnviada` (usa `ScholarshipStatus::enviadas()`) |
 
 - El detalle es de solo lectura. Los documentos salen del mismo checklist que ve el alumno (`DocumentosService::pedidos`); "Ver" abre el archivo en otra pestaña por `/documentos/{id}`.
-- Los hermanos se detectan por madre, padre o responsable compartidos (misma persona, que se reutiliza por DNI) en la misma convocatoria. Los hijos no cuentan.
+- Los hermanos se detectan por madre o padre compartidos (misma persona, que se reutiliza por DNI) en la misma convocatoria. Los hijos no cuentan.
 - Los ingresos son los declarados a mano: suman la familia presente (un ausente no suma) y el alumno.
 ### Revisar documentos (aprobar o rechazar)
 | Quiero cambiar... | Dónde |
@@ -251,6 +251,29 @@ Seguir los 3 pasos del comentario de `app/Enums/UserRole.php`.
 - Se puede volver a decidir; vale la última. Cada decisión deja un evento en el historial (`beca_decidida` o `cambios_pedidos`) y le llega un mail al alumno. Si el administrador guarda de nuevo cambiando solo la nota interna, no se repite el evento ni el mail.
 - Con **"Pedir correcciones"** (`incompleta`) el alumno vuelve a poder editar, aunque la convocatoria esté cerrada; no puede tocar los documentos ya aprobados. Al reenviar vuelve a `en_revision` y la observación vieja deja de mostrarse.
 - La nota interna **nunca** llega al alumno (ni a la API, ni al mail, ni a su panel).
+### Filtros del listado de inscripciones
+| Quiero cambiar... | Dónde |
+|---|---|
+| Agregar o cambiar un filtro | `app/Services/BandejaService.php` (`aplicarFiltros`) y `app/Http/Requests/Admin/InscriptionListRequest.php` |
+| Qué es "renovación" y qué son "hermanos" | `Inscription::scopeRenovacion` y `Inscription::scopeConHermanos` |
+| Los botones de estado con cantidades y el formulario | `resources/views/admin/inscripciones/index.blade.php` |
+| La búsqueda por nombre, DNI o CUIL | `Person::scopeBuscar` (la usan los tres listados) |
+
+- Los filtros viajan en la URL (GET), así que un listado filtrado se puede guardar o compartir.
+- **Renovación** = el alumno tuvo una beca aprobada en otra convocatoria (la misma regla que decide qué documentos se piden). **Hermanos** = otra inscripción enviada, de la misma convocatoria, que comparte madre o padre (los hijos no cuentan).
+- "Completas" del sitio viejo no existe: el envío exige todo lo obligatorio.
+
+### Borradores y "no inscriptos"
+| Quiero cambiar... | Dónde |
+|---|---|
+| Quién ve los borradores y quién puede habilitarlos | permisos `ver_borradores` y `habilitar_borradores` (`UserPermission`; por defecto solo el superadmin) |
+| Qué se lista y el texto que recibe el alumno al habilitarlo | `app/Services/BorradoresService.php` (`TEXTO_HABILITACION`) |
+| A quién se considera "no inscripto" | `app/Services/NoInscriptosService.php` |
+| Las pantallas | `resources/views/admin/borradores/index.blade.php` y `resources/views/admin/no-inscriptos/index.blade.php` |
+
+- **Habilitar un borrador** lo pasa a `incompleta` (es lo mismo que pedir correcciones, así que usa `DecisionService`): el alumno vuelve a poder editar aunque la convocatoria esté cerrada, y al reenviar pasa a revisión. Le llega un mail.
+- Del borrador **no se muestran los datos** (solo nombre, DNI y beca): la administración trabaja con lo enviado. Quien nunca empezó no tiene borrador, así que no se puede habilitar.
+- **No inscriptos** = alumnos registrados, con email verificado y cuenta habilitada, sin ninguna beca pedida en la convocatoria actual (quien se dio de baja de todo también figura). Lo ve quien tiene `ver_inscripciones`.
 ### Dar un permiso a un usuario o a un rol
 A un rol, para siempre: `UserPermission::paraRol()` y correr `db:seed --class=RoleSeeder`. A un usuario suelto: `$usuario->givePermissionTo(UserPermission::X->value)` (más adelante, desde la pantalla de usuarios del superadmin).
 

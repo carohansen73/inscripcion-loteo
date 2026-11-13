@@ -2,7 +2,7 @@
 
 namespace App\Policies;
 
-use App\Enums\HouseholdRelationship;
+use App\Enums\FamilySlot;
 use App\Enums\UserPermission;
 use App\Models\Inscription;
 use App\Models\User;
@@ -45,10 +45,10 @@ class InscriptionPolicy
     }
 
     /**
-     * ¿Puede cargar a ese familiar (madre, padre o responsable)? Tiene que poder completar el
-     * formulario Y la beca que rige tiene que pedir ese vínculo (ver `ScholarshipType::vinculosAPedir`).
+     * ¿Puede completar ese casillero de familiar (madre, padre, o el de Transporte)? Tiene que poder completar
+     * el formulario Y la beca que rige tiene que pedir ese casillero (ver `ScholarshipType::casillerosAPedir`).
      */
-    public function cargarFamiliar(User $user, HouseholdRelationship $vinculo): bool
+    public function cargarFamiliar(User $user, FamilySlot $casillero): bool
     {
         if (! $this->fill($user)) {
             return false;
@@ -56,7 +56,7 @@ class InscriptionPolicy
 
         $inscripcion = $this->inscriptions->currentFor($user);
 
-        return in_array($vinculo, $this->familia->vinculosAPedir($inscripcion), true);
+        return in_array($casillero, $this->familia->casillerosAPedir($inscripcion), true);
     }
 
     /**

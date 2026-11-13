@@ -21,6 +21,8 @@ enum UserPermission: string
     case VerInscripciones = 'ver_inscripciones';
     case RevisarDocumentos = 'revisar_documentos';
     case DecidirBecas = 'decidir_becas';
+    case VerBorradores = 'ver_borradores';
+    case HabilitarBorradores = 'habilitar_borradores';
 
     /**
      * Qué permisos trae cada rol por defecto. El superadmin tiene todos.

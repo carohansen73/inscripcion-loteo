@@ -243,7 +243,7 @@ class EnvioTest extends TestCase
         $this->assertSame(['identidad', 'estudios'], array_keys($this->resumen()));
     }
 
-    public function test_transporte_menor_con_responsable_cargado_esta_listo(): void
+    public function test_transporte_menor_con_su_madre_o_padre_cargado_esta_listo(): void
     {
         $this->usuario->person->update(['birth_date' => now()->subYears(16)->format('Y-m-d')]);
         $this->pedirBeca('transport');
@@ -259,7 +259,7 @@ class EnvioTest extends TestCase
         ]);
         $this->subirDocumentosObligatorios();
 
-        $this->assertSame(['identidad', 'estudios', 'responsable'], array_keys($this->resumen()));
+        $this->assertSame(['identidad', 'estudios', 'progenitor'], array_keys($this->resumen()));
         $this->assertTrue(app(EnvioService::class)->estaCompleta($this->inscripcion()), 'Faltó: '.json_encode(array_keys(array_filter($this->resumen(), fn ($p) => ! $p->estaCompleto()))));
         $this->assertNotNull($miembro->person_id);
     }

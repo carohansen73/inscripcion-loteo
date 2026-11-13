@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Cómo sale madre, padre o responsable en la API. Es el único lugar que define la forma del JSON.
+ * Cómo sale madre o padre (o tutora o tutor) en la API. Es el único lugar que define la forma del JSON.
  * Si todavía no cargó nada, se arma con un HouseholdMember vacío y salen todos los campos vacíos.
  *
  * `is_absent` sale como 0/1 porque el formulario lo muestra en un desplegable.
@@ -33,7 +33,7 @@ class FamilyMemberResource extends JsonResource
         $persona = $this->person;
 
         return [
-            // Qué es esa persona del alumno (en Transporte lo elige él: madre, padre o responsable).
+            // Qué es esa persona del alumno (en Transporte lo elige él: madre o padre).
             'relationship' => $this->relationship?->value,
 
             'is_absent' => (int) $this->is_absent,

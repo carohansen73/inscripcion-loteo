@@ -48,7 +48,7 @@ enum ScholarshipType: string
     }
 
     /**
-     * Cuántos progenitores o responsables hay que cargar.
+     * Cuántos progenitores (madre o padre) hay que cargar.
      * Estudio: madre y padre, siempre. Transporte: uno, solo si el alumno es menor de edad.
      */
     public function parentsToLoad(bool $applicantIsMinor): int
@@ -60,34 +60,17 @@ enum ScholarshipType: string
     }
 
     /**
-     * Vínculos válidos para los progenitores de esta beca.
-     *
-     * @return list<HouseholdRelationship>
-     */
-    public function parentRelationships(): array
-    {
-        return match ($this) {
-            self::Estudio => [HouseholdRelationship::Madre, HouseholdRelationship::Padre],
-            self::Transporte => [
-                HouseholdRelationship::Madre,
-                HouseholdRelationship::Padre,
-                HouseholdRelationship::Responsable,
-            ],
-        };
-    }
-
-    /**
      * Los "casilleros" del formulario donde se carga un familiar: uno por pantalla.
-     * Estudio: madre y padre. Transporte: un responsable, solo si el alumno es menor
-     * (ahí el alumno elige si es madre, padre o responsable).
+     * Estudio: madre y padre. Transporte: un solo casillero, solo si el alumno es menor de edad
+     * (ahí el alumno elige si carga a su madre o a su padre; ver `FamilySlot`).
      *
-     * @return list<HouseholdRelationship>
+     * @return list<FamilySlot>
      */
-    public function vinculosAPedir(bool $alumnoEsMenor): array
+    public function casillerosAPedir(bool $alumnoEsMenor): array
     {
         return match ($this) {
-            self::Estudio => [HouseholdRelationship::Madre, HouseholdRelationship::Padre],
-            self::Transporte => $alumnoEsMenor ? [HouseholdRelationship::Responsable] : [],
+            self::Estudio => [FamilySlot::Madre, FamilySlot::Padre],
+            self::Transporte => $alumnoEsMenor ? [FamilySlot::Progenitor] : [],
         };
     }
 

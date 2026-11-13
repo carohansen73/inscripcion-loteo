@@ -138,7 +138,7 @@ class SeedersTest extends TestCase
         $this->assertSame([], $followUp('transport'));
     }
 
-    public function test_transporte_pide_el_dni_del_responsable_y_estudio_el_de_madre_y_padre(): void
+    public function test_transporte_y_estudio_piden_el_dni_de_la_madre_y_el_padre_pero_solo_estudio_el_de_los_hijos(): void
     {
         $this->seed(DatabaseSeeder::class);
 
@@ -147,10 +147,13 @@ class SeedersTest extends TestCase
             ->pluck('subject')
             ->all();
 
-        $this->assertContains(DocumentSubject::Responsable, $subjectsWithDni('transport'));
-        $this->assertNotContains(DocumentSubject::Responsable, $subjectsWithDni('study'));
-        $this->assertContains(DocumentSubject::Madre, $subjectsWithDni('study'));
-        $this->assertContains(DocumentSubject::Padre, $subjectsWithDni('study'));
+        foreach (['transport', 'study'] as $beca) {
+            $this->assertContains(DocumentSubject::Madre, $subjectsWithDni($beca));
+            $this->assertContains(DocumentSubject::Padre, $subjectsWithDni($beca));
+        }
+
+        $this->assertContains(DocumentSubject::Hijo, $subjectsWithDni('study'));
+        $this->assertNotContains(DocumentSubject::Hijo, $subjectsWithDni('transport'));
     }
 
     public function test_cada_documento_de_la_inscripcion_tiene_su_paso_y_el_seguimiento_no(): void
@@ -186,10 +189,10 @@ class SeedersTest extends TestCase
         $this->assertSame(FormStep::Madre, $paso('study', 'absent_parent_proof', DocumentSubject::Madre));
         $this->assertSame(FormStep::Padre, $paso('study', 'dni_back', DocumentSubject::Padre));
 
-        // Transporte no tiene paso "extra": "otros" va con los estudios. Sea madre, padre o responsable, va en "responsable".
+        // Transporte no tiene paso "extra": "otros" va con los estudios. Sea madre o padre, va en "progenitor".
         $this->assertSame(FormStep::Estudios, $paso('transport', 'other', DocumentSubject::Alumno));
-        foreach ([DocumentSubject::Madre, DocumentSubject::Padre, DocumentSubject::Responsable] as $sujeto) {
-            $this->assertSame(FormStep::Responsable, $paso('transport', 'dni_front', $sujeto));
+        foreach ([DocumentSubject::Madre, DocumentSubject::Padre] as $sujeto) {
+            $this->assertSame(FormStep::Progenitor, $paso('transport', 'dni_front', $sujeto));
         }
     }
 

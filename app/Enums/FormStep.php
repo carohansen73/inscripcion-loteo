@@ -14,6 +14,6 @@ enum FormStep: string
     case Estudios = 'estudios';
     case Madre = 'madre';
     case Padre = 'padre';
-    case Responsable = 'responsable';
+    case Progenitor = 'progenitor';
     case Extra = 'extra';
 }

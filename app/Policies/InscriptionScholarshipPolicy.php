@@ -19,6 +19,17 @@ class InscriptionScholarshipPolicy
     }
 
     /**
+     * ¿Puede un administrador habilitar este borrador para que el alumno lo complete y lo envíe (pasa a
+     * "incompleta")? Hace falta el permiso de habilitar borradores y que la beca siga en borrador. Quien nunca
+     * empezó no tiene borrador, así que no hay nada que habilitar.
+     */
+    public function habilitar(User $usuario, InscriptionScholarship $becaPedida): bool
+    {
+        return $usuario->can(UserPermission::HabilitarBorradores->value)
+            && $becaPedida->status === ScholarshipStatus::Borrador;
+    }
+
+    /**
      * ¿Puede un administrador decidir esta beca (aprobar, pedir correcciones o rechazar)? Hace falta el
      * permiso de decidir becas y que la beca ya esté enviada (los borradores y las retiradas no se deciden).
      */

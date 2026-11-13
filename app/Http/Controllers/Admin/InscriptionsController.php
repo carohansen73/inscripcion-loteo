@@ -49,6 +49,8 @@ class InscriptionsController extends Controller
             'filas' => $bandeja->listar($beca, $request->filtros()),
             'filtros' => $request->filtros(),
             'estados' => ScholarshipStatus::enviadas(),
+            'cantidades' => $bandeja->contarPorEstado($beca),
+            'revisores' => $bandeja->revisores($beca),
             'instituciones' => Institution::orderBy('name')->get(['id', 'name']),
         ]);
     }

@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Enums\HouseholdRelationship;
+use App\Enums\FamilySlot;
 use App\Enums\ScholarshipStatus;
 use App\Enums\ScholarshipType;
 use App\Models\Inscription;
@@ -35,7 +35,7 @@ class PasosService
     private const PASOS_TRANSPORTE = [
         'identidad' => 'Tus datos',
         'estudios' => 'Estudios',
-        'responsable' => 'Responsable',
+        'progenitor' => 'Madre, padre o tutor',
         'revisar' => 'Revisar y enviar',
     ];
 
@@ -45,7 +45,7 @@ class PasosService
         'estudios' => 'inscripcion.estudios',
         'madre' => 'inscripcion.madre',
         'padre' => 'inscripcion.padre',
-        'responsable' => 'inscripcion.responsable',
+        'progenitor' => 'inscripcion.progenitor',
         'extra' => 'inscripcion.extra',
         'revisar' => 'inscripcion.revisar',
     ];
@@ -66,16 +66,16 @@ class PasosService
 
         $titulos = $tipoQueRige === ScholarshipType::Estudio ? self::PASOS_ESTUDIO : self::PASOS_TRANSPORTE;
 
-        // Los pasos de familiares (madre, padre, responsable) dependen de la beca y de la edad del alumno:
+        // Los pasos de familiares (madre, padre, o el de Transporte) dependen de la beca y de la edad del alumno:
         // un mayor de edad en Transporte no carga a nadie, así que ese paso no aparece.
-        $familiares = $tipoQueRige?->vinculosAPedir($inscripcion->applicant->isMinor()) ?? [];
+        $familiares = $tipoQueRige?->casillerosAPedir($inscripcion->applicant->isMinor()) ?? [];
 
         $pasos = [];
 
         foreach ($titulos as $clave => $titulo) {
-            $vinculo = HouseholdRelationship::tryFrom($clave);
+            $casillero = FamilySlot::tryFrom($clave);
 
-            if ($vinculo !== null && ! in_array($vinculo, $familiares, true)) {
+            if ($casillero !== null && ! in_array($casillero, $familiares, true)) {
                 continue;
             }
 

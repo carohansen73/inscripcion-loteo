@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\FamilySlot;
 use App\Enums\HouseholdRelationship;
 use App\Models\HouseholdMember;
 use App\Models\Inscription;
@@ -12,7 +13,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Madre, padre y responsable del alumno (los hijos están en HijosService).
+ * Madre y padre del alumno, o tutora y tutor (los hijos están en HijosService). Una tutora o un tutor se carga
+ * como "madre o tutora" o "padre o tutor": no hay un vínculo aparte, así los datos sirven para las dos becas.
  *
  * Cada uno son dos filas:
  *  - en `people`: sus datos fijos (DNI, CUIL, nombre, domicilio...). La persona se busca por DNI,
@@ -20,11 +22,16 @@ use Illuminate\Validation\ValidationException;
  *  - en `household_members`: el vínculo con ESTA inscripción, más lo que se declara cada año
  *    (ocupación e ingresos) y si está ausente.
  *
+ * El formulario tiene "casilleros" (`FamilySlot`): Estudio, uno para la madre y otro para el padre; Transporte,
+ * uno solo (`Progenitor`) donde el alumno menor elige si carga a su madre o a su padre. Se guarda con el vínculo
+ * elegido: si primero se inscribe en Transporte y carga a su madre, esos mismos datos aparecen en el paso
+ * "Madre" cuando suma Estudio.
+ *
  * Dónde tocar:
  *  - Qué datos se piden y cómo se validan: FamilyMemberRequest.
  *  - Qué se guarda y las reglas de personas compartidas: este archivo.
  *  - Qué devuelve la API: FamilyMemberResource.
- *  - Qué familiares pide cada beca: ScholarshipType::vinculosAPedir.
+ *  - Qué casilleros pide cada beca: ScholarshipType::casillerosAPedir.
  */
 class FamiliaService
 {
@@ -34,63 +41,44 @@ class FamiliaService
         'street', 'street_number', 'floor', 'apartment', 'city', 'postal_code',
     ];
 
-    /** Lo que puede ser la persona que el alumno menor de Transporte carga como su responsable. */
-    public const VINCULOS_DE_UN_RESPONSABLE = [
-        HouseholdRelationship::Responsable,
-        HouseholdRelationship::Madre,
-        HouseholdRelationship::Padre,
-    ];
-
     public function __construct(private readonly InscriptionService $inscripciones) {}
 
     /**
-     * Los familiares que hay que cargar en esta inscripción, según la beca que rige y la edad del alumno.
+     * Los casilleros que hay que completar en esta inscripción, según la beca que rige y la edad del alumno.
      *
-     * @return list<HouseholdRelationship>
+     * @return list<FamilySlot>
      */
-    public function vinculosAPedir(Inscription $inscripcion): array
+    public function casillerosAPedir(Inscription $inscripcion): array
     {
         $tipo = $this->inscripciones->tipoQueRige($inscripcion);
 
-        return $tipo?->vinculosAPedir($inscripcion->applicant->isMinor()) ?? [];
+        return $tipo?->casillerosAPedir($inscripcion->applicant->isMinor()) ?? [];
     }
 
     /**
      * Lo que el alumno ya cargó en ese casillero (null si todavía no cargó nada).
      *
-     * Madre y padre son casilleros fijos. El de Transporte (`Responsable`) es distinto: es UNA sola
-     * persona que el alumno dice si es su madre, su padre u otro responsable, así que se busca entre
-     * los tres vínculos (primero el responsable, después madre y padre).
+     * Madre y padre son casilleros fijos. El de Transporte (`Progenitor`) es UNA sola persona que puede ser
+     * la madre o el padre, así que se busca entre los dos vínculos (primero la madre).
      */
-    public function obtener(Inscription $inscripcion, HouseholdRelationship $casillero): ?HouseholdMember
+    public function obtener(Inscription $inscripcion, FamilySlot $casillero): ?HouseholdMember
     {
-        if ($casillero !== HouseholdRelationship::Responsable) {
-            return $inscripcion->householdMembers()
-                ->where('relationship', $casillero)
-                ->with('person')
-                ->first();
-        }
-
-        $orden = array_flip(array_map(fn (HouseholdRelationship $vinculo) => $vinculo->value, self::VINCULOS_DE_UN_RESPONSABLE));
-
-        return $this->losDelResponsable($inscripcion)
-            ->sortBy(fn (HouseholdMember $miembro) => $orden[$miembro->relationship->value])
+        return $this->losDelCasillero($inscripcion, $casillero)
+            ->sortBy(fn (HouseholdMember $miembro) => array_search($miembro->relationship, $casillero->vinculosPosibles(), true))
             ->first();
     }
 
     /**
      * Deja guardado el familiar de ese casillero. Si está ausente se guarda solo el motivo.
      *
-     * En el casillero del responsable, `$datos['relationship']` dice qué es esa persona del alumno.
+     * En el casillero de Transporte, `$datos['relationship']` dice si es la madre o el padre.
      *
      * @param  array<string, mixed>  $datos  Ya validado por FamilyMemberRequest
      */
-    public function guardar(Inscription $inscripcion, HouseholdRelationship $casillero, array $datos): HouseholdMember
+    public function guardar(Inscription $inscripcion, FamilySlot $casillero, array $datos): HouseholdMember
     {
         return DB::transaction(function () use ($inscripcion, $casillero, $datos) {
-            $vinculo = $casillero === HouseholdRelationship::Responsable
-                ? HouseholdRelationship::from($datos['relationship'])
-                : $casillero;
+            $vinculo = $casillero->vinculoFijo() ?? HouseholdRelationship::from($datos['relationship']);
 
             $miembro = $this->miembroParaGuardar($inscripcion, $casillero, $vinculo);
 
@@ -124,12 +112,12 @@ class FamiliaService
     /**
      * La fila de `household_members` que se va a completar.
      *
-     * Si ya hay una con ese vínculo, se usa esa. En el casillero del responsable, si el alumno había
-     * cargado a su persona con otro vínculo (por ejemplo "madre" y ahora dice "padre"), se le cambia
-     * el vínculo a esa misma fila, pero solo si es la única: nunca se pisa a una madre y un padre
-     * ya cargados (por ejemplo de Estudio).
+     * Si ya hay una con ese vínculo, se usa esa. En el casillero de Transporte, si el alumno había cargado
+     * a su persona con el otro vínculo (por ejemplo "madre" y ahora dice "padre"), se le cambia el vínculo a
+     * esa misma fila, pero solo si es la única: nunca se pisan una madre y un padre ya cargados (por ejemplo
+     * de Estudio).
      */
-    private function miembroParaGuardar(Inscription $inscripcion, HouseholdRelationship $casillero, HouseholdRelationship $vinculo): HouseholdMember
+    private function miembroParaGuardar(Inscription $inscripcion, FamilySlot $casillero, HouseholdRelationship $vinculo): HouseholdMember
     {
         $conEseVinculo = $inscripcion->householdMembers()->where('relationship', $vinculo)->first();
 
@@ -137,8 +125,8 @@ class FamiliaService
             return $conEseVinculo;
         }
 
-        if ($casillero === HouseholdRelationship::Responsable) {
-            $cargados = $this->losDelResponsable($inscripcion);
+        if ($casillero === FamilySlot::Progenitor) {
+            $cargados = $this->losDelCasillero($inscripcion, $casillero);
 
             if ($cargados->count() === 1) {
                 return $cargados->first()->fill(['relationship' => $vinculo]);
@@ -149,14 +137,15 @@ class FamiliaService
     }
 
     /**
-     * Los familiares ya cargados que podrían ser "el responsable" (madre, padre o responsable).
+     * Los familiares ya cargados que corresponden a ese casillero (uno solo en madre y padre; en Transporte,
+     * la madre y/o el padre).
      *
      * @return Collection<int, HouseholdMember>
      */
-    private function losDelResponsable(Inscription $inscripcion): Collection
+    private function losDelCasillero(Inscription $inscripcion, FamilySlot $casillero): Collection
     {
         return $inscripcion->householdMembers()
-            ->whereIn('relationship', self::VINCULOS_DE_UN_RESPONSABLE)
+            ->whereIn('relationship', $casillero->vinculosPosibles())
             ->with('person')
             ->get();
     }

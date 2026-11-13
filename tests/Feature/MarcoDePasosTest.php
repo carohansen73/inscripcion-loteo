@@ -55,10 +55,10 @@ class MarcoDePasosTest extends TestCase
     {
         $this->pedirBeca('transport');
 
-        $this->assertSame(['identidad', 'estudios', 'responsable', 'revisar'], $this->clavesDePasos());
+        $this->assertSame(['identidad', 'estudios', 'progenitor', 'revisar'], $this->clavesDePasos());
     }
 
-    public function test_transporte_con_un_alumno_mayor_de_edad_no_tiene_paso_de_responsable(): void
+    public function test_transporte_con_un_alumno_mayor_de_edad_no_tiene_paso_de_madre_o_padre(): void
     {
         $this->usuario->person->update(['birth_date' => '2000-01-01']);
         $this->pedirBeca('transport');
@@ -66,12 +66,12 @@ class MarcoDePasosTest extends TestCase
         $this->assertSame(['identidad', 'estudios', 'revisar'], $this->clavesDePasos());
     }
 
-    public function test_transporte_con_un_alumno_menor_de_edad_tiene_paso_de_responsable(): void
+    public function test_transporte_con_un_alumno_menor_de_edad_tiene_paso_de_madre_o_padre(): void
     {
         $this->usuario->person->update(['birth_date' => now()->subYears(16)->format('Y-m-d')]);
         $this->pedirBeca('transport');
 
-        $this->assertSame(['identidad', 'estudios', 'responsable', 'revisar'], $this->clavesDePasos());
+        $this->assertSame(['identidad', 'estudios', 'progenitor', 'revisar'], $this->clavesDePasos());
     }
 
     public function test_un_alumno_mayor_con_las_dos_becas_sigue_cargando_madre_y_padre(): void
@@ -100,7 +100,7 @@ class MarcoDePasosTest extends TestCase
         $estudio = $inscripcion->scholarships->first(fn ($pedida) => $pedida->scholarship->code === 'study');
         app(InscriptionService::class)->withdraw($this->usuario, $estudio);
 
-        $this->assertSame(['identidad', 'estudios', 'responsable', 'revisar'], $this->clavesDePasos());
+        $this->assertSame(['identidad', 'estudios', 'progenitor', 'revisar'], $this->clavesDePasos());
     }
 
     public function test_la_pantalla_muestra_el_progreso_y_los_botones(): void

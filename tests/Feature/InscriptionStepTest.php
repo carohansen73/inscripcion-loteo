@@ -231,36 +231,37 @@ class InscriptionStepTest extends TestCase
         $this->actingAs($this->user)->get(route('inscripcion.estudios'))->assertSee('Valor del pasaje');
     }
 
-    public function test_un_menor_de_transporte_ve_la_pantalla_del_responsable_con_el_desplegable(): void
+    public function test_un_menor_de_transporte_ve_la_pantalla_de_madre_o_padre_con_el_desplegable(): void
     {
         $this->user->person->update(['birth_date' => now()->subYears(16)->format('Y-m-d')]);
         app(InscriptionService::class)->enroll($this->user, Scholarship::factory()->transport()->create());
 
-        $this->actingAs($this->user)->get(route('inscripcion.responsable'))
+        $this->actingAs($this->user)->get(route('inscripcion.progenitor'))
             ->assertOk()
-            ->assertSee('data-api-url="'.route('api.family.show', 'responsable').'"', false)
-            ->assertSee('¿Quién es?')
+            ->assertSee('data-api-url="'.route('api.family.show', 'progenitor').'"', false)
+            ->assertSee('¿A quién vas a cargar?')
             ->assertSee('Mi madre o tutora')
-            ->assertSee('Otra persona responsable')
+            ->assertSee('Mi padre o tutor')
+            ->assertDontSee('responsable')
             ->assertDontSee('no la puedo cargar', false)
             ->assertDontSee('Ingresos mensuales');
     }
 
-    public function test_un_mayor_de_transporte_no_tiene_pantalla_de_responsable(): void
+    public function test_un_mayor_de_transporte_no_tiene_pantalla_de_madre_o_padre(): void
     {
         $this->user->person->update(['birth_date' => '2000-01-01']);
         app(InscriptionService::class)->enroll($this->user, Scholarship::factory()->transport()->create());
 
-        $this->actingAs($this->user)->get(route('inscripcion.responsable'))
+        $this->actingAs($this->user)->get(route('inscripcion.progenitor'))
             ->assertRedirect(route('panel'))
             ->assertSessionHas('error');
     }
 
-    public function test_con_estudio_no_hay_pantalla_de_responsable(): void
+    public function test_con_estudio_no_hay_la_pantalla_de_transporte(): void
     {
         $this->startInscription();
 
-        $this->actingAs($this->user)->get(route('inscripcion.responsable'))->assertRedirect(route('panel'));
+        $this->actingAs($this->user)->get(route('inscripcion.progenitor'))->assertRedirect(route('panel'));
     }
 
     public function test_estudios_continua_en_la_madre(): void

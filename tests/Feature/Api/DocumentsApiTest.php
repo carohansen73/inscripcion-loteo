@@ -211,23 +211,23 @@ class DocumentsApiTest extends TestCase
     {
         $this->pedirBeca('transport');
 
-        $this->assertCount(0, $this->pedidosDe('responsable'));
+        $this->assertCount(0, $this->pedidosDe('progenitor'));
         $this->assertCount(0, $this->pedidosDe('madre'));
         $this->assertCount(2, $this->pedidosDe('identidad'));
     }
 
-    public function test_transporte_menor_pide_los_documentos_de_lo_que_eligio_como_responsable(): void
+    public function test_transporte_menor_pide_los_documentos_de_la_madre_o_el_padre_que_eligio(): void
     {
         $this->usuario->person->update(['birth_date' => now()->subYears(16)->format('Y-m-d')]);
         $this->pedirBeca('transport');
 
         // Todavía no cargó a nadie.
-        $this->assertCount(2, $this->pedidosDe('responsable'));
-        $this->assertFalse($this->pedidosDe('responsable')[0]['enabled']);
+        $this->assertCount(2, $this->pedidosDe('progenitor'));
+        $this->assertFalse($this->pedidosDe('progenitor')[0]['enabled']);
 
         $this->agregarFamiliar(HouseholdRelationship::Padre);
 
-        $pedidos = $this->pedidosDe('responsable');
+        $pedidos = $this->pedidosDe('progenitor');
         $this->assertCount(2, $pedidos);
         $this->assertSame('padre', $pedidos[0]['subject']);
         $this->assertTrue($pedidos[0]['enabled']);
@@ -239,7 +239,7 @@ class DocumentsApiTest extends TestCase
         $this->pedirBeca('study');
 
         $this->assertCount(2, $this->pedidosDe('identidad'));
-        $this->assertCount(0, $this->pedidosDe('responsable'));
+        $this->assertCount(0, $this->pedidosDe('progenitor'));
     }
 
     public function test_una_beca_retirada_no_pide_sus_documentos(): void

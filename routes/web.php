@@ -4,7 +4,9 @@ use App\Enums\UserPermission;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DecisionController;
 use App\Http\Controllers\Admin\DocumentReviewController;
+use App\Http\Controllers\Admin\DraftsController;
 use App\Http\Controllers\Admin\InscriptionsController;
+use App\Http\Controllers\Admin\NotEnrolledController;
 use App\Http\Controllers\ContactoController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\HomeController;
@@ -34,7 +36,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/inscripcion/estudios', [InscriptionStepController::class, 'studies'])->name('inscripcion.estudios');
     Route::get('/inscripcion/madre', [InscriptionStepController::class, 'mother'])->name('inscripcion.madre');
     Route::get('/inscripcion/padre', [InscriptionStepController::class, 'father'])->name('inscripcion.padre');
-    Route::get('/inscripcion/responsable', [InscriptionStepController::class, 'guardian'])->name('inscripcion.responsable');
+    Route::get('/inscripcion/progenitor', [InscriptionStepController::class, 'parent'])->name('inscripcion.progenitor');
     Route::get('/inscripcion/extra', [InscriptionStepController::class, 'extra'])->name('inscripcion.extra');
     Route::get('/inscripcion/revisar', [InscriptionStepController::class, 'review'])->name('inscripcion.revisar');
     Route::post('/inscripcion/enviar', SubmissionController::class)->name('inscripcion.enviar');
@@ -53,7 +55,17 @@ Route::middleware(['auth', 'verified', 'permission:'.UserPermission::AccederAlPa
             Route::get('/inscripciones/estudio', [InscriptionsController::class, 'study'])->name('inscripciones.estudio');
             Route::get('/inscripciones/transporte', [InscriptionsController::class, 'transport'])->name('inscripciones.transporte');
             Route::get('/inscripciones/{inscription}', [InscriptionsController::class, 'show'])->whereNumber('inscription')->name('inscripciones.ver');
+            Route::get('/no-inscriptos', [NotEnrolledController::class, 'index'])->name('no-inscriptos');
         });
+
+        /* Borradores: solo con permisos propios (hoy, el superadmin). */
+        Route::get('/borradores', [DraftsController::class, 'index'])
+            ->middleware('permission:'.UserPermission::VerBorradores->value)
+            ->name('borradores.index');
+        Route::post('/borradores/{scholarship}/habilitar', [DraftsController::class, 'enable'])
+            ->middleware('permission:'.UserPermission::HabilitarBorradores->value)
+            ->whereNumber('scholarship')
+            ->name('borradores.habilitar');
 
         Route::middleware('permission:'.UserPermission::DecidirBecas->value)
             ->post('/inscripciones/{inscription}/becas/{scholarship}/decision', [DecisionController::class, 'store'])

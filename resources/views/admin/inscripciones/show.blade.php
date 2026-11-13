@@ -305,7 +305,7 @@
         @endif
     </section>
 
-    {{-- Hermanos: otras inscripciones de esta convocatoria con la misma madre, padre o responsable --}}
+    {{-- Hermanos: otras inscripciones de esta convocatoria con la misma madre o padre --}}
     @if ($hermanos->isNotEmpty())
         <section class="mb-6 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="hermanos">
             <h2 id="hermanos" class="mb-4 text-base font-semibold text-slate-800">Hermanos</h2>

@@ -2,35 +2,80 @@
     Listado de inscripciones de una beca (Estudio o Transporte) con buscador y filtros.
     Es la misma vista para las dos; las diferencias (columnas de estudio) se marcan con $tipo.
     Los filtros viajan en la URL (GET), así que se puede guardar o compartir un listado ya filtrado.
+    Los botones de arriba filtran por estado y muestran cuántas hay.
     Dónde tocar: columnas y filtros acá; la consulta en App\Services\BandejaService.
 --}}
 @use('App\Enums\ScholarshipType')
 
 <x-admin-layout :titulo="'Inscripciones · '.$beca->name">
-    <form method="GET" action="{{ route($ruta) }}" class="mb-6 grid gap-3 rounded-2xl bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto]">
-        <div>
+    {{-- Botones de estado con la cantidad: reemplazan a los listados del sitio viejo (pendientes, aceptadas, rechazadas...). --}}
+    @php
+        $otrosFiltros = collect($filtros)->except('estado')->all();
+        $estadoElegido = $filtros['estado'] ?? null;
+        $claseBoton = fn (bool $activo) => $activo
+            ? 'bg-brand-strong text-white'
+            : 'bg-white text-slate-700 hover:bg-slate-100';
+    @endphp
+    <nav aria-label="Filtrar por estado" class="mb-4 flex flex-wrap gap-2">
+        <a href="{{ route($ruta, $otrosFiltros) }}" @if ($estadoElegido === null) aria-current="page" @endif
+           class="rounded-full px-4 py-1.5 text-sm font-medium shadow-sm {{ $claseBoton($estadoElegido === null) }}">
+            Todas ({{ array_sum($cantidades) }})
+        </a>
+        @foreach ($estados as $estado)
+            <a href="{{ route($ruta, $otrosFiltros + ['estado' => $estado->value]) }}" @if ($estadoElegido === $estado->value) aria-current="page" @endif
+               class="rounded-full px-4 py-1.5 text-sm font-medium shadow-sm {{ $claseBoton($estadoElegido === $estado->value) }}">
+                {{ $estado->label() }} ({{ $cantidades[$estado->value] }})
+            </a>
+        @endforeach
+    </nav>
+
+    <form method="GET" action="{{ route($ruta) }}" class="mb-6 grid gap-3 rounded-2xl bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
+        @if ($estadoElegido !== null)
+            <input type="hidden" name="estado" value="{{ $estadoElegido }}">
+        @endif
+
+        <div class="sm:col-span-2">
             <label for="buscar" class="mb-1 block text-xs font-medium text-slate-600">Buscar</label>
             <x-ui.input id="buscar" name="buscar" :value="$filtros['buscar'] ?? ''" maxlength="100"
                         placeholder="DNI, CUIL, nombre, apellido o número" />
         </div>
 
-        <div>
-            <label for="estado" class="mb-1 block text-xs font-medium text-slate-600">Estado</label>
-            <x-ui.select id="estado" name="estado">
-                <option value="">Todos</option>
-                @foreach ($estados as $estado)
-                    <option value="{{ $estado->value }}" @selected(($filtros['estado'] ?? null) === $estado->value)>{{ $estado->label() }}</option>
-                @endforeach
-            </x-ui.select>
-        </div>
-
-        <div>
+        <div class="sm:col-span-2">
             <label for="institucion" class="mb-1 block text-xs font-medium text-slate-600">Institución</label>
             <x-ui.select id="institucion" name="institucion">
                 <option value="">Todas</option>
                 @foreach ($instituciones as $institucion)
                     <option value="{{ $institucion->id }}" @selected((int) ($filtros['institucion'] ?? 0) === $institucion->id)>{{ $institucion->name }}</option>
                 @endforeach
+            </x-ui.select>
+        </div>
+
+        <div>
+            <label for="revisada_por" class="mb-1 block text-xs font-medium text-slate-600">Revisada por</label>
+            <x-ui.select id="revisada_por" name="revisada_por">
+                <option value="">Cualquiera</option>
+                <option value="ninguno" @selected(($filtros['revisada_por'] ?? null) === 'ninguno')>Sin revisar</option>
+                @foreach ($revisores as $revisor)
+                    <option value="{{ $revisor->id }}" @selected((string) ($filtros['revisada_por'] ?? '') === (string) $revisor->id)>{{ $revisor->email }}</option>
+                @endforeach
+            </x-ui.select>
+        </div>
+
+        <div>
+            <label for="renovacion" class="mb-1 block text-xs font-medium text-slate-600">Renovación</label>
+            <x-ui.select id="renovacion" name="renovacion">
+                <option value="">Todas</option>
+                <option value="si" @selected(($filtros['renovacion'] ?? null) === 'si')>Solo renovaciones</option>
+                <option value="no" @selected(($filtros['renovacion'] ?? null) === 'no')>Solo primera vez</option>
+            </x-ui.select>
+        </div>
+
+        <div>
+            <label for="hermanos" class="mb-1 block text-xs font-medium text-slate-600">Hermanos</label>
+            <x-ui.select id="hermanos" name="hermanos">
+                <option value="">Todas</option>
+                <option value="si" @selected(($filtros['hermanos'] ?? null) === 'si')>Con hermanos inscriptos</option>
+                <option value="no" @selected(($filtros['hermanos'] ?? null) === 'no')>Sin hermanos</option>
             </x-ui.select>
         </div>
 
