@@ -54,6 +54,24 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Cuenta de cobro
+    |--------------------------------------------------------------------------
+    |
+    | La cuenta se carga después de que la beca se aprueba y es una sola por inscripción: sirve para todas
+    | las becas aprobadas. `prefijo_cbu`: las cuentas tienen que ser del Banco Provincia (App\Rules\Cbu).
+    | La imagen del CBU es una captura del home banking o de Cuenta DNI para poder chequear el número si
+    | falla un pago: se achica menos que las fotos de los documentos (`imagen_lado_max`, en píxeles) para
+    | que los dígitos se sigan leyendo bien.
+    |
+    */
+
+    'cuenta' => [
+        'prefijo_cbu' => '014',
+        'imagen_lado_max' => 2400,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Tarjetas de la home y de "Mi panel"
     |--------------------------------------------------------------------------
     |

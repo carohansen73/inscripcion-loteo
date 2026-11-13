@@ -40,11 +40,13 @@ class ArchivoSeguroService
     /**
      * Valida y guarda el archivo.
      *
+     * @param  int|null  $ladoMaxFoto  lado mayor (px) al que se achican las fotos de este archivo; si no se pasa,
+     *                                 el de `config/becas.php` (`documentos.foto_lado_max`)
      * @return array{disk: string, path: string, mime: string, size_kb: int}
      *
      * @throws ValidationException con el error en el campo `archivo`
      */
-    public function guardar(UploadedFile $archivo, DocumentType $tipo): array
+    public function guardar(UploadedFile $archivo, DocumentType $tipo, ?int $ladoMaxFoto = null): array
     {
         $ruta = $archivo->getRealPath();
 
@@ -60,7 +62,7 @@ class ArchivoSeguroService
 
         return $mime === 'application/pdf'
             ? $this->guardarPdf($archivo, $tipo)
-            : $this->guardarFoto($ruta, $tipo);
+            : $this->guardarFoto($ruta, $tipo, $ladoMaxFoto);
     }
 
     /**
@@ -85,7 +87,7 @@ class ArchivoSeguroService
     /**
      * @return array{disk: string, path: string, mime: string, size_kb: int}
      */
-    private function guardarFoto(string $rutaTemporal, DocumentType $tipo): array
+    private function guardarFoto(string $rutaTemporal, DocumentType $tipo, ?int $ladoMaxFoto): array
     {
         $tamanioKb = (int) ceil(filesize($rutaTemporal) / 1024);
         $maximoKb = (int) config('becas.documentos.foto_max_kb');
@@ -101,7 +103,7 @@ class ArchivoSeguroService
         }
 
         try {
-            $lado = (int) config('becas.documentos.foto_lado_max');
+            $lado = $ladoMaxFoto ?? (int) config('becas.documentos.foto_lado_max');
 
             // `read` ya endereza la foto según su EXIF; al volver a codificar el EXIF se pierde.
             $contenido = (new ImageManager(new Driver))

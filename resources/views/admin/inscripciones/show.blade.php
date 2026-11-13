@@ -305,6 +305,47 @@
         @endif
     </section>
 
+    {{-- Cuenta de cobro: sin el permiso `ver_cuentas` se ve solo cómo va (titular y últimos 4 dígitos); con el permiso, además, se revisa --}}
+    @if ($cuenta !== null || $becas->contains(fn ($beca) => $beca->status === ScholarshipStatus::Aprobada))
+        <section id="cuenta" class="mb-6 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="cuenta-cobro">
+            <h2 id="cuenta-cobro" class="mb-3 text-base font-semibold text-slate-800">Cuenta de cobro</h2>
+
+            @if ($errors->has('cuenta'))
+                <p role="alert" class="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{{ $errors->first('cuenta') }}</p>
+            @endif
+
+            @if ($cuenta === null)
+                <p class="text-sm text-slate-600">El alumno todavía no cargó su cuenta de cobro.</p>
+            @else
+                <div class="mb-3 flex flex-wrap items-center gap-2">
+                    <x-ui.badge :tone="$cuenta['estado']->tone()">{{ $cuenta['estado']->label() }}</x-ui.badge>
+                    @if ($cuenta['revisada_el'])
+                        <span class="text-xs text-slate-500">{{ $cuenta['revisada_por'] ?? '—' }} · {{ $cuenta['revisada_el'] }}</span>
+                    @endif
+                </div>
+
+                <dl class="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <x-admin.dato etiqueta="Titular">{{ $cuenta['titular'] }}</x-admin.dato>
+                    <x-admin.dato etiqueta="Vínculo con el alumno">{{ $cuenta['vinculo'] }}</x-admin.dato>
+                    <x-admin.dato etiqueta="CBU">terminado en {{ $cuenta['ultimos_digitos'] }}</x-admin.dato>
+                    <x-admin.dato etiqueta="Cargada el">{{ $cuenta['cargada_el'] }}</x-admin.dato>
+                </dl>
+
+                @if ($cuenta['motivo_rechazo'])
+                    <p class="mt-3 text-sm text-slate-700"><span class="font-medium">Motivo del rechazo:</span> {{ $cuenta['motivo_rechazo'] }}</p>
+                @endif
+
+                @can(UserPermission::VerCuentas->value)
+                    <a href="{{ route('admin.cuentas.ver', $inscripcion) }}"
+                       class="mt-4 inline-block rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Revisar la cuenta (ver el CBU y la imagen)</a>
+                    <p class="mt-1 text-xs text-slate-500">Mirar el CBU completo queda registrado en el historial.</p>
+                @else
+                    <p class="mt-3 text-xs text-slate-500">Para ver el CBU completo y la imagen hace falta un permiso especial.</p>
+                @endcan
+            @endif
+        </section>
+    @endif
+
     {{-- Hermanos: otras inscripciones de esta convocatoria con la misma madre o padre --}}
     @if ($hermanos->isNotEmpty())
         <section class="mb-6 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="hermanos">

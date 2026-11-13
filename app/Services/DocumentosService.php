@@ -207,6 +207,11 @@ class DocumentosService
             return false;
         }
 
+        // La imagen del CBU muestra el número entero: la ve solo quien puede ver las cuentas de cobro.
+        if ($documento->documentType->code === CuentaDeCobroService::CODIGO_IMAGEN && ! $usuario->can(UserPermission::VerCuentas->value)) {
+            return false;
+        }
+
         if ($documento->inscription_id !== null) {
             return Inscription::enviada()->whereKey($documento->inscription_id)->exists();
         }

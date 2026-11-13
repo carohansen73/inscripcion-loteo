@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\AccountStatus;
 use Database\Factories\PaymentAccountFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -9,6 +10,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Cuenta de cobro, que se carga después de la aprobación. El CBU se guarda cifrado.
+ *
+ * `status`, `reviewed_by`, `reviewed_at` y `rejection_reason` son la revisión de la administración (ver
+ * `RevisionCuentasService`): se escriben con `forceFill`, nunca desde un formulario.
  */
 class PaymentAccount extends Model
 {
@@ -32,6 +36,8 @@ class PaymentAccount extends Model
     {
         return [
             'cbu' => 'encrypted',
+            'status' => AccountStatus::class,
+            'reviewed_at' => 'datetime',
         ];
     }
 
@@ -54,5 +60,13 @@ class PaymentAccount extends Model
     public function createdBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /**
+     * Quién la verificó o la rechazó.
+     */
+    public function reviewedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
     }
 }

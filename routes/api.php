@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\DocumentsController;
 use App\Http\Controllers\Api\ExtraController;
 use App\Http\Controllers\Api\FamilyMemberController;
 use App\Http\Controllers\Api\IdentityController;
+use App\Http\Controllers\Api\PaymentAccountController;
 use App\Http\Controllers\Api\StudiesController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -67,4 +68,10 @@ Route::middleware(['auth:sanctum', 'verified', 'enabled'])->group(function () {
     */
     Route::get('/inscription/family/{slot}', [FamilyMemberController::class, 'show'])->name('api.family.show');
     Route::put('/inscription/family/{slot}', [FamilyMemberController::class, 'update'])->name('api.family.update');
+
+    /*
+    | Cuenta de cobro (una sola por inscripción, sirve para todas las becas; solo con una beca aprobada).
+    | POST /api/payment-account  → la carga (multipart: holder, cbu, imagen y, si hace falta, los datos del titular)
+    */
+    Route::post('/payment-account', [PaymentAccountController::class, 'store'])->name('api.payment-account.store');
 });

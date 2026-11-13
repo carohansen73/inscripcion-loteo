@@ -13,14 +13,17 @@ use Illuminate\Support\Collection;
 /**
  * Arma todo lo que muestra la pantalla de detalle de una inscripción en el panel de administración:
  * las becas pedidas, los datos del alumno, la familia con sus ingresos y la suma, los documentos,
- * el historial año a año, los hermanos y el historial de cambios.
+ * la cuenta de cobro (sin el CBU entero), el historial año a año, los hermanos y el historial de cambios.
  *
  * Dónde tocar: cada bloque es un método privado; la pantalla está en resources/views/admin/inscripciones/show.blade.php.
  * Los documentos salen de `DocumentosService::pedidos`, el mismo checklist que ve el alumno.
  */
 class DetalleAdminService
 {
-    public function __construct(private readonly DocumentosService $documentos) {}
+    public function __construct(
+        private readonly DocumentosService $documentos,
+        private readonly CuentaDeCobroService $cuentas,
+    ) {}
 
     /**
      * @return array{
@@ -29,6 +32,7 @@ class DetalleAdminService
      *     hijos: Collection<int, HouseholdMember>,
      *     ingresos: array{familia: float, alumno: float, total: float},
      *     documentos: Collection<int, PedidoDeDocumento>,
+     *     cuenta: array<string, mixed>|null,
      *     otrosAnios: Collection<int, Inscription>,
      *     hermanos: Collection<int, array{inscripcion: Inscription, comparten: list<string>}>,
      *     eventos: Collection<int, InscriptionEvent>,
@@ -47,6 +51,7 @@ class DetalleAdminService
             'ingresos' => $this->ingresos($inscripcion, $familiares),
             'documentos' => $this->documentos->pedidos($inscripcion)
                 ->each(fn (PedidoDeDocumento $pedido) => $pedido->documento?->load('reviewedBy')),
+            'cuenta' => $this->cuentas->resumenParaAdmin($inscripcion),
             'otrosAnios' => $this->otrosAnios($inscripcion),
             'hermanos' => $this->hermanos($inscripcion, $familiares),
             'eventos' => $inscripcion->events()->with('actor.person')->orderByDesc('id')->get(),

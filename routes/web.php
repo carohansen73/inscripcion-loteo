@@ -7,12 +7,14 @@ use App\Http\Controllers\Admin\DocumentReviewController;
 use App\Http\Controllers\Admin\DraftsController;
 use App\Http\Controllers\Admin\InscriptionsController;
 use App\Http\Controllers\Admin\NotEnrolledController;
+use App\Http\Controllers\Admin\PaymentAccountController as AdminPaymentAccountController;
 use App\Http\Controllers\ContactoController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InscriptionController;
 use App\Http\Controllers\InscriptionStepController;
 use App\Http\Controllers\PanelController;
+use App\Http\Controllers\PaymentAccountController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SubmissionController;
 use Illuminate\Support\Facades\Route;
@@ -27,6 +29,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::post('/inscripciones/{scholarship:code}', [InscriptionController::class, 'store'])->name('inscripciones.store');
     Route::delete('/inscripciones/{scholarship:code}', [InscriptionController::class, 'destroy'])->name('inscripciones.destroy');
+
+    /* Cuenta de cobro: se carga cuando una beca fue aprobada (los datos viajan por la API) */
+    Route::get('/cuenta', [PaymentAccountController::class, 'show'])->name('cuenta');
 
     /* Descarga de un documento propio (disco privado) */
     Route::get('/documentos/{document}', [DocumentController::class, 'show'])->name('documentos.mostrar');
@@ -71,6 +76,16 @@ Route::middleware(['auth', 'verified', 'permission:'.UserPermission::AccederAlPa
             ->post('/inscripciones/{inscription}/becas/{scholarship}/decision', [DecisionController::class, 'store'])
             ->whereNumber(['inscription', 'scholarship'])
             ->name('becas.decidir');
+
+        /* Cuenta de cobro: ver el CBU completo y la imagen, y verificarla o rechazarla (hoy, el superadmin). */
+        Route::middleware('permission:'.UserPermission::VerCuentas->value)
+            ->prefix('/inscripciones/{inscription}/cuenta')
+            ->whereNumber('inscription')
+            ->group(function () {
+                Route::get('/', [AdminPaymentAccountController::class, 'show'])->name('cuentas.ver');
+                Route::post('/{account}/verificar', [AdminPaymentAccountController::class, 'verify'])->whereNumber('account')->name('cuentas.verificar');
+                Route::post('/{account}/rechazar', [AdminPaymentAccountController::class, 'reject'])->whereNumber('account')->name('cuentas.rechazar');
+            });
 
         Route::middleware('permission:'.UserPermission::RevisarDocumentos->value)
             ->prefix('/inscripciones/{inscription}/documentos/{document}')

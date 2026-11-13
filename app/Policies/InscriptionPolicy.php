@@ -6,6 +6,7 @@ use App\Enums\FamilySlot;
 use App\Enums\UserPermission;
 use App\Models\Inscription;
 use App\Models\User;
+use App\Services\CuentaDeCobroService;
 use App\Services\FamiliaService;
 use App\Services\InscriptionService;
 
@@ -14,6 +15,7 @@ class InscriptionPolicy
     public function __construct(
         private readonly InscriptionService $inscriptions,
         private readonly FamiliaService $familia,
+        private readonly CuentaDeCobroService $cuentas,
     ) {}
 
     /**
@@ -24,6 +26,18 @@ class InscriptionPolicy
     {
         return $usuario->can(UserPermission::VerInscripciones->value)
             && Inscription::enviada()->whereKey($inscripcion->id)->exists();
+    }
+
+    /**
+     * ¿Puede un administrador ver el CBU completo y la imagen de la cuenta de cobro de esta inscripción, y verificarla
+     * o rechazarla? Hace falta el permiso `ver_cuentas`, poder ver la inscripción (ya enviada) y que el alumno ya
+     * haya cargado la cuenta.
+     */
+    public function verCuenta(User $usuario, Inscription $inscripcion): bool
+    {
+        return $usuario->can(UserPermission::VerCuentas->value)
+            && $inscripcion->payment_account_id !== null
+            && $this->verComoAdministrador($usuario, $inscripcion);
     }
 
     /**
@@ -57,6 +71,18 @@ class InscriptionPolicy
         $inscripcion = $this->inscriptions->currentFor($user);
 
         return in_array($casillero, $this->familia->casillerosAPedir($inscripcion), true);
+    }
+
+    /**
+     * ¿Puede cargar o cambiar su cuenta de cobro? Su inscripción de la convocatoria vigente tiene que tener
+     * alguna beca aprobada (ver `CuentaDeCobroService::puedeCargar`). No depende de las fechas: la cuenta se
+     * carga cuando ya se aprobó, que puede ser con la convocatoria cerrada.
+     */
+    public function cargarCuenta(User $user): bool
+    {
+        $inscripcion = $this->inscriptions->currentFor($user);
+
+        return $inscripcion !== null && $this->cuentas->puedeCargar($inscripcion);
     }
 
     /**

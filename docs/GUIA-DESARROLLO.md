@@ -274,6 +274,34 @@ Seguir los 3 pasos del comentario de `app/Enums/UserRole.php`.
 - **Habilitar un borrador** lo pasa a `incompleta` (es lo mismo que pedir correcciones, así que usa `DecisionService`): el alumno vuelve a poder editar aunque la convocatoria esté cerrada, y al reenviar pasa a revisión. Le llega un mail.
 - Del borrador **no se muestran los datos** (solo nombre, DNI y beca): la administración trabaja con lo enviado. Quien nunca empezó no tiene borrador, así que no se puede habilitar.
 - **No inscriptos** = alumnos registrados, con email verificado y cuenta habilitada, sin ninguna beca pedida en la convocatoria actual (quien se dio de baja de todo también figura). Lo ve quien tiene `ver_inscripciones`.
+### Cuenta de cobro (la carga el alumno después de la aprobación)
+| Quiero cambiar... | Dónde |
+|---|---|
+| Quién puede ser titular y qué datos se le piden | `app/Services/CuentaDeCobroService.php` (`titulares`) |
+| Qué se guarda y cómo (cuenta, imagen, historial) | `CuentaDeCobroService::guardar` |
+| Reglas del formulario | `app/Http/Requests/Inscription/PaymentAccountRequest.php` |
+| Validación del CBU (22 dígitos, `014`, verificadores) | `app/Rules/Cbu.php` y `config/becas.php` → `cuenta.prefijo_cbu` |
+| Formatos de la imagen y cuánto se achica | tipo de documento `cbu_image` (`DocumentTypeSeeder`) y `config/becas.php` → `cuenta.imagen_lado_max` |
+| Quién puede entrar | `InscriptionPolicy::cargarCuenta` (tiene que haber una beca `aprobada`) |
+| Pantalla y JavaScript | `resources/views/student/account/edit.blade.php`, `resources/js/pages/cuenta.js`; API `POST /api/payment-account` |
+| El aviso de "Mi panel" | `resources/views/student/panel.blade.php` (arma los datos `CuentaDeCobroService::paraElPanel`) |
+| Revisión por la administración (CBU junto a la imagen, verificar o rechazar) | `app/Services/RevisionCuentasService.php`, `app/Http/Controllers/Admin/PaymentAccountController.php`, `resources/views/admin/cuentas/show.blade.php` |
+| Qué ve el admin sin el permiso (solo últimos 4 dígitos) | `CuentaDeCobroService::resumenParaAdmin` y el bloque "Cuenta de cobro" de `resources/views/admin/inscripciones/show.blade.php` |
+| Quién puede ver el CBU entero y la imagen | permiso `UserPermission::VerCuentas`; `InscriptionPolicy::verCuenta`; `DocumentosService::puedeVerComoAdministrador` (la imagen) |
+
+- **Una sola cuenta por inscripción**, sirve para todas las becas aprobadas (`inscriptions.payment_account_id`). Cambiarla crea una cuenta nueva y conserva la anterior con su imagen.
+- El titular es el alumno, su madre o su padre (o tutora o tutor). Si no está cargado (por ejemplo un alumno mayor de Transporte que cobra en la cuenta de su madre) o le falta un dato, se piden DNI, CUIL, nombre y apellido en la misma pantalla; a quien no estaba se lo guarda como madre o padre (`FamiliaService::cargarComoTitular`). A quien ya tenía datos no se le pisa nada: solo se completa lo que faltaba. Una madre o un padre marcado como ausente no aparece.
+- Un alumno **menor** con Transporte (y sin Estudio aprobada) no puede ser el titular: `ScholarshipType::cuentaDebeSerDeProgenitorSiEsMenor`.
+- La imagen del CBU es una captura del home banking o de Cuenta DNI, para chequear el número si falla un pago. Es un documento de la persona titular (tipo `cbu_image`, `inscription_id` vacío), en el disco privado y con la descarga de siempre (`/documentos/{id}`). No es un requisito de envío ni está en el checklist.
+- El CBU se guarda cifrado (cast `encrypted`), no sale en JSON y en pantalla se ven solo sus últimos cuatro dígitos. El historial registra quién cargó la cuenta (`cuenta_cargada`), nunca el número.
+- Hay que correr `db:seed` en cada entorno para que exista el tipo de documento `cbu_image` (es idempotente).
+- **Revisión por la administración:** el alumno puede equivocarse al tipear el CBU (los dígitos verificadores atrapan casi todo, no todo). Por eso una persona con el permiso `ver_cuentas` compara el CBU escrito con la imagen y la **verifica** o la **rechaza con motivo** (`payment_accounts.status`: `pendiente`, `verificada`, `rechazada`, con quién y cuándo). Una cuenta cargada, o cambiada, siempre arranca `pendiente`. Si se rechaza, el alumno ve el motivo en Mi panel y en `/cuenta`, y la vuelve a cargar (la rechazada queda guardada). **Solo las verificadas se tienen que pasar al sistema de subsidios.**
+- **Permiso `ver_cuentas`:** da acceso al CBU completo, a la imagen y a verificar o rechazar. Lo trae solo el superadmin; el admin común ve titular y últimos 4 dígitos y la imagen le da 404. Cada vez que alguien abre la pantalla del CBU entero queda un evento `cuenta_consultada` (quién y cuándo, sin el número). Para dárselo a un admin hasta que exista la pantalla de permisos: `User::where('email', ...)->first()->givePermissionTo(UserPermission::VerCuentas->value)` en `php artisan tinker` (ver "Dar un permiso a un usuario o a un rol").
+- **Seguridad del CBU, qué lo protege y qué se necesita al publicar:**
+  - *En tránsito*: lo protege HTTPS (el CBU viaja en el cuerpo del `POST`, nunca en la URL). **En producción el sitio tiene que servirse solo por HTTPS.** No se cifra en el navegador: el servidor necesita el número en claro para validarlo y para exportarlo.
+  - *En reposo*: el cast `encrypted` lo guarda cifrado con la `APP_KEY`. **Si se pierde la `APP_KEY` se pierden todos los CBU**: guardarla en un lugar seguro, aparte de los backups de la base. No cambiarla en producción una vez que haya cuentas cargadas (habría que re-cifrarlas).
+  - La **imagen del CBU no se cifra en el disco**: está en el disco privado y solo se sirve con permisos. Si se quiere más protección, habría que cifrar el archivo (y descifrarlo al mostrarlo).
+
 ### Dar un permiso a un usuario o a un rol
 A un rol, para siempre: `UserPermission::paraRol()` y correr `db:seed --class=RoleSeeder`. A un usuario suelto: `$usuario->givePermissionTo(UserPermission::X->value)` (más adelante, desde la pantalla de usuarios del superadmin).
 
@@ -301,6 +329,7 @@ Migración nueva → `$fillable` del modelo → `FormRequest` (validación) → 
 - Cambiar el destinatario del contacto a `becas@tresarroyos.gov.ar` (o hacerlo configurable por `.env`).
 - Crear el primer superadmin y los administradores reales: todavía no hay comando (está planeado `becas:crear-usuario`, ver `BACKLOG.md`). `UsuariosDeDesarrolloSeeder` es solo para local y se niega a correr en producción.
 - Seguir la lista completa "Checklist de publicación" de `BACKLOG.md`.
+- **Dar el permiso `ver_cuentas`** a los administradores que van a revisar CBU (por defecto solo el superadmin) y **guardar la `APP_KEY`** aparte de los backups. Cómo, en "Cuenta de cobro" de esta guía y en el checklist del `BACKLOG.md`.
 - Revisar las fechas reales de la convocatoria.
 - Actualizar `symfony/mime` (aviso de seguridad CVE-2026-45070) antes de usar el envío de mails de verdad.
 - Configurar el correo de producción (hoy el mail va al log).

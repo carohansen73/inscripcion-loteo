@@ -110,6 +110,30 @@ class FamiliaService
     }
 
     /**
+     * Carga a la madre o al padre con los pocos datos que pide la cuenta de cobro (DNI, CUIL, nombre y apellido):
+     * el caso de un alumno mayor de Transporte que quiere cobrar en la cuenta de su madre y no la había cargado.
+     * Queda vinculada como madre o padre, igual que si la hubiera cargado en el formulario. El resto de sus datos
+     * (domicilio, nacimiento) no se piden: Transporte no los necesita.
+     *
+     * Solo para un vínculo que todavía no tiene fila en esta inscripción.
+     *
+     * @param  array<string, mixed>  $datos  `document_number`, `cuil`, `first_name` y `last_name`, ya validados
+     */
+    public function cargarComoTitular(Inscription $inscripcion, HouseholdRelationship $vinculo, array $datos): HouseholdMember
+    {
+        return DB::transaction(function () use ($inscripcion, $vinculo, $datos) {
+            $persona = $this->personaPara($inscripcion, $datos);
+
+            return HouseholdMember::create([
+                'inscription_id' => $inscripcion->id,
+                'person_id' => $persona->id,
+                'relationship' => $vinculo,
+                'is_absent' => false,
+            ])->load('person');
+        });
+    }
+
+    /**
      * La fila de `household_members` que se va a completar.
      *
      * Si ya hay una con ese vínculo, se usa esa. En el casillero de Transporte, si el alumno había cargado

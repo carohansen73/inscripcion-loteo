@@ -17,6 +17,10 @@ enum InscriptionEventType: string
     case InscripcionEliminada = 'inscripcion_eliminada';
     case BecaAgregada = 'beca_agregada';
     case BecaRetirada = 'beca_retirada';
+    case CuentaCargada = 'cuenta_cargada';
+    case CuentaConsultada = 'cuenta_consultada';
+    case CuentaVerificada = 'cuenta_verificada';
+    case CuentaRechazada = 'cuenta_rechazada';
 
     /** Texto para el historial que se muestra en pantalla. */
     public function label(): string
@@ -32,6 +36,10 @@ enum InscriptionEventType: string
             self::InscripcionEliminada => 'Inscripción eliminada',
             self::BecaAgregada => 'Beca agregada',
             self::BecaRetirada => 'Beca retirada',
+            self::CuentaCargada => 'Cuenta de cobro cargada',
+            self::CuentaConsultada => 'Cuenta de cobro consultada',
+            self::CuentaVerificada => 'Cuenta de cobro verificada',
+            self::CuentaRechazada => 'Cuenta de cobro rechazada',
         };
     }
 }

@@ -110,6 +110,15 @@ enum ScholarshipType: string
         return $this === self::Transporte;
     }
 
+    /**
+     * La cuenta de cobro tiene que ser de la madre o del padre (o tutora o tutor) si el alumno es menor.
+     * Hoy solo en Transporte; en Estudio el alumno puede ser el titular aunque sea menor.
+     */
+    public function cuentaDebeSerDeProgenitorSiEsMenor(): bool
+    {
+        return $this === self::Transporte;
+    }
+
     /** Seguimiento de mitad de año. */
     public function hasFollowUp(): bool
     {

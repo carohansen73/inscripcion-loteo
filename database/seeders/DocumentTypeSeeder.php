@@ -23,6 +23,8 @@ class DocumentTypeSeeder extends Seeder
             ['dni_back', 'DNI (dorso)', DocumentOwner::Persona, null, 'jpg,jpeg,png,pdf'],
             ['study_plan', 'Plan de estudios', DocumentOwner::Persona, null, 'pdf'],
             ['absent_parent_proof', 'Declaración jurada de inexistencia de vínculo o acta de defunción', DocumentOwner::Persona, null, 'pdf,jpg,jpeg,png'],
+            // No se pide al inscribirse: se sube con la cuenta de cobro, una vez aprobada la beca (CuentaDeCobroService).
+            ['cbu_image', 'Imagen del CBU', DocumentOwner::Persona, 'Captura del home banking o de Cuenta DNI donde se vea el CBU.', 'pdf,jpg,jpeg,png'],
 
             // Se suben cada año
             ['enrollment_certificate', 'Constancia de inscripción o de alumno regular', DocumentOwner::Inscripcion, null, 'pdf,jpg,jpeg,png'],
