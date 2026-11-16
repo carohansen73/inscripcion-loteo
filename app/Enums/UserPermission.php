@@ -24,17 +24,77 @@ enum UserPermission: string
     case VerBorradores = 'ver_borradores';
     case HabilitarBorradores = 'habilitar_borradores';
 
-    /** Ver el CBU completo y la imagen de una cuenta de cobro, y verificarla o rechazarla. Hoy, solo el superadmin. */
+    /** Ver el CBU completo y la imagen de una cuenta de cobro, y verificarla o rechazarla. Por defecto, solo el superadmin; se le puede dar a un administrador desde Usuarios → Permisos. */
     case VerCuentas = 'ver_cuentas';
 
-    /** Cargar la cuenta de cobro en nombre de un alumno (queda en el historial). Hoy, solo el superadmin. */
+    /** Cargar la cuenta de cobro en nombre de un alumno (queda en el historial). Por defecto, solo el superadmin; se le puede dar a un administrador desde Usuarios → Permisos. */
     case CargarCuentas = 'cargar_cuentas';
 
-    /** Descargar el CSV con los CBU de todas las cuentas de cobro, para el sistema de subsidios. Hoy, solo el superadmin. */
+    /** Descargar el CSV con los CBU de todas las cuentas de cobro, para el sistema de subsidios. Por defecto, solo el superadmin; se le puede dar a un administrador desde Usuarios → Permisos. */
     case ExportarCuentas = 'exportar_cuentas';
 
     /** Registrar administradores, cambiar el rol de un usuario y habilitar o deshabilitar cuentas. Solo el superadmin. */
     case GestionarUsuarios = 'gestionar_usuarios';
+
+    /**
+     * El nombre del permiso para mostrar en la pantalla de permisos.
+     */
+    public function label(): string
+    {
+        return match ($this) {
+            self::AccederAlPanel => 'Entrar al panel de administración',
+            self::VerInscripciones => 'Ver las inscripciones',
+            self::RevisarDocumentos => 'Revisar documentos',
+            self::DecidirBecas => 'Decidir las becas',
+            self::VerBorradores => 'Ver los borradores',
+            self::HabilitarBorradores => 'Habilitar borradores',
+            self::VerCuentas => 'Ver y revisar las cuentas de cobro',
+            self::CargarCuentas => 'Cargar la cuenta de cobro por el alumno',
+            self::ExportarCuentas => 'Exportar las cuentas de cobro',
+            self::GestionarUsuarios => 'Gestionar usuarios',
+        };
+    }
+
+    /**
+     * Qué permite hacer, en una frase.
+     */
+    public function descripcion(): string
+    {
+        return match ($this) {
+            self::AccederAlPanel => 'Entrar al panel de administración.',
+            self::VerInscripciones => 'Ver los listados y el detalle de las inscripciones, y descargar los informes en Excel.',
+            self::RevisarDocumentos => 'Aprobar o rechazar los documentos que subió el alumno.',
+            self::DecidirBecas => 'Aprobar, pedir correcciones o rechazar cada beca.',
+            self::VerBorradores => 'Ver quiénes empezaron una inscripción y no la enviaron.',
+            self::HabilitarBorradores => 'Dejar que un alumno complete y envíe un borrador después del cierre.',
+            self::VerCuentas => 'Ver el CBU completo y la imagen de una cuenta, y verificarla o rechazarla.',
+            self::CargarCuentas => 'Cargar la cuenta de cobro en nombre de un alumno.',
+            self::ExportarCuentas => 'Descargar el archivo con los CBU de todas las cuentas, para el sistema de subsidios.',
+            self::GestionarUsuarios => 'Registrar administradores, cambiar roles y habilitar o deshabilitar cuentas.',
+        };
+    }
+
+    /**
+     * ¿Toca datos de cobro (el CBU)? Esos permisos se avisan en la pantalla de permisos.
+     */
+    public function esSensible(): bool
+    {
+        return in_array($this, [self::VerCuentas, self::CargarCuentas, self::ExportarCuentas], true);
+    }
+
+    /**
+     * Los permisos que el superadmin puede dar a un administrador, uno por uno. Quedan afuera "entrar al panel" (lo da
+     * el rol) y "gestionar usuarios" (solo se obtiene siendo superadmin).
+     *
+     * @return list<self>
+     */
+    public static function asignables(): array
+    {
+        return array_values(array_filter(
+            self::cases(),
+            fn (self $permiso) => ! in_array($permiso, [self::AccederAlPanel, self::GestionarUsuarios], true),
+        ));
+    }
 
     /**
      * Qué permisos trae cada rol por defecto. El superadmin tiene todos.

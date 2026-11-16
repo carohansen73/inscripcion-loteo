@@ -9,8 +9,8 @@
         <p class="max-w-3xl text-sm text-slate-600">
             Por defecto se ve solo el equipo (administradores y superadmins). Para darle un rol a alguien que ya tiene cuenta
             (por ejemplo, un alumno), buscalo por email, DNI o nombre. <strong>Quien tiene inscripciones no puede ser administrador</strong>
-            (podría aprobarse a sí mismo): necesita una cuenta aparte. Los permisos que da cada rol están definidos en el sistema;
-            no se pueden dar permisos sueltos desde acá todavía.
+            (podría aprobarse a sí mismo): necesita una cuenta aparte. Cada rol trae sus permisos; a un administrador se le pueden dar
+            permisos extra (por ejemplo, ver el CBU) desde el botón <strong>Permisos</strong> de su fila.
         </p>
         <a href="{{ route('admin.usuarios.nuevo') }}" class="rounded-xl bg-brand-strong px-4 py-3 text-sm font-medium text-white hover:opacity-90">Registrar administrador</a>
     </div>
@@ -81,6 +81,9 @@
                                 @if ($usuario->tiene_inscripciones)
                                     <x-ui.badge tone="neutral">Tiene inscripciones</x-ui.badge>
                                 @endif
+                                @if ($rolActual === \App\Enums\UserRole::Admin && count($servicio->permisosExtra($usuario)) > 0)
+                                    <x-ui.badge tone="accent">Permisos extra: {{ count($servicio->permisosExtra($usuario)) }}</x-ui.badge>
+                                @endif
                                 @if ($usuario->email_verified_at === null)
                                     <x-ui.badge tone="neutral">Email sin verificar</x-ui.badge>
                                 @endif
@@ -111,6 +114,12 @@
                                         </x-ui.select>
                                         <button type="submit" class="rounded-lg bg-brand-strong px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">Cambiar rol</button>
                                     </form>
+                                    @endif
+
+                                    @if ($rolActual === \App\Enums\UserRole::Admin)
+                                        <a href="{{ route('admin.usuarios.permisos', $usuario) }}" class="rounded-lg px-3 py-1.5 text-xs font-semibold text-brand-strong ring-1 ring-brand/30 hover:bg-brand/10">
+                                            Permisos<span class="sr-only"> de {{ $usuario->display_name }}</span>
+                                        </a>
                                     @endif
 
                                     <form method="POST" action="{{ route($usuario->isDisabled() ? 'admin.usuarios.habilitar' : 'admin.usuarios.deshabilitar', $usuario) }}"

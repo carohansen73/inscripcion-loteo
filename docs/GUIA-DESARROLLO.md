@@ -198,12 +198,13 @@ Todo está en `app/Services/InscriptionService.php` (`enroll` y `withdraw`); el 
 - Darse de baja de una beca la deja en estado `retirada` (no se borra la fila). Si era la última, la inscripción se elimina de forma lógica y se borran los archivos y la familia de ese año.
 - Todo queda en `inscription_events` con quién lo hizo. **No borrar ese historial**: es la constancia ante un reclamo.
 - Para cambiar qué estados permiten darse de baja: `ScholarshipStatus::canWithdraw()`.
+- Las cuentas de administración no se inscriben: `InscriptionService::enroll` lanza `InscriptionNotAllowedException` y `HomeCardsService` deja la tarjeta sin botón (ver "Usuarios del panel").
 
 ### Agregar un estado a las becas pedidas
 `app/Enums/ScholarshipStatus.php`: nuevo `case` y completar `label()`, `tone()` y `actionLabel()`; decidir si entra en `canWithdraw()` y en `isRequested()`. No hace falta migración (se guarda como texto). Revisar las pantallas del admin que filtren por estado.
 
 ### Agregar un rol
-Seguir los 3 pasos del comentario de `app/Enums/UserRole.php`.
+Seguir los 3 pasos del comentario de `app/Enums/UserRole.php`. Además: su `label()` (se muestra en la pantalla de usuarios), qué permisos trae en `UserPermission::paraRol()` y decidir si se puede dar desde esa pantalla (`GestionDeUsuariosService`; ver "Usuarios del panel").
 
 ### Panel de administración: agregar una pantalla
 1. Un permiso nuevo si hace falta: `app/Enums/UserPermission.php` (seguir los 3 pasos del comentario; el panel se autoriza con permisos, no con roles).
@@ -302,15 +303,57 @@ Seguir los 3 pasos del comentario de `app/Enums/UserRole.php`.
 - Hay que correr `db:seed` en cada entorno para que exista el tipo de documento `cbu_image` (es idempotente).
 - **Revisión por la administración:** el alumno puede equivocarse al tipear el CBU (los dígitos verificadores atrapan casi todo, no todo). La revisión es **a pedido**, cuando hay un reclamo o falla un pago: son 300 becas o más y nadie las revisa una por una. Una persona con el permiso `ver_cuentas` compara el CBU escrito con la imagen y la **verifica** o la **rechaza con motivo** (`payment_accounts.status`: `pendiente`, `verificada`, `rechazada`, con quién y cuándo). Una cuenta cargada, o cambiada, siempre arranca `pendiente`. Si se rechaza, el alumno ve el motivo en Mi panel y en `/cuenta`, y la vuelve a cargar (la rechazada queda guardada). **Verificar NO es un requisito: las cuentas sin verificar también pasan al sistema de subsidios** (la exportación y la API no filtran por `status`, salvo para dejar afuera las `rechazadas`, que el alumno tiene que volver a cargar).
 - **Carga por la administración:** para el alumno que no puede hacerlo solo, un administrador con el permiso `cargar_cuentas` la carga desde el detalle de la inscripción. Es el mismo servicio (`CuentaDeCobroService::guardar`) y las mismas reglas que cuando la carga el alumno; hace falta una beca aprobada. Queda `pendiente` (sin verificar), `created_by` es el administrador y el historial (`cuenta_cargada`) dice que la cargó la administración. Por ser un permiso sensible (cambia a dónde se paga), solo lo trae el superadmin: darlo a un admin se hace como con `ver_cuentas`.
-- **Exportación para el sistema de subsidios:** el permiso `exportar_cuentas` (solo el superadmin por defecto: el archivo lleva todos los CBU en claro) da acceso a `/admin/exportar-cuentas`, que descarga un CSV (UTF-8 con BOM, separado por `;`) con una fila por inscripción con beca aprobada y cuenta vigente, **verificada o no**; no van las rechazadas, las inscripciones sin cuenta ni las cuentas viejas. Cada descarga queda en el log (`usuario_id`, cantidad de filas y beca), sin datos del alumno. Los nombres se protegen contra fórmulas de Excel (un `=` o `@` al inicio recibe un apóstrofe). Ojo: Excel deforma un CBU de 22 números (lo muestra como `1,4E+21`); para verlo hay que importarlo marcando esa columna como Texto, y para cargarlo en el otro sistema usar el archivo tal cual se descargó. Cuando se haga la API, tiene que usar el mismo servicio (`ExportacionCuentasService`).
-- **Permiso `ver_cuentas`:** da acceso al CBU completo, a la imagen y a verificar o rechazar. Lo trae solo el superadmin; el admin común ve titular y últimos 4 dígitos y la imagen le da 404. Cada vez que alguien abre la pantalla del CBU entero queda un evento `cuenta_consultada` (quién y cuándo, sin el número). Para dárselo a un admin hasta que exista la pantalla de permisos: `User::where('email', ...)->first()->givePermissionTo(UserPermission::VerCuentas->value)` en `php artisan tinker` (ver "Dar un permiso a un usuario o a un rol").
+- **Exportación para el sistema de subsidios:** el permiso `exportar_cuentas` (solo el superadmin por defecto: el archivo lleva todos los CBU en claro) da acceso a `/admin/exportar-cuentas`, que descarga un CSV (UTF-8 con BOM, separado por `;`) con una fila por inscripción con beca aprobada y cuenta vigente, **verificada o no**; no van las rechazadas, las inscripciones sin cuenta ni las cuentas viejas. Cada descarga queda en el log (`usuario_id`, cantidad de filas y beca), sin datos del alumno. El formato lo arma `CsvService`, que protege contra fórmulas de Excel (un `=` o `@` al inicio recibe un apóstrofe). Ojo: Excel deforma un CBU de 22 números (lo muestra como `1,4E+21`); para verlo hay que importarlo marcando esa columna como Texto, y para cargarlo en el otro sistema usar el archivo tal cual se descargó. Cuando se haga la API, tiene que usar el mismo servicio (`ExportacionCuentasService`).
+- **Permiso `ver_cuentas`:** da acceso al CBU completo, a la imagen y a verificar o rechazar. Lo trae solo el superadmin; el admin común ve titular y últimos 4 dígitos y la imagen le da 404. Cada vez que alguien abre la pantalla del CBU entero queda un evento `cuenta_consultada` (quién y cuándo, sin el número). Para dárselo a un admin: Usuarios → Permisos (ver "Usuarios del panel").
 - **Seguridad del CBU, qué lo protege y qué se necesita al publicar:**
   - *En tránsito*: lo protege HTTPS (el CBU viaja en el cuerpo del `POST`, nunca en la URL). **En producción el sitio tiene que servirse solo por HTTPS.** No se cifra en el navegador: el servidor necesita el número en claro para validarlo y para exportarlo.
   - *En reposo*: el cast `encrypted` lo guarda cifrado con la `APP_KEY`. **Si se pierde la `APP_KEY` se pierden todos los CBU**: guardarla en un lugar seguro, aparte de los backups de la base. No cambiarla en producción una vez que haya cuentas cargadas (habría que re-cifrarlas).
   - La **imagen del CBU no se cifra en el disco**: está en el disco privado y solo se sirve con permisos. Si se quiere más protección, habría que cifrar el archivo (y descifrarlo al mostrarlo).
 
+### Panel de administración: exportaciones (Excel y CSV)
+
+| Si querés cambiar... | Tocá |
+|---|---|
+| El informe de inscripciones (Excel): columnas y filtros | `app/Services/ExportacionInscripcionesService.php` (`CABECERAS`, `fila()`, `consulta()`) y `app/Http/Requests/Admin/ExportInscriptionsRequest.php` (filtros que acepta) |
+| Su pantalla y su descarga | `Admin\InscriptionsExportController`, `resources/views/admin/exportar-inscripciones/index.blade.php` |
+| La exportación de "aprobadas sin cuenta" (Excel, las mismas filas y filtros del listado) | `AprobadasSinCuentaService::CABECERAS` y `filas()`; `Admin\ApprovedWithoutAccountController::export` |
+| La exportación de cuentas (CSV con CBU, para el sistema de subsidios) | `ExportacionCuentasService` (ver "Cuenta de cobro") |
+| El formato de los archivos de Excel | `app/Services/XlsxService.php` (librería `openspout/openspout`; títulos en negrita, primera fila fija, filtros, anchos) |
+| El formato del CSV | `app/Services/CsvService.php` (UTF-8 con BOM, separador `;`) |
+
+**Para agregar una exportación nueva:**
+1. Un servicio con `CABECERAS`, `consulta()` (qué filas entran) y `filas()` (un `Generator` con `lazyById`, para no cargar todo en memoria). Las filas son listas de textos crudos: el formato de salida se ocupa de que Excel no los ejecute como fórmulas.
+2. Un controller con `download` que registre `Log::info` (quién y cuántas filas, **sin datos del alumno**) y devuelva `XlsxService::descargar(...)` (o `CsvService::descargar(...)`).
+3. La ruta en el grupo de `routes/web.php` con el permiso que corresponda (si el archivo lleva datos personales o de cobro, pensar si alcanza con `ver_inscripciones` o conviene un permiso propio).
+4. Un test que baje el archivo y lo lea de vuelta con `Tests\Concerns\LeeExcel` (para el CSV, ver `ExportacionDeCuentasTest`).
+
+**Reglas:** informes que lee una persona → Excel; CSV solo cuando otro sistema lo importa (hoy, las cuentas). **El CBU no va en ningún archivo salvo la exportación de cuentas.** En el Excel toda celda se escribe como texto (el DNI no pierde ceros y un `=` no es una fórmula). Los informes salen de la convocatoria actual y de inscripciones **enviadas** (nunca borradores).
+
+### Usuarios del panel (registrar administradores, roles y permisos)
+Pantalla `/admin/usuarios`, permiso `gestionar_usuarios` (solo el superadmin). `Admin\UsersController` es delgado: toda la lógica y las reglas están en `app/Services/GestionDeUsuariosService.php`.
+
+| Si querés cambiar... | Tocá |
+|---|---|
+| Los datos que se piden al registrar un administrador | `Http/Requests/Admin/StoreUserRequest.php` y `resources/views/admin/usuarios/create.blade.php` |
+| Qué pasa al registrarlo (clave al azar que nadie conoce + mail con el enlace para elegir la suya, que es el "restablecer contraseña" de Laravel) | `GestionDeUsuariosService::crear` y `enviarEnlaceDeClave` |
+| Quién puede cambiar a quién (las reglas de abajo) | `GestionDeUsuariosService` (`motivoDeBloqueo`, `verificar...`); si una falla lanza `UserChangeNotAllowedException` y el controller muestra el mensaje |
+| El listado, el buscador y los filtros | `GestionDeUsuariosService::listar`, `UserListRequest`, `resources/views/admin/usuarios/index.blade.php` |
+| El nombre y la descripción de un permiso, y si se puede dar suelto | `UserPermission::label()`, `descripcion()`, `esSensible()` y `asignables()` |
+| La pantalla de permisos sueltos | `UsersController::editPermissions/updatePermissions`, `UpdateUserPermissionsRequest`, `resources/views/admin/usuarios/permisos.blade.php` |
+
+**Reglas que hay que mantener** (todas con test en `tests/Feature/Admin/GestionDeUsuariosTest.php`, `PermisosDeUsuariosTest.php` y `tests/Feature/AdministracionSinInscripcionesTest.php`):
+- Un solo rol por persona (`syncRoles`). Al volver a alguien alumno se le sacan también los permisos sueltos.
+- Nadie cambia su propio rol, sus permisos ni se deshabilita a sí mismo, y nunca puede quedar el sistema sin un superadmin habilitado.
+- Solo un superadmin da o quita el rol de superadmin y da permisos sueltos, aunque el permiso `gestionar_usuarios` se le dé a otro.
+- **Un administrador no puede tener inscripciones ni inscribirse** (podría aprobarse a sí mismo): `User::tieneInscripciones()` bloquea la promoción (cuenta también las de otras convocatorias y las dadas de baja) y `User::tieneRolDeAdministracion()` bloquea `InscriptionService::enroll` y saca el botón de `HomeCardsService`.
+- Los permisos sueltos **se suman** a los del rol, solo a administradores. Lo que el rol ya trae se ve pero no se saca (para eso hay que cambiar de rol).
+- Cada cambio queda en el log con ids y roles/permisos, sin datos personales. Todavía no hay una tabla de auditoría.
+
+**Para agregar un permiso que se pueda dar suelto:** el `case` en `UserPermission` (seguir el comentario del archivo) con su `label()` y `descripcion()` (y `esSensible()` si toca el CBU). Aparece solo en la pantalla de permisos; no hace falta tocar la vista. Si no debe poder darse suelto, sumarlo a la exclusión de `asignables()`.
+
 ### Dar un permiso a un usuario o a un rol
-A un rol, para siempre: `UserPermission::paraRol()` y correr `db:seed --class=RoleSeeder`. A un usuario suelto: `$usuario->givePermissionTo(UserPermission::X->value)` (más adelante, desde la pantalla de usuarios del superadmin).
+- **A un rol, para siempre:** `UserPermission::paraRol()`. Después, `db:seed --class=RoleSeeder` en cada entorno.
+- **A un usuario suelto:** lo da el superadmin desde Usuarios → Permisos (ver "Usuarios del panel"). Por código: `$usuario->givePermissionTo(UserPermission::X->value)`.
 
 ### Agregar un campo a un formulario
 Migración nueva → `$fillable` del modelo → `FormRequest` (validación) → la vista → la factory → un test.

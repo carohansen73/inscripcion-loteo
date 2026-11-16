@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\UserPermission;
 use App\Enums\UserRole;
 use App\Exceptions\UserChangeNotAllowedException;
 use App\Models\User;
@@ -22,6 +23,8 @@ use Illuminate\Support\Str;
  *  - Nunca puede quedar el sistema sin un superadmin habilitado.
  *  - Solo un superadmin puede dar el rol de superadmin, o cambiarle el rol a otro superadmin.
  *  - Quien tiene inscripciones (de cualquier convocatoria) no puede ser administrador: podría aprobarse a sí mismo.
+ *  - Los permisos sueltos (ver CBU, etc.) los da solo un superadmin, a administradores, y nunca a sí mismo. Se suman
+ *    a los del rol: no se pueden quitar los que el rol ya trae (para eso hay que cambiar de rol).
  *  - Al volver a alguien alumno se le sacan también los permisos sueltos que tuviera (ver_cuentas, etc.).
  *
  * Quedan en el log (sin datos personales: solo los ids y los roles) quién cambió qué.
@@ -46,7 +49,7 @@ class GestionDeUsuariosService
     {
         // `tiene_inscripciones` (de cualquier convocatoria, también las dadas de baja) se calcula en la misma consulta.
         $consulta = User::query()
-            ->with(['person', 'roles'])
+            ->with(['person', 'roles', 'permissions'])
             ->withExists(['person as tiene_inscripciones' => fn (Builder $persona) => $persona
                 ->whereHas('inscriptions', fn (Builder $inscripcion) => $inscripcion->withTrashed())]);
 
@@ -192,6 +195,75 @@ class GestionDeUsuariosService
         $objetivo->enable();
 
         Log::info('Usuario habilitado desde el panel', ['actor_id' => $actor->id, 'usuario_id' => $objetivo->id]);
+    }
+
+    /**
+     * Los permisos que ya trae el rol de la persona (no se pueden quitar desde la pantalla de permisos).
+     *
+     * @return list<UserPermission>
+     */
+    public function permisosDelRol(User $usuario): array
+    {
+        $rol = $this->rolDe($usuario);
+
+        return $rol === null ? [] : UserPermission::paraRol($rol);
+    }
+
+    /**
+     * Los permisos sueltos de la persona: los que se le dieron además de los de su rol.
+     *
+     * @return list<UserPermission>
+     */
+    public function permisosExtra(User $usuario): array
+    {
+        $sueltos = $usuario->getDirectPermissions()->pluck('name')->all();
+        $delRol = $this->permisosDelRol($usuario);
+
+        return array_values(array_filter(
+            UserPermission::asignables(),
+            fn (UserPermission $permiso) => in_array($permiso->value, $sueltos, true) && ! in_array($permiso, $delRol, true),
+        ));
+    }
+
+    /**
+     * Deja a la persona con exactamente esos permisos sueltos (además de los de su rol): da los que faltan y saca los
+     * que ya no se marcan. Solo se dan a administradores y solo un superadmin puede hacerlo; un permiso que el rol ya
+     * trae se ignora (no hace falta darlo).
+     *
+     * @param  list<string>  $permisos  nombres de `UserPermission`
+     *
+     * @throws UserChangeNotAllowedException
+     */
+    public function darPermisos(User $actor, User $objetivo, array $permisos): void
+    {
+        $this->verificarQuePuedeModificar($actor, $objetivo);
+
+        if (! $actor->hasRole(UserRole::Superadmin->value)) {
+            throw new UserChangeNotAllowedException('Solo un superadmin puede dar permisos.');
+        }
+
+        if ($this->rolDe($objetivo) !== UserRole::Admin) {
+            throw new UserChangeNotAllowedException('Los permisos sueltos se dan solo a administradores: el superadmin ya los tiene todos y el alumno no tiene ninguno.');
+        }
+
+        $asignables = array_map(fn (UserPermission $permiso) => $permiso->value, UserPermission::asignables());
+        $delRol = array_map(fn (UserPermission $permiso) => $permiso->value, $this->permisosDelRol($objetivo));
+
+        $nuevos = array_values(array_diff(array_intersect($permisos, $asignables), $delRol));
+        $anteriores = array_map(fn (UserPermission $permiso) => $permiso->value, $this->permisosExtra($objetivo));
+
+        if (array_diff($nuevos, $anteriores) === [] && array_diff($anteriores, $nuevos) === []) {
+            return;
+        }
+
+        $objetivo->syncPermissions($nuevos);
+
+        Log::info('Cambio de permisos de un usuario', [
+            'actor_id' => $actor->id,
+            'usuario_id' => $objetivo->id,
+            'permisos_anteriores' => $anteriores,
+            'permisos_nuevos' => $nuevos,
+        ]);
     }
 
     /**

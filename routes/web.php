@@ -88,6 +88,8 @@ Route::middleware(['auth', 'verified', 'permission:'.UserPermission::AccederAlPa
                 Route::get('/nuevo', [UsersController::class, 'create'])->name('usuarios.nuevo');
                 Route::post('/', [UsersController::class, 'store'])->name('usuarios.guardar');
                 Route::patch('/{user}/rol', [UsersController::class, 'updateRole'])->whereNumber('user')->name('usuarios.rol');
+                Route::get('/{user}/permisos', [UsersController::class, 'editPermissions'])->whereNumber('user')->name('usuarios.permisos');
+                Route::put('/{user}/permisos', [UsersController::class, 'updatePermissions'])->whereNumber('user')->name('usuarios.permisos.guardar');
                 Route::post('/{user}/deshabilitar', [UsersController::class, 'disable'])->whereNumber('user')->name('usuarios.deshabilitar');
                 Route::post('/{user}/habilitar', [UsersController::class, 'enable'])->whereNumber('user')->name('usuarios.habilitar');
             });

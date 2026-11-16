@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\UserPermission;
 use App\Enums\UserRole;
 use App\Exceptions\UserChangeNotAllowedException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ChangeUserRoleRequest;
 use App\Http\Requests\Admin\StoreUserRequest;
+use App\Http\Requests\Admin\UpdateUserPermissionsRequest;
 use App\Http\Requests\Admin\UserListRequest;
 use App\Models\User;
 use App\Services\GestionDeUsuariosService;
@@ -15,8 +17,8 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * Usuarios del panel: listado, registrar un administrador, cambiar el rol de alguien y habilitar o deshabilitar
- * cuentas. Todas las rutas exigen el permiso `gestionar_usuarios` (hoy, solo el superadmin; ver routes/web.php).
+ * Usuarios del panel: listado, registrar un administrador, cambiar el rol de alguien, darle permisos sueltos y
+ * habilitar o deshabilitar cuentas. Todas las rutas exigen el permiso `gestionar_usuarios` (hoy, solo el superadmin; ver routes/web.php).
  * Las reglas (nadie se cambia a sí mismo, siempre queda un superadmin) están en `GestionDeUsuariosService`; si una
  * no se cumple, se vuelve a la pantalla con el motivo.
  */
@@ -61,6 +63,35 @@ class UsersController extends Controller
             fn () => $usuarios->cambiarRol($request->user(), $user, $request->rol()),
             "Listo: {$user->display_name} ahora es {$request->rol()->label()}.",
         );
+    }
+
+    public function editPermissions(Request $request, User $user, GestionDeUsuariosService $usuarios): View|RedirectResponse
+    {
+        $motivo = $usuarios->motivoDeBloqueo($request->user(), $user);
+
+        if ($motivo !== null) {
+            return redirect()->route('admin.usuarios.index')->with('error', $motivo);
+        }
+
+        return view('admin.usuarios.permisos', [
+            'usuario' => $user->load('person'),
+            'rol' => $usuarios->rolDe($user),
+            'delRol' => $usuarios->permisosDelRol($user),
+            'extra' => $usuarios->permisosExtra($user),
+            'asignables' => UserPermission::asignables(),
+            'sePuedeEditar' => $usuarios->rolDe($user) === UserRole::Admin,
+        ]);
+    }
+
+    public function updatePermissions(UpdateUserPermissionsRequest $request, User $user, GestionDeUsuariosService $usuarios): RedirectResponse
+    {
+        try {
+            $usuarios->darPermisos($request->user(), $user, $request->permisos());
+        } catch (UserChangeNotAllowedException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('admin.usuarios.permisos', $user)->with('status', "Listo: guardamos los permisos de {$user->display_name}.");
     }
 
     public function disable(Request $request, User $user, GestionDeUsuariosService $usuarios): RedirectResponse
