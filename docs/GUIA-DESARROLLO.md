@@ -319,7 +319,7 @@ Migración nueva → `$fillable` del modelo → `FormRequest` (validación) → 
 `config/becas.php` → `cards`. Los estados ("Abre el...", "Ver estado") salen de `HomeCardsService` y `ScholarshipStatus`.
 
 ### Destinatario del formulario de contacto
-`app/Http/Controllers/ContactoController.php` (hoy tiene un correo de prueba; ver "Antes de publicar").
+`app/Http/Controllers/ContactoController.php` (hoy tiene un correo de prueba: cambiarlo antes de publicar).
 
 ## Reglas que conviene respetar
 
@@ -330,13 +330,3 @@ Migración nueva → `$fillable` del modelo → `FormRequest` (validación) → 
 - Los archivos subidos son sensibles (DNI, recibos): disco privado y ruta con permisos, nunca públicos.
 - Antes de operar sobre una inscripción, verificar que pertenece al usuario (Policy).
 - Sin datos personales en logs.
-
-## Antes de publicar (pendientes)
-
-- Cambiar el destinatario del contacto a `becas@tresarroyos.gov.ar` (o hacerlo configurable por `.env`).
-- Crear el primer superadmin y los administradores reales: todavía no hay comando (está planeado `becas:crear-usuario`, ver `BACKLOG.md`). `UsuariosDeDesarrolloSeeder` es solo para local y se niega a correr en producción.
-- Seguir la lista completa "Checklist de publicación" de `BACKLOG.md`.
-- **Dar el permiso `ver_cuentas`, `cargar_cuentas` y/o `exportar_cuentas`** a los administradores que van a revisar CBU, cargarlos por el alumno o descargar el CSV para el sistema de subsidios (por defecto solo el superadmin) y **guardar la `APP_KEY`** aparte de los backups. Cómo, en "Cuenta de cobro" de esta guía y en el checklist del `BACKLOG.md`.
-- Revisar las fechas reales de la convocatoria.
-- Actualizar `symfony/mime` (aviso de seguridad CVE-2026-45070) antes de usar el envío de mails de verdad.
-- Configurar el correo de producción (hoy el mail va al log).
