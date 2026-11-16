@@ -17,6 +17,10 @@ enum AuditEvent: string
     case UsuarioHabilitado = 'usuario_habilitado';
     case ConvocatoriaCreada = 'convocatoria_creada';
     case ConvocatoriaModificada = 'convocatoria_modificada';
+    case InstitucionCreada = 'institucion_creada';
+    case InstitucionModificada = 'institucion_modificada';
+    case InstitucionUnificada = 'institucion_unificada';
+    case InstitucionEliminada = 'institucion_eliminada';
     case CuentasExportadas = 'cuentas_exportadas';
     case InscripcionesExportadas = 'inscripciones_exportadas';
     case AprobadasSinCuentaExportadas = 'aprobadas_sin_cuenta_exportadas';
@@ -31,6 +35,10 @@ enum AuditEvent: string
             self::UsuarioHabilitado => 'Usuario habilitado',
             self::ConvocatoriaCreada => 'Convocatoria creada',
             self::ConvocatoriaModificada => 'Convocatoria modificada',
+            self::InstitucionCreada => 'Institución agregada',
+            self::InstitucionModificada => 'Institución modificada',
+            self::InstitucionUnificada => 'Instituciones unificadas',
+            self::InstitucionEliminada => 'Institución eliminada',
             self::CuentasExportadas => 'Descarga de cuentas de cobro',
             self::InscripcionesExportadas => 'Descarga de inscripciones',
             self::AprobadasSinCuentaExportadas => 'Descarga de aprobadas sin cuenta',

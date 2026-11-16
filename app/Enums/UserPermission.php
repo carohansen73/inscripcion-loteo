@@ -39,6 +39,9 @@ enum UserPermission: string
     /** Crear la convocatoria del año y cambiar las fechas de inscripción y de seguimiento. Por defecto nadie lo trae (ni el administrador): el superadmin se lo da, por usuario, a quien maneja las fechas. */
     case GestionarConvocatorias = 'gestionar_convocatorias';
 
+    /** Agregar, editar, activar o desactivar y unificar las instituciones del listado de Estudios. Lo trae todo administrador: no es delicado. */
+    case GestionarInstituciones = 'gestionar_instituciones';
+
     /** Ver la auditoría: quién hizo cada cambio importante (usuarios, roles, permisos, fechas y descargas). Por defecto, solo el superadmin; se le puede dar a un administrador. */
     case VerAuditoria = 'ver_auditoria';
 
@@ -59,6 +62,7 @@ enum UserPermission: string
             self::ExportarCuentas => 'Exportar las cuentas de cobro',
             self::GestionarUsuarios => 'Gestionar usuarios',
             self::GestionarConvocatorias => 'Gestionar las convocatorias',
+            self::GestionarInstituciones => 'Gestionar las instituciones',
             self::VerAuditoria => 'Ver la auditoría',
         };
     }
@@ -81,6 +85,7 @@ enum UserPermission: string
             self::GestionarUsuarios => 'Registrar administradores, cambiar roles y habilitar o deshabilitar cuentas.',
             self::GestionarConvocatorias => 'Crear la convocatoria del año y cambiar las fechas de inscripción y de seguimiento.',
             self::VerAuditoria => 'Ver quién hizo cada cambio importante: usuarios, roles, permisos, fechas de las convocatorias y descargas.',
+            self::GestionarInstituciones => 'Agregar, editar, activar o desactivar y unificar las instituciones del listado de Estudios.',
         };
     }
 
@@ -115,7 +120,7 @@ enum UserPermission: string
     {
         return match ($rol) {
             UserRole::Member => [],
-            UserRole::Admin => [self::AccederAlPanel, self::VerInscripciones, self::RevisarDocumentos, self::DecidirBecas],
+            UserRole::Admin => [self::AccederAlPanel, self::VerInscripciones, self::RevisarDocumentos, self::DecidirBecas, self::GestionarInstituciones],
             UserRole::Superadmin => self::cases(),
         };
     }

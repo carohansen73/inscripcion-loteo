@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\Call;
+use App\Models\Institution;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -29,6 +30,7 @@ class AppServiceProvider extends ServiceProvider
         Relation::morphMap([
             'user' => User::class,
             'call' => Call::class,
+            'institution' => Institution::class,
         ]);
 
         // Por IP. Las cuentas nuevas y los mails de contacto son lo que más se presta al abuso.

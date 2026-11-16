@@ -130,7 +130,8 @@ class InscriptionStepController extends Controller
             'pideAnioYCiudad' => $inscripciones->tipoQueRige($inscripcion)?->pideAnioYCiudad() === true,
             // El pasaje es de Transporte: se pide aunque rija Estudio si también pidió Transporte.
             'pidePasaje' => $inscripciones->pideValorDelPasaje($inscripcion),
-            'instituciones' => Institution::where('is_active', true)->orderBy('sort')->orderBy('name')->get(),
+            // Las activas y, si ya tenía una elegida que se desactivó, esa también.
+            'instituciones' => Institution::disponibles($inscripcion?->institution_id)->orderBy('sort')->orderBy('name')->get(),
         ]);
     }
 }

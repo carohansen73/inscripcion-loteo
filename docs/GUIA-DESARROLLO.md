@@ -47,8 +47,20 @@ Guía corta: **si querés cambiar X, tocá estos lugares.** Para el diseño comp
 - **Los seeders no pisan lo que ya existe** (usan `firstOrCreate`): sirven para agregar filas nuevas. Para modificar una existente en una base ya cargada, hacerlo desde el panel (cuando exista) o con una migración de datos.
 
 ### Instituciones
-- Alta/baja/orden: `InstitutionSeeder` para el listado inicial; después, desde el panel.
-- "Otra": no es una fila; lo que escribe el alumno se agrega al listado (sprint 3).
+Tabla `institutions` (`name` único, `sort`, `is_active`). El listado inicial lo carga `InstitutionSeeder` (con `firstOrCreate`: no pisa lo que se cambió desde el panel); después se gestiona en `/admin/instituciones` (permiso `gestionar_instituciones`, que trae todo administrador porque no es delicado).
+
+| Si querés cambiar... | Tocá |
+|---|---|
+| Las reglas (unificar, eliminar, activar) y qué muestra el listado | `app/Services/GestionDeInstitucionesService.php` |
+| Qué se valida de un nombre (único sin distinguir mayúsculas ni tildes, espacios arreglados) | `app/Http/Requests/Admin/SaveInstitutionRequest.php` |
+| Las pantallas | `resources/views/admin/instituciones/` (`index`, `formulario`, `unificar`); `Admin\InstitutionsController` |
+| Qué instituciones se ofrecen en el paso Estudios | `Institution::scopeDisponibles` (usado por `InscriptionStepController` y `StudiesRequest`) |
+
+- **"Otra"**: no es una fila; lo que el alumno escribe se busca o se agrega al listado, activa y al final (`EstudiosService`). Por eso hace falta **unificar duplicadas**.
+- **Unificar**: pasa todas las inscripciones (también las dadas de baja, por eso se cuenta con `withTrashed`) a la institución elegida, que tiene que estar activa, y elimina la repetida. No se puede deshacer.
+- **Eliminar**: solo si ninguna inscripción la tiene (ni dada de baja); si no, la clave foránea con `restrict` lo impediría. Se desactiva o se unifica.
+- **Desactivar** la saca del desplegable para los alumnos nuevos, pero la inscripción que ya la tenía elegida la conserva y su alumno la sigue viendo al editar (`scopeDisponibles` incluye la elegida).
+- Cada alta, cambio, unificación y baja queda en la auditoría (ver "Auditoría"). Tests: `tests/Feature/Admin/InstitucionesTest.php`.
 
 ### Fechas de la convocatoria (inscripción y seguimiento)
 Tabla `calls` (`opens_at`, `closes_at`, `follow_up_opens_at`, `follow_up_closes_at`). Las modifica quien tenga el permiso, desde `/admin/convocatorias` (permiso `gestionar_convocatorias`, que el superadmin da por usuario). **Cada año se crea una convocatoria nueva**; no se reutiliza la anterior ni se borra (las inscripciones apuntan a ella). Estudio y Transporte comparten siempre las mismas fechas. Los alumnos ven la última convocatoria que ya abrió: `Call::current()`.

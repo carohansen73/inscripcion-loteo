@@ -28,18 +28,18 @@ class StudiesRequest extends FormRequest
      */
     public function rules(): array
     {
+        $inscripciones = app(InscriptionService::class);
+        $inscripcion = $inscripciones->currentFor($this->user());
+
         $reglas = [
             'career' => ['required', 'string', 'max:255'],
-            // Un id de institución activa del listado, o "otra" (y entonces hay que escribir el nombre).
+            // Un id de institución del listado (activa, o la que ya tenía elegida aunque se haya desactivado), o "otra" (y entonces hay que escribir el nombre).
             'institution_id' => ['required', Rule::in([
-                ...Institution::where('is_active', true)->pluck('id')->map(fn ($id) => (string) $id)->all(),
+                ...Institution::disponibles($inscripcion?->institution_id)->pluck('id')->map(fn ($id) => (string) $id)->all(),
                 Institution::OTRA,
             ])],
             'institution_other' => ['required_if:institution_id,'.Institution::OTRA, 'nullable', 'string', 'max:255'],
         ];
-
-        $inscripciones = app(InscriptionService::class);
-        $inscripcion = $inscripciones->currentFor($this->user());
 
         if ($inscripciones->tipoQueRige($inscripcion)?->pideAnioYCiudad()) {
             $reglas['career_year'] = ['required', 'string', 'max:30'];

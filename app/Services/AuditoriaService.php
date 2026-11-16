@@ -103,6 +103,10 @@ class AuditoriaService
             AuditEvent::UsuarioHabilitado => "Habilitó la cuenta de {$sujeto}.",
             AuditEvent::ConvocatoriaCreada => "Creó la convocatoria {$sujeto}. ".$this->fechas($datos['despues'] ?? []),
             AuditEvent::ConvocatoriaModificada => "Modificó la convocatoria {$sujeto}. ".$this->cambiosDeConvocatoria($datos),
+            AuditEvent::InstitucionCreada => "Agregó la institución {$sujeto}.",
+            AuditEvent::InstitucionModificada => "Modificó la institución {$sujeto}. ".$this->cambiosDeInstitucion($datos),
+            AuditEvent::InstitucionUnificada => 'Unificó la institución «'.($datos['origen'] ?? '—')."» con «{$sujeto}»: pasaron ".(int) ($datos['inscripciones'] ?? 0).' inscripciones.',
+            AuditEvent::InstitucionEliminada => 'Eliminó la institución «'.($datos['nombre'] ?? '—').'».',
             AuditEvent::CuentasExportadas, AuditEvent::InscripcionesExportadas, AuditEvent::AprobadasSinCuentaExportadas => $this->descarga($datos),
         };
     }
@@ -200,6 +204,32 @@ class AuditoriaService
             if (($antes[$campo] ?? null) !== ($despues[$campo] ?? null)) {
                 $cambios[] = "{$nombre}: ".$this->fecha($antes[$campo] ?? null).' → '.$this->fecha($despues[$campo] ?? null);
             }
+        }
+
+        return implode(' · ', $cambios);
+    }
+
+    /**
+     * "Nombre: «A» → «B» · Orden: 3 → 5 · Activa: sí → no". Solo lo que cambió.
+     *
+     * @param  array<string, mixed>  $datos
+     */
+    private function cambiosDeInstitucion(array $datos): string
+    {
+        $antes = $datos['antes'] ?? [];
+        $despues = $datos['despues'] ?? [];
+        $cambios = [];
+
+        if (($antes['name'] ?? null) !== ($despues['name'] ?? null)) {
+            $cambios[] = 'Nombre: «'.($antes['name'] ?? '').'» → «'.($despues['name'] ?? '').'»';
+        }
+
+        if (($antes['sort'] ?? null) !== ($despues['sort'] ?? null)) {
+            $cambios[] = 'Orden: '.($antes['sort'] ?? '—').' → '.($despues['sort'] ?? '—');
+        }
+
+        if (($antes['is_active'] ?? null) !== ($despues['is_active'] ?? null)) {
+            $cambios[] = 'Activa: '.(($antes['is_active'] ?? false) ? 'sí' : 'no').' → '.(($despues['is_active'] ?? false) ? 'sí' : 'no');
         }
 
         return implode(' · ', $cambios);

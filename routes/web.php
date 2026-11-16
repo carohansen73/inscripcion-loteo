@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\DocumentReviewController;
 use App\Http\Controllers\Admin\DraftsController;
 use App\Http\Controllers\Admin\InscriptionsController;
 use App\Http\Controllers\Admin\InscriptionsExportController;
+use App\Http\Controllers\Admin\InstitutionsController;
 use App\Http\Controllers\Admin\NotEnrolledController;
 use App\Http\Controllers\Admin\PaymentAccountController as AdminPaymentAccountController;
 use App\Http\Controllers\Admin\UsersController;
@@ -86,6 +87,21 @@ Route::middleware(['auth', 'verified', 'permission:'.UserPermission::AccederAlPa
         Route::get('/auditoria', [AuditController::class, 'index'])
             ->middleware('permission:'.UserPermission::VerAuditoria->value)
             ->name('auditoria.index');
+
+        /* Instituciones del formulario de Estudios (las trae todo administrador). */
+        Route::middleware('permission:'.UserPermission::GestionarInstituciones->value)
+            ->prefix('/instituciones')
+            ->group(function () {
+                Route::get('/', [InstitutionsController::class, 'index'])->name('instituciones.index');
+                Route::get('/nueva', [InstitutionsController::class, 'create'])->name('instituciones.nueva');
+                Route::post('/', [InstitutionsController::class, 'store'])->name('instituciones.guardar');
+                Route::get('/{institution}/editar', [InstitutionsController::class, 'edit'])->whereNumber('institution')->name('instituciones.editar');
+                Route::put('/{institution}', [InstitutionsController::class, 'update'])->whereNumber('institution')->name('instituciones.actualizar');
+                Route::post('/{institution}/estado', [InstitutionsController::class, 'toggle'])->whereNumber('institution')->name('instituciones.estado');
+                Route::get('/{institution}/unificar', [InstitutionsController::class, 'mergeForm'])->whereNumber('institution')->name('instituciones.unificar');
+                Route::post('/{institution}/unificar', [InstitutionsController::class, 'merge'])->whereNumber('institution')->name('instituciones.unificar.guardar');
+                Route::delete('/{institution}', [InstitutionsController::class, 'destroy'])->whereNumber('institution')->name('instituciones.eliminar');
+            });
 
         /* Fechas de las convocatorias: quien tenga el permiso (lo da el superadmin, por usuario). */
         Route::middleware('permission:'.UserPermission::GestionarConvocatorias->value)
