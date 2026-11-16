@@ -30,6 +30,9 @@ enum UserPermission: string
     /** Cargar la cuenta de cobro en nombre de un alumno (queda en el historial). Hoy, solo el superadmin. */
     case CargarCuentas = 'cargar_cuentas';
 
+    /** Descargar el CSV con los CBU de todas las cuentas de cobro, para el sistema de subsidios. Hoy, solo el superadmin. */
+    case ExportarCuentas = 'exportar_cuentas';
+
     /**
      * Qué permisos trae cada rol por defecto. El superadmin tiene todos.
      *

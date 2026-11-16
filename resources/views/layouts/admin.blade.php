@@ -62,6 +62,11 @@
                         <x-admin.enlace :href="route('admin.aprobadas-sin-cuenta')" activa="admin.aprobadas-sin-cuenta">Aprobadas sin cuenta</x-admin.enlace>
                     @endcan
 
+                    @can(UserPermission::ExportarCuentas->value)
+                        <p class="px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-slate-500">Pagos</p>
+                        <x-admin.enlace :href="route('admin.exportar-cuentas')" activa="admin.exportar-cuentas*">Exportar cuentas</x-admin.enlace>
+                    @endcan
+
                     @can(UserPermission::VerBorradores->value)
                         <x-admin.enlace :href="route('admin.borradores.index')" activa="admin.borradores.*">Borradores</x-admin.enlace>
                     @endcan

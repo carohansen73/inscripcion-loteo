@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\UserPermission;
+use App\Http\Controllers\Admin\AccountExportController;
 use App\Http\Controllers\Admin\ApprovedWithoutAccountController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DecisionController;
@@ -78,6 +79,14 @@ Route::middleware(['auth', 'verified', 'permission:'.UserPermission::AccederAlPa
             ->post('/inscripciones/{inscription}/becas/{scholarship}/decision', [DecisionController::class, 'store'])
             ->whereNumber(['inscription', 'scholarship'])
             ->name('becas.decidir');
+
+        /* Exportación de las cuentas de cobro para el sistema de subsidios (hoy, el superadmin). */
+        Route::middleware('permission:'.UserPermission::ExportarCuentas->value)
+            ->prefix('/exportar-cuentas')
+            ->group(function () {
+                Route::get('/', [AccountExportController::class, 'index'])->name('exportar-cuentas');
+                Route::get('/descargar', [AccountExportController::class, 'download'])->name('exportar-cuentas.descargar');
+            });
 
         /* Cuenta de cobro: cargarla en nombre del alumno (hoy, el superadmin). */
         Route::middleware('permission:'.UserPermission::CargarCuentas->value)
