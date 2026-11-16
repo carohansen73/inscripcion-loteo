@@ -51,7 +51,16 @@ Guía corta: **si querés cambiar X, tocá estos lugares.** Para el diseño comp
 - "Otra": no es una fila; lo que escribe el alumno se agrega al listado (sprint 3).
 
 ### Fechas de la convocatoria (inscripción y seguimiento)
-Tabla `calls` (`opens_at`, `closes_at`, `follow_up_opens_at`, `follow_up_closes_at`). Las modifica el superadmin desde el panel. **Cada año se crea una convocatoria nueva**; no se reutiliza la anterior. Estudio y Transporte comparten siempre las mismas fechas.
+Tabla `calls` (`opens_at`, `closes_at`, `follow_up_opens_at`, `follow_up_closes_at`). Las modifica quien tenga el permiso, desde `/admin/convocatorias` (permiso `gestionar_convocatorias`, que el superadmin da por usuario). **Cada año se crea una convocatoria nueva**; no se reutiliza la anterior ni se borra (las inscripciones apuntan a ella). Estudio y Transporte comparten siempre las mismas fechas. Los alumnos ven la última convocatoria que ya abrió: `Call::current()`.
+
+| Si querés cambiar... | Tocá |
+|---|---|
+| Qué se valida (orden de las fechas, año único, que no se pisen dos convocatorias) | `app/Http/Requests/Admin/SaveCallRequest.php` (una sola para crear y editar; al editar no se pide el año) |
+| Qué se hace al guardar y lo que queda en el log | `app/Services/GestionDeConvocatoriasService.php` |
+| El listado y el formulario | `resources/views/admin/convocatorias/index.blade.php` y `formulario.blade.php`; `Admin\CallsController` |
+| Cómo se calcula "abierta / próxima / cerrada" | `Call::isOpen()` y `Call::estado()` (en `app/Models/Call.php`) |
+
+**Reglas:** el año no se cambia después de crearla; el cierre es posterior a la apertura; el seguimiento (opcional, se cargan las dos fechas o ninguna) abre después del cierre; dos convocatorias no pueden pisarse. Cambiar las fechas tiene efecto inmediato en los alumnos (`Call::isOpen()` y `ScholarshipStatus::canEdit`): adelantar el cierre bloquea los borradores y retrasarlo los vuelve a abrir. El cambio queda en el log (quién y las fechas de antes y de después); todavía no hay tabla de auditoría. Tests: `tests/Feature/Admin/ConvocatoriasTest.php`. Cada pantalla de configuración tiene su propio permiso (para agregar uno, ver "Usuarios del panel"): lo delicado, como las fechas, se da por usuario; lo que no lo es, como las instituciones, lo trae el rol administrador.
 
 ### Agregar un endpoint JSON (para el formulario con JavaScript)
 `routes/api.php`, dentro del grupo que ya tiene `auth:sanctum`, `verified` y `enabled`. Controller delgado + `FormRequest` + Service + Policy, igual que una ruta web; devolver JSON. Si el pedido trae `Accept: application/json`, Laravel responde los errores de validación como 422 con los errores por campo. Cada endpoint nuevo lleva su test en `tests/Feature/Api/`.

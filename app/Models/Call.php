@@ -45,6 +45,20 @@ class Call extends Model
             ?? static::query()->orderBy('opens_at')->first();
     }
 
+    /**
+     * Cómo está la inscripción en ese momento: `proxima` (todavía no abrió), `abierta` o `cerrada`.
+     */
+    public function estado(?CarbonInterface $at = null): string
+    {
+        $at ??= now();
+
+        return match (true) {
+            $at->lessThan($this->opens_at) => 'proxima',
+            $this->isOpen($at) => 'abierta',
+            default => 'cerrada',
+        };
+    }
+
     public function isOpen(?CarbonInterface $at = null): bool
     {
         $at ??= now();

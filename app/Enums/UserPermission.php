@@ -36,6 +36,9 @@ enum UserPermission: string
     /** Registrar administradores, cambiar el rol de un usuario y habilitar o deshabilitar cuentas. Solo el superadmin. */
     case GestionarUsuarios = 'gestionar_usuarios';
 
+    /** Crear la convocatoria del año y cambiar las fechas de inscripción y de seguimiento. Por defecto nadie lo trae (ni el administrador): el superadmin se lo da, por usuario, a quien maneja las fechas. */
+    case GestionarConvocatorias = 'gestionar_convocatorias';
+
     /**
      * El nombre del permiso para mostrar en la pantalla de permisos.
      */
@@ -52,6 +55,7 @@ enum UserPermission: string
             self::CargarCuentas => 'Cargar la cuenta de cobro por el alumno',
             self::ExportarCuentas => 'Exportar las cuentas de cobro',
             self::GestionarUsuarios => 'Gestionar usuarios',
+            self::GestionarConvocatorias => 'Gestionar las convocatorias',
         };
     }
 
@@ -71,6 +75,7 @@ enum UserPermission: string
             self::CargarCuentas => 'Cargar la cuenta de cobro en nombre de un alumno.',
             self::ExportarCuentas => 'Descargar el archivo con los CBU de todas las cuentas, para el sistema de subsidios.',
             self::GestionarUsuarios => 'Registrar administradores, cambiar roles y habilitar o deshabilitar cuentas.',
+            self::GestionarConvocatorias => 'Crear la convocatoria del año y cambiar las fechas de inscripción y de seguimiento.',
         };
     }
 

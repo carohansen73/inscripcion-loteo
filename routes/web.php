@@ -3,6 +3,7 @@
 use App\Enums\UserPermission;
 use App\Http\Controllers\Admin\AccountExportController;
 use App\Http\Controllers\Admin\ApprovedWithoutAccountController;
+use App\Http\Controllers\Admin\CallsController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DecisionController;
 use App\Http\Controllers\Admin\DocumentReviewController;
@@ -79,6 +80,17 @@ Route::middleware(['auth', 'verified', 'permission:'.UserPermission::AccederAlPa
             ->middleware('permission:'.UserPermission::HabilitarBorradores->value)
             ->whereNumber('scholarship')
             ->name('borradores.habilitar');
+
+        /* Fechas de las convocatorias: quien tenga el permiso (lo da el superadmin, por usuario). */
+        Route::middleware('permission:'.UserPermission::GestionarConvocatorias->value)
+            ->prefix('/convocatorias')
+            ->group(function () {
+                Route::get('/', [CallsController::class, 'index'])->name('convocatorias.index');
+                Route::get('/nueva', [CallsController::class, 'create'])->name('convocatorias.nueva');
+                Route::post('/', [CallsController::class, 'store'])->name('convocatorias.guardar');
+                Route::get('/{call}/editar', [CallsController::class, 'edit'])->whereNumber('call')->name('convocatorias.editar');
+                Route::put('/{call}', [CallsController::class, 'update'])->whereNumber('call')->name('convocatorias.actualizar');
+            });
 
         /* Usuarios: registrar administradores, cambiar el rol y habilitar o deshabilitar cuentas (hoy, el superadmin). */
         Route::middleware('permission:'.UserPermission::GestionarUsuarios->value)
