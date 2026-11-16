@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -62,6 +63,24 @@ class User extends Authenticatable implements MustVerifyEmail
     public function enable(): void
     {
         $this->forceFill(['disabled_at' => null])->save();
+    }
+
+    /**
+     * ¿Es una cuenta de administración (administrador o superadmin)? Esas cuentas no se inscriben a las becas:
+     * podrían aprobarse a sí mismas.
+     */
+    public function tieneRolDeAdministracion(): bool
+    {
+        return $this->hasAnyRole([UserRole::Admin->value, UserRole::Superadmin->value]);
+    }
+
+    /**
+     * ¿Tiene alguna inscripción, de cualquier convocatoria (también las que se dio de baja)? Quien tiene una no puede
+     * ser administrador.
+     */
+    public function tieneInscripciones(): bool
+    {
+        return $this->person?->inscriptions()->withTrashed()->exists() ?? false;
     }
 
     /**

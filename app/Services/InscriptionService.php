@@ -78,6 +78,11 @@ class InscriptionService
      */
     public function enroll(User $user, Scholarship $scholarship): InscriptionScholarship
     {
+        // Quien administra no se inscribe: podría aprobarse a sí mismo.
+        if ($user->tieneRolDeAdministracion()) {
+            throw new InscriptionNotAllowedException('Las cuentas de administración no pueden inscribirse a una beca.');
+        }
+
         $person = $user->person
             ?? throw new InscriptionNotAllowedException('Tu cuenta no tiene datos personales cargados.');
 

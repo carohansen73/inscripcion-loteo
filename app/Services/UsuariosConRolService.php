@@ -75,6 +75,11 @@ class UsuariosConRolService
         $existente = User::where('email', $email)->first();
 
         if ($existente !== null) {
+            // Quien administra no puede tener inscripciones: podría aprobarse a sí mismo.
+            if ($existente->tieneInscripciones()) {
+                throw new InvalidArgumentException('Esa persona tiene inscripciones y un administrador no puede tener inscripciones. No se le asigna el rol.');
+            }
+
             return $this->asignarRol($existente, $rol);
         }
 

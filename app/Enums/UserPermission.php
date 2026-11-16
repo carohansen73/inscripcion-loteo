@@ -33,6 +33,9 @@ enum UserPermission: string
     /** Descargar el CSV con los CBU de todas las cuentas de cobro, para el sistema de subsidios. Hoy, solo el superadmin. */
     case ExportarCuentas = 'exportar_cuentas';
 
+    /** Registrar administradores, cambiar el rol de un usuario y habilitar o deshabilitar cuentas. Solo el superadmin. */
+    case GestionarUsuarios = 'gestionar_usuarios';
+
     /**
      * Qué permisos trae cada rol por defecto. El superadmin tiene todos.
      *

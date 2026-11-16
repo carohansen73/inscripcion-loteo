@@ -55,6 +55,10 @@ class HomeCardsService
      */
     public function headline(User $user): string
     {
+        if ($user->tieneRolDeAdministracion()) {
+            return 'Tu cuenta es de administración: no se inscribe a las becas. Para trabajar con las inscripciones, entrá al panel de administración.';
+        }
+
         $call = Call::current();
 
         // Caso 1: no hay ninguna convocatoria cargada.
@@ -143,6 +147,11 @@ class HomeCardsService
      */
     private function scholarshipCard(string $code, ?Call $call, ?User $user): HomeCard
     {
+        // Las cuentas de administración no se inscriben (podrían aprobarse a sí mismas).
+        if ($user?->tieneRolDeAdministracion()) {
+            return new HomeCard($code, $this->period($call), null, 'Inscribirme', null, 'Las cuentas de administración no se inscriben');
+        }
+
         // Sin convocatoria cargada.
         if (! $call) {
             return new HomeCard($code, null, null, 'Inscribirme', null, 'Sin convocatoria vigente');

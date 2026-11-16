@@ -21,6 +21,18 @@ enum UserRole: string
     case Superadmin = 'superadmin';
 
     /**
+     * Cómo se muestra el rol en las pantallas.
+     */
+    public function label(): string
+    {
+        return match ($this) {
+            self::Member => 'Alumno',
+            self::Admin => 'Administrador',
+            self::Superadmin => 'Superadmin',
+        };
+    }
+
+    /**
      * Roles que pueden entrar al panel de administración (para `role:...` en las rutas).
      */
     public static function adminPanel(): string

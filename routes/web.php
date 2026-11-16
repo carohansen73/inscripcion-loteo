@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\InscriptionsController;
 use App\Http\Controllers\Admin\InscriptionsExportController;
 use App\Http\Controllers\Admin\NotEnrolledController;
 use App\Http\Controllers\Admin\PaymentAccountController as AdminPaymentAccountController;
+use App\Http\Controllers\Admin\UsersController;
 use App\Http\Controllers\ContactoController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\HomeController;
@@ -78,6 +79,18 @@ Route::middleware(['auth', 'verified', 'permission:'.UserPermission::AccederAlPa
             ->middleware('permission:'.UserPermission::HabilitarBorradores->value)
             ->whereNumber('scholarship')
             ->name('borradores.habilitar');
+
+        /* Usuarios: registrar administradores, cambiar el rol y habilitar o deshabilitar cuentas (hoy, el superadmin). */
+        Route::middleware('permission:'.UserPermission::GestionarUsuarios->value)
+            ->prefix('/usuarios')
+            ->group(function () {
+                Route::get('/', [UsersController::class, 'index'])->name('usuarios.index');
+                Route::get('/nuevo', [UsersController::class, 'create'])->name('usuarios.nuevo');
+                Route::post('/', [UsersController::class, 'store'])->name('usuarios.guardar');
+                Route::patch('/{user}/rol', [UsersController::class, 'updateRole'])->whereNumber('user')->name('usuarios.rol');
+                Route::post('/{user}/deshabilitar', [UsersController::class, 'disable'])->whereNumber('user')->name('usuarios.deshabilitar');
+                Route::post('/{user}/habilitar', [UsersController::class, 'enable'])->whereNumber('user')->name('usuarios.habilitar');
+            });
 
         Route::middleware('permission:'.UserPermission::DecidirBecas->value)
             ->post('/inscripciones/{inscription}/becas/{scholarship}/decision', [DecisionController::class, 'store'])

@@ -71,6 +71,11 @@
                     @can(UserPermission::VerBorradores->value)
                         <x-admin.enlace :href="route('admin.borradores.index')" activa="admin.borradores.*">Borradores</x-admin.enlace>
                     @endcan
+
+                    @can(UserPermission::GestionarUsuarios->value)
+                        <p class="px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-slate-500">Sistema</p>
+                        <x-admin.enlace :href="route('admin.usuarios.index')" activa="admin.usuarios.*">Usuarios</x-admin.enlace>
+                    @endcan
                 </nav>
 
                 <div class="shrink-0 border-t border-slate-800 p-3">
