@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\DecisionController;
 use App\Http\Controllers\Admin\DocumentReviewController;
 use App\Http\Controllers\Admin\DraftsController;
 use App\Http\Controllers\Admin\InscriptionsController;
+use App\Http\Controllers\Admin\InscriptionsExportController;
 use App\Http\Controllers\Admin\NotEnrolledController;
 use App\Http\Controllers\Admin\PaymentAccountController as AdminPaymentAccountController;
 use App\Http\Controllers\ContactoController;
@@ -62,8 +63,11 @@ Route::middleware(['auth', 'verified', 'permission:'.UserPermission::AccederAlPa
             Route::get('/inscripciones/estudio', [InscriptionsController::class, 'study'])->name('inscripciones.estudio');
             Route::get('/inscripciones/transporte', [InscriptionsController::class, 'transport'])->name('inscripciones.transporte');
             Route::get('/inscripciones/{inscription}', [InscriptionsController::class, 'show'])->whereNumber('inscription')->name('inscripciones.ver');
+            Route::get('/exportar-inscripciones', [InscriptionsExportController::class, 'index'])->name('exportar-inscripciones');
+            Route::get('/exportar-inscripciones/descargar', [InscriptionsExportController::class, 'download'])->name('exportar-inscripciones.descargar');
             Route::get('/no-inscriptos', [NotEnrolledController::class, 'index'])->name('no-inscriptos');
             Route::get('/aprobadas-sin-cuenta', [ApprovedWithoutAccountController::class, 'index'])->name('aprobadas-sin-cuenta');
+            Route::get('/aprobadas-sin-cuenta/exportar', [ApprovedWithoutAccountController::class, 'export'])->name('aprobadas-sin-cuenta.exportar');
         });
 
         /* Borradores: solo con permisos propios (hoy, el superadmin). */

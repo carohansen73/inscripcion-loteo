@@ -59,7 +59,8 @@
                         <x-admin.enlace :href="route('admin.inscripciones.estudio')" activa="admin.inscripciones.estudio">Estudio</x-admin.enlace>
                         <x-admin.enlace :href="route('admin.inscripciones.transporte')" activa="admin.inscripciones.transporte">Transporte</x-admin.enlace>
                         <x-admin.enlace :href="route('admin.no-inscriptos')" activa="admin.no-inscriptos">No inscriptos</x-admin.enlace>
-                        <x-admin.enlace :href="route('admin.aprobadas-sin-cuenta')" activa="admin.aprobadas-sin-cuenta">Aprobadas sin cuenta</x-admin.enlace>
+                        <x-admin.enlace :href="route('admin.aprobadas-sin-cuenta')" activa="admin.aprobadas-sin-cuenta*">Aprobadas sin cuenta</x-admin.enlace>
+                        <x-admin.enlace :href="route('admin.exportar-inscripciones')" activa="admin.exportar-inscripciones*">Exportar inscripciones</x-admin.enlace>
                     @endcan
 
                     @can(UserPermission::ExportarCuentas->value)

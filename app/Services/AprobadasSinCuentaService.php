@@ -7,6 +7,7 @@ use App\Enums\ScholarshipStatus;
 use App\Models\Call;
 use App\Models\Inscription;
 use App\Models\InscriptionScholarship;
+use Generator;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator as Paginador;
@@ -23,6 +24,23 @@ use Illuminate\Pagination\LengthAwarePaginator as Paginador;
 class AprobadasSinCuentaService
 {
     private const POR_PAGINA = 25;
+
+    private const DE_A = 200;
+
+    /** Los títulos de las columnas de la exportación, en el orden de `fila()`. */
+    public const CABECERAS = [
+        'Inscripción',
+        'DNI',
+        'CUIL',
+        'Apellido',
+        'Nombre',
+        'Email',
+        'Teléfono',
+        'Becas aprobadas',
+        'Cuenta',
+        'Motivo del rechazo',
+        'Aprobada el',
+    ];
 
     /**
      * @param  array{buscar?: string, beca?: string}  $filtros
@@ -51,11 +69,62 @@ class AprobadasSinCuentaService
     }
 
     /**
-     * Cuántas inscripciones aprobadas siguen sin una cuenta que sirva (sin los filtros de búsqueda).
+     * Cuántas inscripciones aprobadas siguen sin una cuenta que sirva (con los filtros, si se pasan).
+     *
+     * @param  array{buscar?: string, beca?: string}  $filtros
      */
-    public function contar(): int
+    public function contar(array $filtros = []): int
     {
-        return $this->consulta([])?->count() ?? 0;
+        return $this->consulta($filtros)?->count() ?? 0;
+    }
+
+    /**
+     * Las filas para exportar (las mismas que el listado, sin paginar y con los mismos filtros), una por una. Cada
+     * fila es una lista de textos, en el orden de `CABECERAS`. No lleva ningún CBU: estas inscripciones no tienen
+     * una cuenta que sirva.
+     *
+     * @param  array{buscar?: string, beca?: string}  $filtros
+     * @return Generator<int, list<string>>
+     */
+    public function filas(array $filtros): Generator
+    {
+        $consulta = $this->consulta($filtros);
+
+        if ($consulta === null) {
+            return;
+        }
+
+        $consulta->with(['applicant.user', 'paymentAccount', 'scholarships' => fn ($becas) => $becas
+            ->where('status', ScholarshipStatus::Aprobada->value)
+            ->with('scholarship')]);
+
+        foreach ($consulta->lazyById(self::DE_A, 'inscriptions.id', 'id') as $inscripcion) {
+            yield $this->fila($inscripcion);
+        }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function fila(Inscription $inscripcion): array
+    {
+        $persona = $inscripcion->applicant;
+        $cuenta = $inscripcion->paymentAccount;
+        $aprobada = $inscripcion->scholarships->pluck('decided_at')->filter()->min();
+
+        return [
+            $inscripcion->reference,
+            $persona->document_number,
+            (string) $persona->cuil,
+            (string) $persona->last_name,
+            (string) $persona->first_name,
+            (string) ($persona->user?->email ?? $persona->email),
+            (string) $persona->phone,
+            (string) ($inscripcion->scholarships->map(fn ($pedida) => $pedida->scholarship->name)->implode(', ')),
+            $cuenta === null ? 'Sin cargar' : 'Rechazada',
+            (string) $cuenta?->rejection_reason,
+            $aprobada?->format('d/m/Y') ?? '',
+        ];
     }
 
     /**

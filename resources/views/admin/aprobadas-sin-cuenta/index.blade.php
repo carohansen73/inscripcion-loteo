@@ -3,7 +3,7 @@
     tiene una cuenta de cobro que sirva (no cargó ninguna, o la que cargó fue rechazada). Sirve para reclamarles el
     CBU antes de pagar (se muestran el email y el teléfono).
     No muestra ningún CBU. Una fila por inscripción: la cuenta es una sola para todas sus becas.
-    Dónde tocar: columnas y filtros acá; la consulta en App\Services\AprobadasSinCuentaService.
+    Dónde tocar: columnas y filtros acá; la consulta y las columnas del Excel en App\Services\AprobadasSinCuentaService.
 --}}
 @use('App\Enums\ScholarshipType')
 
@@ -44,6 +44,13 @@
     @if ($errors->any())
         <p role="alert" class="mb-6 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{{ $errors->first() }}</p>
     @endif
+
+    <div class="mb-4 flex flex-wrap items-center gap-3">
+        <a href="{{ route('admin.aprobadas-sin-cuenta.exportar', $filtros) }}" class="rounded-xl bg-white px-4 py-2 text-sm font-medium text-brand-strong shadow-sm hover:bg-slate-50">Descargar Excel</a>
+        <p class="text-xs text-slate-500">
+            Baja todas las que coinciden con el filtro actual, no solo esta página. Lleva nombre, DNI, email y teléfono (ningún CBU): tratalo como dato personal.
+        </p>
+    </div>
 
     <div class="overflow-x-auto rounded-2xl bg-white shadow-sm">
         <table class="min-w-full text-left text-sm">

@@ -4,12 +4,17 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SearchListRequest;
+use App\Models\Call;
 use App\Services\AprobadasSinCuentaService;
+use App\Services\XlsxService;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * "Aprobadas sin cuenta": inscripciones con una beca aprobada cuyo alumno todavía no cargó su cuenta de cobro.
- * Lo ve quien tiene el permiso `ver_inscripciones` (ruta en routes/web.php); no muestra ningún CBU.
+ * Lo ve (y lo exporta a Excel, con los mismos filtros) quien tiene el permiso `ver_inscripciones` (rutas en
+ * routes/web.php); no muestra ni exporta ningún CBU. La descarga queda en el log sin datos del alumno.
  */
 class ApprovedWithoutAccountController extends Controller
 {
@@ -20,5 +25,21 @@ class ApprovedWithoutAccountController extends Controller
             'filtros' => $request->filtros(),
             'total' => $aprobadas->contar(),
         ]);
+    }
+
+    public function export(SearchListRequest $request, AprobadasSinCuentaService $aprobadas, XlsxService $excel): StreamedResponse
+    {
+        $filtros = $request->filtros();
+
+        Log::info('Exportación de aprobadas sin cuenta', [
+            'usuario_id' => $request->user()->id,
+            'filas' => $aprobadas->contar($filtros),
+            'beca' => $filtros['beca'] ?? 'todas',
+            'con_busqueda' => isset($filtros['buscar']),
+        ]);
+
+        $nombre = 'aprobadas-sin-cuenta-'.(Call::current()?->year ?? 'sin-convocatoria').'-'.now()->format('Y-m-d').'.xlsx';
+
+        return $excel->descargar($nombre, AprobadasSinCuentaService::CABECERAS, $aprobadas->filas($filtros));
     }
 }

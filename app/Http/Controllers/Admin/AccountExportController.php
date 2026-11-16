@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SearchListRequest;
 use App\Models\Call;
 use App\Services\AprobadasSinCuentaService;
+use App\Services\CsvService;
 use App\Services\ExportacionCuentasService;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
@@ -30,7 +31,7 @@ class AccountExportController extends Controller
         ]);
     }
 
-    public function download(SearchListRequest $request, ExportacionCuentasService $exportacion): StreamedResponse
+    public function download(SearchListRequest $request, ExportacionCuentasService $exportacion, CsvService $csv): StreamedResponse
     {
         $beca = $request->filtros()['beca'] ?? null;
 
@@ -42,21 +43,6 @@ class AccountExportController extends Controller
 
         $nombre = 'cuentas-de-cobro-'.(Call::current()?->year ?? 'sin-convocatoria').'-'.now()->format('Y-m-d').'.csv';
 
-        return response()->streamDownload(function () use ($exportacion, $beca) {
-            $salida = fopen('php://output', 'w');
-
-            // La marca BOM hace que Excel lea bien las tildes; el punto y coma es el separador que usa Excel en español.
-            fwrite($salida, "\xEF\xBB\xBF");
-            fputcsv($salida, ExportacionCuentasService::CABECERAS, ';', '"', '');
-
-            foreach ($exportacion->filas($beca) as $fila) {
-                fputcsv($salida, $fila, ';', '"', '');
-            }
-
-            fclose($salida);
-        }, $nombre, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-            'Cache-Control' => 'no-store, private',
-        ]);
+        return $csv->descargar($nombre, ExportacionCuentasService::CABECERAS, $exportacion->filas($beca));
     }
 }

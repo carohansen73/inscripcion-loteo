@@ -116,13 +116,13 @@ class ExportacionCuentasService
             $inscripcion->reference,
             $alumno->document_number,
             (string) $alumno->cuil,
-            $this->texto($alumno->last_name),
-            $this->texto($alumno->first_name),
-            $this->texto($inscripcion->scholarships->map(fn ($pedida) => $pedida->scholarship->name)->implode(', ')),
+            (string) $alumno->last_name,
+            (string) $alumno->first_name,
+            (string) ($inscripcion->scholarships->map(fn ($pedida) => $pedida->scholarship->name)->implode(', ')),
             $titular->document_number,
             (string) $titular->cuil,
-            $this->texto($titular->last_name),
-            $this->texto($titular->first_name),
+            (string) $titular->last_name,
+            (string) $titular->first_name,
             $this->vinculo($inscripcion, $titular->id),
             $cuenta->cbu,
             $cuenta->status->label(),
@@ -143,16 +143,5 @@ class ExportacionCuentasService
         $miembro = $inscripcion->householdMembers->first(fn ($miembro) => $miembro->person_id === $personaId);
 
         return $miembro === null ? '' : ucfirst(DocumentSubject::from($miembro->relationship->value)->value);
-    }
-
-    /**
-     * Los textos que escribió el alumno (nombres) pasan por acá: si empiezan con =, +, - o @ Excel los tomaría
-     * como una fórmula, así que se les antepone un apóstrofe.
-     */
-    private function texto(?string $texto): string
-    {
-        $texto = (string) $texto;
-
-        return $texto !== '' && str_contains("=+-@\t\r", $texto[0]) ? "'".$texto : $texto;
     }
 }
