@@ -1,0 +1,39 @@
+<?php
+
+namespace App\Enums;
+
+/**
+ * Qué hecho se registra en la auditoría (`audit_logs.event`). Los valores se guardan en español.
+ *
+ * Para registrar un hecho nuevo: agregar el `case` acá con su `label()`, llamar a `AuditoriaService::registrar(...)`
+ * donde ocurre, y explicarlo en palabras en `AuditoriaService::describir()`. No hace falta migración.
+ */
+enum AuditEvent: string
+{
+    case UsuarioRegistrado = 'usuario_registrado';
+    case RolCambiado = 'rol_cambiado';
+    case PermisosCambiados = 'permisos_cambiados';
+    case UsuarioDeshabilitado = 'usuario_deshabilitado';
+    case UsuarioHabilitado = 'usuario_habilitado';
+    case ConvocatoriaCreada = 'convocatoria_creada';
+    case ConvocatoriaModificada = 'convocatoria_modificada';
+    case CuentasExportadas = 'cuentas_exportadas';
+    case InscripcionesExportadas = 'inscripciones_exportadas';
+    case AprobadasSinCuentaExportadas = 'aprobadas_sin_cuenta_exportadas';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::UsuarioRegistrado => 'Usuario registrado',
+            self::RolCambiado => 'Rol cambiado',
+            self::PermisosCambiados => 'Permisos cambiados',
+            self::UsuarioDeshabilitado => 'Usuario deshabilitado',
+            self::UsuarioHabilitado => 'Usuario habilitado',
+            self::ConvocatoriaCreada => 'Convocatoria creada',
+            self::ConvocatoriaModificada => 'Convocatoria modificada',
+            self::CuentasExportadas => 'Descarga de cuentas de cobro',
+            self::InscripcionesExportadas => 'Descarga de inscripciones',
+            self::AprobadasSinCuentaExportadas => 'Descarga de aprobadas sin cuenta',
+        };
+    }
+}

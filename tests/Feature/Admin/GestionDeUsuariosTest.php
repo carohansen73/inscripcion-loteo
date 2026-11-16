@@ -2,16 +2,17 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Enums\AuditEvent;
 use App\Enums\UserPermission;
 use App\Enums\UserRole;
 use App\Exceptions\UserChangeNotAllowedException;
+use App\Models\AuditLog;
 use App\Models\Person;
 use App\Models\User;
 use App\Services\GestionDeUsuariosService;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -492,20 +493,20 @@ class GestionDeUsuariosTest extends TestCase
 
     /* ---------------------------------- Registro ---------------------------------- */
 
-    public function test_los_cambios_quedan_en_el_log_sin_datos_personales(): void
+    public function test_el_cambio_de_rol_queda_en_la_auditoria_sin_datos_personales(): void
     {
         Notification::fake();
         $alumno = $this->alumno();
-        Log::spy();
+        $superadmin = $this->superadmin();
 
-        $this->actingAs($this->superadmin())->patch(route('admin.usuarios.rol', $alumno), ['rol' => 'admin']);
+        $this->actingAs($superadmin)->patch(route('admin.usuarios.rol', $alumno), ['rol' => 'admin']);
 
-        Log::shouldHaveReceived('info')->withArgs(function (string $mensaje, array $contexto) use ($alumno) {
-            return $mensaje === 'Cambio de rol de un usuario'
-                && $contexto['usuario_id'] === $alumno->id
-                && $contexto['rol_anterior'] === 'member'
-                && $contexto['rol_nuevo'] === 'admin'
-                && ! str_contains(json_encode($contexto), $alumno->email);
-        })->once();
+        $registro = AuditLog::firstOrFail();
+        $this->assertSame(AuditEvent::RolCambiado, $registro->event);
+        $this->assertSame($superadmin->id, $registro->actor_id);
+        $this->assertSame('user', $registro->subject_type);
+        $this->assertSame($alumno->id, $registro->subject_id);
+        $this->assertEquals(['rol_anterior' => 'member', 'rol_nuevo' => 'admin'], $registro->data);
+        $this->assertStringNotContainsString($alumno->email, json_encode($registro->data));
     }
 }

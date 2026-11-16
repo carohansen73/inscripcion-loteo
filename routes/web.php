@@ -3,6 +3,7 @@
 use App\Enums\UserPermission;
 use App\Http\Controllers\Admin\AccountExportController;
 use App\Http\Controllers\Admin\ApprovedWithoutAccountController;
+use App\Http\Controllers\Admin\AuditController;
 use App\Http\Controllers\Admin\CallsController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DecisionController;
@@ -80,6 +81,11 @@ Route::middleware(['auth', 'verified', 'permission:'.UserPermission::AccederAlPa
             ->middleware('permission:'.UserPermission::HabilitarBorradores->value)
             ->whereNumber('scholarship')
             ->name('borradores.habilitar');
+
+        /* Auditoría: quién hizo cada cambio importante (hoy, el superadmin; se le puede dar a un administrador). */
+        Route::get('/auditoria', [AuditController::class, 'index'])
+            ->middleware('permission:'.UserPermission::VerAuditoria->value)
+            ->name('auditoria.index');
 
         /* Fechas de las convocatorias: quien tenga el permiso (lo da el superadmin, por usuario). */
         Route::middleware('permission:'.UserPermission::GestionarConvocatorias->value)

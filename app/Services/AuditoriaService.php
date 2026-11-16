@@ -1,0 +1,233 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\AuditEvent;
+use App\Enums\UserPermission;
+use App\Enums\UserRole;
+use App\Models\AuditLog;
+use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
+
+/**
+ * La auditoría: deja asentado quién hizo qué cambio importante en el panel (usuarios, roles, permisos, fechas de las
+ * convocatorias y descargas de archivos con datos), para poder consultarlo después en `/admin/auditoria`.
+ *
+ * Cada servicio que hace un cambio importante llama a `registrar()`. **En `data` nunca van datos personales de los
+ * alumnos** (ni nombres, ni DNI, ni CBU): solo ids, roles, fechas, cantidades y filtros.
+ *
+ * Dónde tocar: qué hechos existen, en `App\Enums\AuditEvent`; cómo se explica cada uno en palabras, en `describir()`;
+ * qué filtros tiene la pantalla, en `listar()`.
+ */
+class AuditoriaService
+{
+    private const POR_PAGINA = 25;
+
+    /** Cómo se llama cada fecha de una convocatoria al explicar un cambio. */
+    private const NOMBRES_DE_FECHA = [
+        'opens_at' => 'Apertura',
+        'closes_at' => 'Cierre',
+        'follow_up_opens_at' => 'Apertura del seguimiento',
+        'follow_up_closes_at' => 'Cierre del seguimiento',
+    ];
+
+    /**
+     * Asienta un hecho. `$sujeto` es sobre quién o qué fue (un usuario, una convocatoria), si corresponde.
+     *
+     * @param  array<string, mixed>  $datos  el detalle, sin datos personales de los alumnos
+     */
+    public function registrar(AuditEvent $evento, ?User $actor, ?Model $sujeto = null, array $datos = []): AuditLog
+    {
+        return AuditLog::create([
+            'actor_id' => $actor?->id,
+            'event' => $evento,
+            'subject_type' => $sujeto?->getMorphClass(),
+            'subject_id' => $sujeto?->getKey(),
+            'data' => $datos === [] ? null : $datos,
+        ]);
+    }
+
+    /**
+     * El listado de la pantalla, lo más nuevo primero.
+     *
+     * @param  array{evento?: string, buscar?: string, desde?: string, hasta?: string}  $filtros
+     * @return LengthAwarePaginator<int, AuditLog>
+     */
+    public function listar(array $filtros): LengthAwarePaginator
+    {
+        $consulta = AuditLog::query()->with([
+            'actor.person',
+            'subject' => fn (MorphTo $sujeto) => $sujeto->morphWith([User::class => ['person']]),
+        ]);
+
+        if (isset($filtros['evento'])) {
+            $consulta->where('event', $filtros['evento']);
+        }
+
+        if (isset($filtros['buscar'])) {
+            $texto = '%'.addcslashes($filtros['buscar'], '%_\\').'%';
+
+            $consulta->whereHas('actor', fn (Builder $actor) => $actor
+                ->where('email', 'like', $texto)
+                ->orWhereHas('person', fn (Builder $persona) => $persona->buscar($filtros['buscar'])));
+        }
+
+        if (isset($filtros['desde'])) {
+            $consulta->whereDate('created_at', '>=', $filtros['desde']);
+        }
+
+        if (isset($filtros['hasta'])) {
+            $consulta->whereDate('created_at', '<=', $filtros['hasta']);
+        }
+
+        return $consulta->orderByDesc('id')->paginate(self::POR_PAGINA)->withQueryString();
+    }
+
+    /**
+     * Qué pasó, en una frase para leer en la pantalla.
+     */
+    public function describir(AuditLog $registro): string
+    {
+        $datos = $registro->data ?? [];
+        $sujeto = $this->nombreDelSujeto($registro);
+
+        return match ($registro->event) {
+            AuditEvent::UsuarioRegistrado => "Registró a {$sujeto} como ".$this->rol($datos['rol'] ?? null).'.',
+            AuditEvent::RolCambiado => "Cambió el rol de {$sujeto}: ".$this->rol($datos['rol_anterior'] ?? null).' → '.$this->rol($datos['rol_nuevo'] ?? null).'.',
+            AuditEvent::PermisosCambiados => "Cambió los permisos extra de {$sujeto}. ".$this->diferenciaDePermisos($datos),
+            AuditEvent::UsuarioDeshabilitado => "Deshabilitó la cuenta de {$sujeto}.",
+            AuditEvent::UsuarioHabilitado => "Habilitó la cuenta de {$sujeto}.",
+            AuditEvent::ConvocatoriaCreada => "Creó la convocatoria {$sujeto}. ".$this->fechas($datos['despues'] ?? []),
+            AuditEvent::ConvocatoriaModificada => "Modificó la convocatoria {$sujeto}. ".$this->cambiosDeConvocatoria($datos),
+            AuditEvent::CuentasExportadas, AuditEvent::InscripcionesExportadas, AuditEvent::AprobadasSinCuentaExportadas => $this->descarga($datos),
+        };
+    }
+
+    /**
+     * El nombre de la persona o cosa sobre la que fue el hecho, o "—" si no hay (o ya no existe).
+     */
+    public function nombreDelSujeto(AuditLog $registro): string
+    {
+        $sujeto = $registro->subject;
+
+        return match (true) {
+            $sujeto instanceof User => $sujeto->display_name,
+            $sujeto instanceof Model && isset($sujeto->name) => $sujeto->name,
+            default => '—',
+        };
+    }
+
+    private function rol(?string $valor): string
+    {
+        return ($valor === null ? null : UserRole::tryFrom($valor)?->label()) ?? 'sin rol';
+    }
+
+    /**
+     * "Se dieron: ver cuentas. Se sacaron: exportar cuentas."
+     *
+     * @param  array<string, mixed>  $datos
+     */
+    private function diferenciaDePermisos(array $datos): string
+    {
+        $antes = $datos['permisos_anteriores'] ?? [];
+        $despues = $datos['permisos_nuevos'] ?? [];
+
+        $dados = array_diff($despues, $antes);
+        $sacados = array_diff($antes, $despues);
+
+        $partes = [];
+
+        if ($dados !== []) {
+            $partes[] = 'Se dieron: '.$this->nombresDePermisos($dados).'.';
+        }
+
+        if ($sacados !== []) {
+            $partes[] = 'Se sacaron: '.$this->nombresDePermisos($sacados).'.';
+        }
+
+        return implode(' ', $partes);
+    }
+
+    /**
+     * @param  array<int, string>  $permisos
+     */
+    private function nombresDePermisos(array $permisos): string
+    {
+        return implode(', ', array_map(
+            fn (string $permiso) => mb_strtolower(UserPermission::tryFrom($permiso)?->label() ?? $permiso),
+            $permisos,
+        ));
+    }
+
+    /**
+     * Las fechas de una convocatoria, una por línea de texto.
+     *
+     * @param  array<string, mixed>  $estado  nombre y fechas
+     */
+    private function fechas(array $estado): string
+    {
+        $partes = [];
+
+        foreach (self::NOMBRES_DE_FECHA as $campo => $nombre) {
+            if (! empty($estado[$campo])) {
+                $partes[] = "{$nombre}: ".$this->fecha($estado[$campo]);
+            }
+        }
+
+        return implode(' · ', $partes);
+    }
+
+    /**
+     * "Cierre: 15/03/2027 23:59 → 30/04/2027 23:59." Solo lo que cambió.
+     *
+     * @param  array<string, mixed>  $datos
+     */
+    private function cambiosDeConvocatoria(array $datos): string
+    {
+        $antes = $datos['antes'] ?? [];
+        $despues = $datos['despues'] ?? [];
+        $cambios = [];
+
+        if (($antes['name'] ?? null) !== ($despues['name'] ?? null)) {
+            $cambios[] = 'Nombre: «'.($antes['name'] ?? '').'» → «'.($despues['name'] ?? '').'»';
+        }
+
+        foreach (self::NOMBRES_DE_FECHA as $campo => $nombre) {
+            if (($antes[$campo] ?? null) !== ($despues[$campo] ?? null)) {
+                $cambios[] = "{$nombre}: ".$this->fecha($antes[$campo] ?? null).' → '.$this->fecha($despues[$campo] ?? null);
+            }
+        }
+
+        return implode(' · ', $cambios);
+    }
+
+    private function fecha(?string $fecha): string
+    {
+        return $fecha === null ? 'sin fecha' : Carbon::parse($fecha)->format('d/m/Y H:i');
+    }
+
+    /**
+     * "Descargó 120 filas (beca: Estudio, estado: aprobada)."
+     *
+     * @param  array<string, mixed>  $datos
+     */
+    private function descarga(array $datos): string
+    {
+        $filas = (int) ($datos['filas'] ?? 0);
+        $texto = 'Descargó '.$filas.($filas === 1 ? ' fila' : ' filas');
+
+        $filtros = [];
+
+        foreach (['beca' => 'beca', 'estado' => 'estado', 'cuenta' => 'cuenta'] as $clave => $nombre) {
+            if (! empty($datos[$clave]) && ! in_array($datos[$clave], ['todas', 'todos'], true)) {
+                $filtros[] = "{$nombre}: {$datos[$clave]}";
+            }
+        }
+
+        return $texto.($filtros === [] ? '.' : ' ('.implode(', ', $filtros).').');
+    }
+}

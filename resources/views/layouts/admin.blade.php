@@ -80,9 +80,16 @@
                         <x-admin.enlace :href="route('admin.convocatorias.index')" activa="admin.convocatorias.*">Convocatorias</x-admin.enlace>
                     @endcan
 
-                    @can(UserPermission::GestionarUsuarios->value)
+                    @canany([UserPermission::GestionarUsuarios->value, UserPermission::VerAuditoria->value])
                         <p class="px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-slate-500">Sistema</p>
+                    @endcanany
+
+                    @can(UserPermission::GestionarUsuarios->value)
                         <x-admin.enlace :href="route('admin.usuarios.index')" activa="admin.usuarios.*">Usuarios</x-admin.enlace>
+                    @endcan
+
+                    @can(UserPermission::VerAuditoria->value)
+                        <x-admin.enlace :href="route('admin.auditoria.index')" activa="admin.auditoria.*">Auditoría</x-admin.enlace>
                     @endcan
                 </nav>
 

@@ -2,19 +2,20 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\AuditEvent;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SearchListRequest;
 use App\Models\Call;
 use App\Services\AprobadasSinCuentaService;
+use App\Services\AuditoriaService;
 use App\Services\XlsxService;
-use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * "Aprobadas sin cuenta": inscripciones con una beca aprobada cuyo alumno todavía no cargó su cuenta de cobro.
  * Lo ve (y lo exporta a Excel, con los mismos filtros) quien tiene el permiso `ver_inscripciones` (rutas en
- * routes/web.php); no muestra ni exporta ningún CBU. La descarga queda en el log sin datos del alumno.
+ * routes/web.php); no muestra ni exporta ningún CBU. La descarga queda en la auditoría, sin datos del alumno.
  */
 class ApprovedWithoutAccountController extends Controller
 {
@@ -27,12 +28,11 @@ class ApprovedWithoutAccountController extends Controller
         ]);
     }
 
-    public function export(SearchListRequest $request, AprobadasSinCuentaService $aprobadas, XlsxService $excel): StreamedResponse
+    public function export(SearchListRequest $request, AprobadasSinCuentaService $aprobadas, XlsxService $excel, AuditoriaService $auditoria): StreamedResponse
     {
         $filtros = $request->filtros();
 
-        Log::info('Exportación de aprobadas sin cuenta', [
-            'usuario_id' => $request->user()->id,
+        $auditoria->registrar(AuditEvent::AprobadasSinCuentaExportadas, $request->user(), null, [
             'filas' => $aprobadas->contar($filtros),
             'beca' => $filtros['beca'] ?? 'todas',
             'con_busqueda' => isset($filtros['buscar']),

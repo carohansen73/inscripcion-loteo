@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\AuditEvent;
 use App\Enums\UserPermission;
 use App\Enums\UserRole;
 use App\Exceptions\UserChangeNotAllowedException;
@@ -9,7 +10,6 @@ use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 
@@ -27,7 +27,7 @@ use Illuminate\Support\Str;
  *    a los del rol: no se pueden quitar los que el rol ya trae (para eso hay que cambiar de rol).
  *  - Al volver a alguien alumno se le sacan también los permisos sueltos que tuviera (ver_cuentas, etc.).
  *
- * Quedan en el log (sin datos personales: solo los ids y los roles) quién cambió qué.
+ * Cada cambio queda en la auditoría (`AuditoriaService`): quién lo hizo, sobre quién y el detalle, sin datos personales.
  *
  * Dónde tocar: las reglas, en `motivoDeBloqueo()`, `verificarQueNoSeaElUltimoSuperadmin()` y `verificarElRolAsignable()`;
  * qué muestra el listado, en `listar()`.
@@ -36,7 +36,10 @@ class GestionDeUsuariosService
 {
     private const POR_PAGINA = 25;
 
-    public function __construct(private readonly UserRegistrationService $registro) {}
+    public function __construct(
+        private readonly UserRegistrationService $registro,
+        private readonly AuditoriaService $auditoria,
+    ) {}
 
     /**
      * El listado: sin buscador ni filtro, solo el equipo (administradores y superadmins); con el buscador, cualquier
@@ -82,7 +85,7 @@ class GestionDeUsuariosService
     {
         $this->verificarElRolAsignable($actor, $rol, [UserRole::Admin, UserRole::Superadmin]);
 
-        $usuario = DB::transaction(function () use ($datos, $rol) {
+        $usuario = DB::transaction(function () use ($actor, $datos, $rol) {
             $usuario = $this->registro->register([
                 'dni' => $datos['dni'],
                 'email' => mb_strtolower(trim($datos['email'])),
@@ -101,10 +104,10 @@ class GestionDeUsuariosService
             $usuario->forceFill(['email_verified_at' => now()])->save();
             $usuario->syncRoles([$rol->value]);
 
+            $this->auditoria->registrar(AuditEvent::UsuarioRegistrado, $actor, $usuario, ['rol' => $rol->value]);
+
             return $usuario;
         });
-
-        Log::info('Usuario registrado desde el panel', ['actor_id' => $actor->id, 'usuario_id' => $usuario->id, 'rol' => $rol->value]);
 
         return $usuario;
     }
@@ -142,21 +145,19 @@ class GestionDeUsuariosService
             $this->verificarQueNoSeaElUltimoSuperadmin($objetivo);
         }
 
-        DB::transaction(function () use ($objetivo, $rol) {
+        DB::transaction(function () use ($actor, $objetivo, $rol, $anterior) {
             $objetivo->syncRoles([$rol->value]);
 
             // Un alumno no tiene permisos de administración: se le sacan también los que se le hayan dado sueltos.
             if ($rol === UserRole::Member) {
                 $objetivo->syncPermissions([]);
             }
-        });
 
-        Log::info('Cambio de rol de un usuario', [
-            'actor_id' => $actor->id,
-            'usuario_id' => $objetivo->id,
-            'rol_anterior' => $anterior?->value,
-            'rol_nuevo' => $rol->value,
-        ]);
+            $this->auditoria->registrar(AuditEvent::RolCambiado, $actor, $objetivo, [
+                'rol_anterior' => $anterior?->value,
+                'rol_nuevo' => $rol->value,
+            ]);
+        });
     }
 
     /**
@@ -178,7 +179,7 @@ class GestionDeUsuariosService
 
         $objetivo->disable();
 
-        Log::info('Usuario deshabilitado desde el panel', ['actor_id' => $actor->id, 'usuario_id' => $objetivo->id]);
+        $this->auditoria->registrar(AuditEvent::UsuarioDeshabilitado, $actor, $objetivo);
     }
 
     /**
@@ -194,7 +195,7 @@ class GestionDeUsuariosService
 
         $objetivo->enable();
 
-        Log::info('Usuario habilitado desde el panel', ['actor_id' => $actor->id, 'usuario_id' => $objetivo->id]);
+        $this->auditoria->registrar(AuditEvent::UsuarioHabilitado, $actor, $objetivo);
     }
 
     /**
@@ -256,14 +257,14 @@ class GestionDeUsuariosService
             return;
         }
 
-        $objetivo->syncPermissions($nuevos);
+        DB::transaction(function () use ($actor, $objetivo, $nuevos, $anteriores) {
+            $objetivo->syncPermissions($nuevos);
 
-        Log::info('Cambio de permisos de un usuario', [
-            'actor_id' => $actor->id,
-            'usuario_id' => $objetivo->id,
-            'permisos_anteriores' => $anteriores,
-            'permisos_nuevos' => $nuevos,
-        ]);
+            $this->auditoria->registrar(AuditEvent::PermisosCambiados, $actor, $objetivo, [
+                'permisos_anteriores' => $anteriores,
+                'permisos_nuevos' => $nuevos,
+            ]);
+        });
     }
 
     /**

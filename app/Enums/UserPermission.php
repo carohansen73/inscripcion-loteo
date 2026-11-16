@@ -39,6 +39,9 @@ enum UserPermission: string
     /** Crear la convocatoria del año y cambiar las fechas de inscripción y de seguimiento. Por defecto nadie lo trae (ni el administrador): el superadmin se lo da, por usuario, a quien maneja las fechas. */
     case GestionarConvocatorias = 'gestionar_convocatorias';
 
+    /** Ver la auditoría: quién hizo cada cambio importante (usuarios, roles, permisos, fechas y descargas). Por defecto, solo el superadmin; se le puede dar a un administrador. */
+    case VerAuditoria = 'ver_auditoria';
+
     /**
      * El nombre del permiso para mostrar en la pantalla de permisos.
      */
@@ -56,6 +59,7 @@ enum UserPermission: string
             self::ExportarCuentas => 'Exportar las cuentas de cobro',
             self::GestionarUsuarios => 'Gestionar usuarios',
             self::GestionarConvocatorias => 'Gestionar las convocatorias',
+            self::VerAuditoria => 'Ver la auditoría',
         };
     }
 
@@ -76,6 +80,7 @@ enum UserPermission: string
             self::ExportarCuentas => 'Descargar el archivo con los CBU de todas las cuentas, para el sistema de subsidios.',
             self::GestionarUsuarios => 'Registrar administradores, cambiar roles y habilitar o deshabilitar cuentas.',
             self::GestionarConvocatorias => 'Crear la convocatoria del año y cambiar las fechas de inscripción y de seguimiento.',
+            self::VerAuditoria => 'Ver quién hizo cada cambio importante: usuarios, roles, permisos, fechas de las convocatorias y descargas.',
         };
     }
 

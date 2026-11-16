@@ -2,40 +2,47 @@
 
 namespace App\Services;
 
+use App\Enums\AuditEvent;
 use App\Models\Call;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB;
 
 /**
- * Convocatorias desde el panel del superadmin: ver todas, crear la del año nuevo y cambiar el nombre y las fechas
- * (inscripción y seguimiento de mitad de año). Estudio y Transporte comparten siempre las mismas fechas.
- * La pantalla pide el permiso `gestionar_convocatorias`, que el superadmin da por usuario a quien maneja las fechas.
+ * Convocatorias desde el panel: ver todas, crear la del año nuevo y cambiar el nombre y las fechas (inscripción y
+ * seguimiento de mitad de año). Estudio y Transporte comparten siempre las mismas fechas. La pantalla pide el permiso
+ * `gestionar_convocatorias`, que el superadmin da por usuario a quien maneja las fechas.
  *
  * Lo que se cuida (la validación está en `SaveCallRequest`, que usa `convocatoriaQueSePisa`):
  *  - El año no se cambia una vez creada la convocatoria: cada año es una convocatoria nueva, no se reutiliza la anterior.
  *  - Dos convocatorias no pueden pisarse en el tiempo: los alumnos ven una sola (`Call::current()`).
  *  - Nunca se borran (las inscripciones apuntan a ellas).
  *
- * Cada cambio de fechas queda en el log (quién, qué convocatoria y las fechas de antes y de después: no son datos
- * personales). Todavía no hay una tabla de auditoría.
+ * Cada creación y cada cambio queda en la auditoría (`AuditoriaService`): quién, y el nombre y las fechas de antes y de
+ * después. El listado muestra la última modificación de cada una.
  *
- * Dónde tocar: qué se puede cambiar, en `CAMPOS_DE_FECHA` y en `actualizar()`; qué se valida, en `SaveCallRequest`.
+ * Dónde tocar: qué se puede cambiar, en `CAMPOS` y en `actualizar()`; qué se valida, en `SaveCallRequest`.
  */
 class GestionDeConvocatoriasService
 {
-    /** Las fechas que se controlan y se dejan en el log cuando cambian. */
-    private const CAMPOS_DE_FECHA = ['opens_at', 'closes_at', 'follow_up_opens_at', 'follow_up_closes_at'];
+    /** El nombre y las fechas: lo que se controla y se deja en la auditoría cuando cambia. */
+    private const CAMPOS = ['name', 'opens_at', 'closes_at', 'follow_up_opens_at', 'follow_up_closes_at'];
+
+    public function __construct(private readonly AuditoriaService $auditoria) {}
 
     /**
-     * Todas las convocatorias, la más nueva primero, con la cantidad de inscripciones de cada una.
+     * Todas las convocatorias, la más nueva primero, con la cantidad de inscripciones y su última modificación.
      *
      * @return Collection<int, Call>
      */
     public function listar(): Collection
     {
-        return Call::query()->withCount('inscriptions')->orderByDesc('year')->get();
+        return Call::query()
+            ->withCount('inscriptions')
+            ->with('lastAudit.actor.person')
+            ->orderByDesc('year')
+            ->get();
     }
 
     /**
@@ -45,48 +52,48 @@ class GestionDeConvocatoriasService
      */
     public function crear(User $actor, array $datos): Call
     {
-        $convocatoria = Call::create($datos);
+        return DB::transaction(function () use ($actor, $datos) {
+            $convocatoria = Call::create($datos);
 
-        Log::info('Convocatoria creada desde el panel', [
-            'actor_id' => $actor->id,
-            'convocatoria_id' => $convocatoria->id,
-            'anio' => $convocatoria->year,
-            'fechas' => $this->fechasDe($convocatoria),
-        ]);
+            $this->auditoria->registrar(AuditEvent::ConvocatoriaCreada, $actor, $convocatoria, [
+                'anio' => $convocatoria->year,
+                'despues' => $this->estadoDe($convocatoria),
+            ]);
 
-        return $convocatoria;
+            return $convocatoria;
+        });
     }
 
     /**
-     * Cambia el nombre y las fechas (el año no se toca).
+     * Cambia el nombre y las fechas (el año no se toca). Si algo cambió, queda asentado.
      *
      * @param  array{name: string, opens_at: string, closes_at: string, follow_up_opens_at?: ?string, follow_up_closes_at?: ?string}  $datos
      */
     public function actualizar(User $actor, Call $convocatoria, array $datos): Call
     {
-        $antes = $this->fechasDe($convocatoria);
+        return DB::transaction(function () use ($actor, $convocatoria, $datos) {
+            $antes = $this->estadoDe($convocatoria);
 
-        $convocatoria->update([
-            'name' => $datos['name'],
-            'opens_at' => $datos['opens_at'],
-            'closes_at' => $datos['closes_at'],
-            'follow_up_opens_at' => $datos['follow_up_opens_at'] ?? null,
-            'follow_up_closes_at' => $datos['follow_up_closes_at'] ?? null,
-        ]);
-
-        $despues = $this->fechasDe($convocatoria->refresh());
-
-        if ($antes !== $despues) {
-            Log::info('Cambio de fechas de una convocatoria', [
-                'actor_id' => $actor->id,
-                'convocatoria_id' => $convocatoria->id,
-                'anio' => $convocatoria->year,
-                'fechas_anteriores' => $antes,
-                'fechas_nuevas' => $despues,
+            $convocatoria->update([
+                'name' => $datos['name'],
+                'opens_at' => $datos['opens_at'],
+                'closes_at' => $datos['closes_at'],
+                'follow_up_opens_at' => $datos['follow_up_opens_at'] ?? null,
+                'follow_up_closes_at' => $datos['follow_up_closes_at'] ?? null,
             ]);
-        }
 
-        return $convocatoria;
+            $despues = $this->estadoDe($convocatoria->refresh());
+
+            if ($antes !== $despues) {
+                $this->auditoria->registrar(AuditEvent::ConvocatoriaModificada, $actor, $convocatoria, [
+                    'anio' => $convocatoria->year,
+                    'antes' => $antes,
+                    'despues' => $despues,
+                ]);
+            }
+
+            return $convocatoria;
+        });
     }
 
     /**
@@ -104,18 +111,19 @@ class GestionDeConvocatoriasService
     }
 
     /**
-     * Las fechas de la convocatoria como texto (o null si no tiene), para compararlas y dejarlas en el log.
+     * El nombre y las fechas de la convocatoria como texto (las fechas, o null si no tiene), para compararlos y asentarlos.
      *
      * @return array<string, ?string>
      */
-    private function fechasDe(Call $convocatoria): array
+    private function estadoDe(Call $convocatoria): array
     {
-        $fechas = [];
+        $estado = [];
 
-        foreach (self::CAMPOS_DE_FECHA as $campo) {
-            $fechas[$campo] = $convocatoria->{$campo}?->format('Y-m-d H:i');
+        foreach (self::CAMPOS as $campo) {
+            $valor = $convocatoria->{$campo};
+            $estado[$campo] = $valor instanceof Carbon ? $valor->format('Y-m-d H:i') : $valor;
         }
 
-        return $fechas;
+        return $estado;
     }
 }

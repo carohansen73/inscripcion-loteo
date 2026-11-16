@@ -2,15 +2,16 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Enums\AuditEvent;
 use App\Enums\UserPermission;
 use App\Enums\UserRole;
+use App\Models\AuditLog;
 use App\Models\Call;
 use App\Models\Inscription;
 use App\Models\Scholarship;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Log;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -455,41 +456,45 @@ class ConvocatoriasTest extends TestCase
 
     /* ---------------------------------- Registro ---------------------------------- */
 
-    public function test_el_cambio_de_fechas_queda_en_el_log_sin_datos_personales(): void
+    public function test_el_cambio_de_fechas_queda_en_la_auditoria_sin_datos_personales(): void
     {
         $call = $this->convocatoria2031();
         $superadmin = $this->superadmin();
-        Log::spy();
 
         $this->actingAs($superadmin)->put(route('admin.convocatorias.actualizar', $call), $this->datos(['closes_at' => '2032-04-30T23:59']));
 
-        Log::shouldHaveReceived('info')->withArgs(function (string $mensaje, array $contexto) use ($call, $superadmin) {
-            return $mensaje === 'Cambio de fechas de una convocatoria'
-                && $contexto['actor_id'] === $superadmin->id
-                && $contexto['convocatoria_id'] === $call->id
-                && $contexto['fechas_anteriores']['closes_at'] === '2032-03-15 23:59'
-                && $contexto['fechas_nuevas']['closes_at'] === '2032-04-30 23:59'
-                && ! str_contains(json_encode($contexto), $superadmin->email);
-        })->once();
+        $registro = AuditLog::firstOrFail();
+        $this->assertSame(AuditEvent::ConvocatoriaModificada, $registro->event);
+        $this->assertSame($superadmin->id, $registro->actor_id);
+        $this->assertSame('call', $registro->subject_type);
+        $this->assertSame($call->id, $registro->subject_id);
+        $this->assertSame('2032-03-15 23:59', $registro->data['antes']['closes_at']);
+        $this->assertSame('2032-04-30 23:59', $registro->data['despues']['closes_at']);
+        $this->assertStringNotContainsString($superadmin->email, json_encode($registro->data));
     }
 
-    public function test_si_las_fechas_no_cambian_no_se_registra_nada(): void
+    public function test_si_no_cambia_nada_no_se_registra_y_si_cambia_solo_el_nombre_si(): void
     {
         $call = $this->convocatoria2031();
-        Log::spy();
+
+        $this->actingAs($this->superadmin())->put(route('admin.convocatorias.actualizar', $call), $this->datos());
+        $this->assertSame(0, AuditLog::count());
 
         $this->actingAs($this->superadmin())->put(route('admin.convocatorias.actualizar', $call), $this->datos(['name' => 'Solo cambió el nombre']));
-
-        Log::shouldNotHaveReceived('info', fn (string $mensaje) => $mensaje === 'Cambio de fechas de una convocatoria');
+        $this->assertSame(1, AuditLog::count());
         $this->assertSame('Solo cambió el nombre', $call->fresh()->name);
     }
 
-    public function test_crear_una_convocatoria_queda_en_el_log(): void
+    public function test_crear_una_convocatoria_queda_en_la_auditoria(): void
     {
-        Log::spy();
+        $superadmin = $this->superadmin();
 
-        $this->actingAs($this->superadmin())->post(route('admin.convocatorias.guardar'), $this->datos());
+        $this->actingAs($superadmin)->post(route('admin.convocatorias.guardar'), $this->datos());
 
-        Log::shouldHaveReceived('info')->withArgs(fn (string $mensaje, array $contexto) => $mensaje === 'Convocatoria creada desde el panel' && $contexto['anio'] === 2031)->once();
+        $registro = AuditLog::firstOrFail();
+        $this->assertSame(AuditEvent::ConvocatoriaCreada, $registro->event);
+        $this->assertSame($superadmin->id, $registro->actor_id);
+        $this->assertSame(2031, $registro->data['anio']);
+        $this->assertSame(Call::where('year', 2031)->value('id'), $registro->subject_id);
     }
 }

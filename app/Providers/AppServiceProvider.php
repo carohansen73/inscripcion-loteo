@@ -2,7 +2,10 @@
 
 namespace App\Providers;
 
+use App\Models\Call;
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -22,6 +25,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Nombres cortos para guardar en la auditoría (`audit_logs.subject_type`) en lugar del nombre completo de la clase.
+        Relation::morphMap([
+            'user' => User::class,
+            'call' => Call::class,
+        ]);
+
         // Por IP. Las cuentas nuevas y los mails de contacto son lo que más se presta al abuso.
         RateLimiter::for('register', fn (Request $request) => Limit::perHour(10)->by($request->ip()));
         RateLimiter::for('contact', fn (Request $request) => Limit::perHour(5)->by($request->ip()));

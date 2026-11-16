@@ -23,6 +23,7 @@
                     <th scope="col" class="px-4 py-3 font-medium">Seguimiento</th>
                     <th scope="col" class="px-4 py-3 font-medium">Estado</th>
                     <th scope="col" class="px-4 py-3 font-medium">Inscripciones</th>
+                    <th scope="col" class="px-4 py-3 font-medium">Última modificación</th>
                     <th scope="col" class="px-4 py-3 font-medium"><span class="sr-only">Acción</span></th>
                 </tr>
             </thead>
@@ -60,6 +61,14 @@
                             </span>
                         </td>
                         <td class="whitespace-nowrap px-4 py-3 text-slate-700">{{ $convocatoria->inscriptions_count }}</td>
+                        <td class="px-4 py-3 text-slate-700">
+                            @if ($convocatoria->lastAudit)
+                                {{ $convocatoria->lastAudit->created_at->format('d/m/Y H:i') }}<br>
+                                <span class="text-xs text-slate-500">{{ $convocatoria->lastAudit->actor?->display_name ?? 'Sistema' }}</span>
+                            @else
+                                <span class="text-slate-500">Sin registro</span>
+                            @endif
+                        </td>
                         <td class="whitespace-nowrap px-4 py-3 text-right">
                             <a href="{{ route('admin.convocatorias.editar', $convocatoria) }}" class="rounded-lg px-3 py-1.5 text-xs font-semibold text-brand-strong ring-1 ring-brand/30 hover:bg-brand/10">
                                 Editar<span class="sr-only"> {{ $convocatoria->name }}</span>
@@ -68,7 +77,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" class="px-4 py-10 text-center text-slate-500">Todavía no hay convocatorias. Creá la primera.</td>
+                        <td colspan="7" class="px-4 py-10 text-center text-slate-500">Todavía no hay convocatorias. Creá la primera.</td>
                     </tr>
                 @endforelse
             </tbody>

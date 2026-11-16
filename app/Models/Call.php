@@ -7,6 +7,8 @@ use Database\Factories\CallFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\Eloquent\Relations\MorphOne;
 
 /**
  * Convocatoria anual. No tiene estado: está abierta o cerrada según las fechas.
@@ -83,5 +85,25 @@ class Call extends Model
     public function inscriptions(): HasMany
     {
         return $this->hasMany(Inscription::class);
+    }
+
+    /**
+     * Lo que quedó asentado en la auditoría sobre esta convocatoria (creación y cambios).
+     *
+     * @return MorphMany<AuditLog, $this>
+     */
+    public function auditLogs(): MorphMany
+    {
+        return $this->morphMany(AuditLog::class, 'subject');
+    }
+
+    /**
+     * Lo último que quedó asentado sobre esta convocatoria: quién la creó o la modificó por última vez.
+     *
+     * @return MorphOne<AuditLog, $this>
+     */
+    public function lastAudit(): MorphOne
+    {
+        return $this->morphOne(AuditLog::class, 'subject')->latestOfMany();
     }
 }

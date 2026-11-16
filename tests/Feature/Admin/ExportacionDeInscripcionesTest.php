@@ -3,9 +3,11 @@
 namespace Tests\Feature\Admin;
 
 use App\Enums\AccountStatus;
+use App\Enums\AuditEvent;
 use App\Enums\ScholarshipStatus;
 use App\Enums\UserPermission;
 use App\Enums\UserRole;
+use App\Models\AuditLog;
 use App\Models\Call;
 use App\Models\Inscription;
 use App\Models\InscriptionScholarship;
@@ -15,7 +17,6 @@ use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Database\Seeders\ScholarshipSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Log;
 use Tests\Concerns\LeeExcel;
 use Tests\TestCase;
 
@@ -256,19 +257,18 @@ class ExportacionDeInscripcionesTest extends TestCase
         $this->assertSame('=SUMA(1;1)', $this->descargar()[0]['Nombre']);
     }
 
-    public function test_cada_descarga_queda_en_el_log_sin_datos_del_alumno(): void
+    public function test_cada_descarga_queda_en_la_auditoria_sin_datos_del_alumno(): void
     {
         $this->inscripcion('30000001');
-        Log::spy();
 
         $this->descargar(['estado' => 'aprobada']);
 
-        Log::shouldHaveReceived('info')->withArgs(function (string $mensaje, array $contexto) {
-            return $mensaje === 'Exportación de inscripciones'
-                && $contexto['filas'] === 1
-                && $contexto['estado'] === 'aprobada'
-                && ! str_contains(json_encode($contexto), '30000001');
-        })->once();
+        $registro = AuditLog::firstOrFail();
+        $this->assertSame(AuditEvent::InscripcionesExportadas, $registro->event);
+        $this->assertNotNull($registro->actor_id);
+        $this->assertSame(1, $registro->data['filas']);
+        $this->assertSame('aprobada', $registro->data['estado']);
+        $this->assertStringNotContainsString('30000001', json_encode($registro->data));
     }
 
     public function test_la_pantalla_cuenta_las_filas_y_conserva_los_filtros(): void

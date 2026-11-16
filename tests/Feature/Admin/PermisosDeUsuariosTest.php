@@ -2,13 +2,14 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Enums\AuditEvent;
 use App\Enums\UserPermission;
 use App\Enums\UserRole;
+use App\Models\AuditLog;
 use App\Models\User;
 use App\Services\GestionDeUsuariosService;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
 /**
@@ -247,22 +248,23 @@ class PermisosDeUsuariosTest extends TestCase
 
     /* ---------------------------------- Registro ---------------------------------- */
 
-    public function test_el_cambio_queda_en_el_log_sin_datos_personales_y_sin_cambios_no_se_registra(): void
+    public function test_el_cambio_queda_en_la_auditoria_sin_datos_personales_y_sin_cambios_no_se_registra(): void
     {
         $admin = User::factory()->admin()->create();
         $superadmin = $this->superadmin();
-        Log::spy();
 
         $this->guardar($superadmin, $admin, [UserPermission::VerCuentas->value]);
         $this->guardar($superadmin, $admin, [UserPermission::VerCuentas->value]);
 
-        Log::shouldHaveReceived('info')->withArgs(function (string $mensaje, array $contexto) use ($admin) {
-            return $mensaje === 'Cambio de permisos de un usuario'
-                && $contexto['usuario_id'] === $admin->id
-                && $contexto['permisos_anteriores'] === []
-                && $contexto['permisos_nuevos'] === ['ver_cuentas']
-                && ! str_contains(json_encode($contexto), $admin->email);
-        })->once();
+        $this->assertSame(1, AuditLog::count());
+
+        $registro = AuditLog::firstOrFail();
+        $this->assertSame(AuditEvent::PermisosCambiados, $registro->event);
+        $this->assertSame($superadmin->id, $registro->actor_id);
+        $this->assertSame($admin->id, $registro->subject_id);
+        $this->assertSame([], $registro->data['permisos_anteriores']);
+        $this->assertSame(['ver_cuentas'], $registro->data['permisos_nuevos']);
+        $this->assertStringNotContainsString($admin->email, json_encode($registro->data));
     }
 
     public function test_el_servicio_lista_los_extra_sin_mezclar_los_del_rol(): void

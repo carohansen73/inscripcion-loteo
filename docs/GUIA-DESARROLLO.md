@@ -56,11 +56,11 @@ Tabla `calls` (`opens_at`, `closes_at`, `follow_up_opens_at`, `follow_up_closes_
 | Si querés cambiar... | Tocá |
 |---|---|
 | Qué se valida (orden de las fechas, año único, que no se pisen dos convocatorias) | `app/Http/Requests/Admin/SaveCallRequest.php` (una sola para crear y editar; al editar no se pide el año) |
-| Qué se hace al guardar y lo que queda en el log | `app/Services/GestionDeConvocatoriasService.php` |
+| Qué se hace al guardar y lo que queda en la auditoría | `app/Services/GestionDeConvocatoriasService.php` |
 | El listado y el formulario | `resources/views/admin/convocatorias/index.blade.php` y `formulario.blade.php`; `Admin\CallsController` |
 | Cómo se calcula "abierta / próxima / cerrada" | `Call::isOpen()` y `Call::estado()` (en `app/Models/Call.php`) |
 
-**Reglas:** el año no se cambia después de crearla; el cierre es posterior a la apertura; el seguimiento (opcional, se cargan las dos fechas o ninguna) abre después del cierre; dos convocatorias no pueden pisarse. Cambiar las fechas tiene efecto inmediato en los alumnos (`Call::isOpen()` y `ScholarshipStatus::canEdit`): adelantar el cierre bloquea los borradores y retrasarlo los vuelve a abrir. El cambio queda en el log (quién y las fechas de antes y de después); todavía no hay tabla de auditoría. Tests: `tests/Feature/Admin/ConvocatoriasTest.php`. Cada pantalla de configuración tiene su propio permiso (para agregar uno, ver "Usuarios del panel"): lo delicado, como las fechas, se da por usuario; lo que no lo es, como las instituciones, lo trae el rol administrador.
+**Reglas:** el año no se cambia después de crearla; el cierre es posterior a la apertura; el seguimiento (opcional, se cargan las dos fechas o ninguna) abre después del cierre; dos convocatorias no pueden pisarse. Cambiar las fechas tiene efecto inmediato en los alumnos (`Call::isOpen()` y `ScholarshipStatus::canEdit`): adelantar el cierre bloquea los borradores y retrasarlo los vuelve a abrir. El alta y cada cambio quedan en la auditoría (quién, y el nombre y las fechas de antes y de después), y el listado muestra la última modificación de cada convocatoria. Tests: `tests/Feature/Admin/ConvocatoriasTest.php`. Cada pantalla de configuración tiene su propio permiso (para agregar uno, ver "Usuarios del panel"): lo delicado, como las fechas, se da por usuario; lo que no lo es, como las instituciones, lo trae el rol administrador.
 
 ### Agregar un endpoint JSON (para el formulario con JavaScript)
 `routes/api.php`, dentro del grupo que ya tiene `auth:sanctum`, `verified` y `enabled`. Controller delgado + `FormRequest` + Service + Policy, igual que una ruta web; devolver JSON. Si el pedido trae `Accept: application/json`, Laravel responde los errores de validación como 422 con los errores por campo. Cada endpoint nuevo lleva su test en `tests/Feature/Api/`.
@@ -312,12 +312,25 @@ Seguir los 3 pasos del comentario de `app/Enums/UserRole.php`. Además: su `labe
 - Hay que correr `db:seed` en cada entorno para que exista el tipo de documento `cbu_image` (es idempotente).
 - **Revisión por la administración:** el alumno puede equivocarse al tipear el CBU (los dígitos verificadores atrapan casi todo, no todo). La revisión es **a pedido**, cuando hay un reclamo o falla un pago: son 300 becas o más y nadie las revisa una por una. Una persona con el permiso `ver_cuentas` compara el CBU escrito con la imagen y la **verifica** o la **rechaza con motivo** (`payment_accounts.status`: `pendiente`, `verificada`, `rechazada`, con quién y cuándo). Una cuenta cargada, o cambiada, siempre arranca `pendiente`. Si se rechaza, el alumno ve el motivo en Mi panel y en `/cuenta`, y la vuelve a cargar (la rechazada queda guardada). **Verificar NO es un requisito: las cuentas sin verificar también pasan al sistema de subsidios** (la exportación y la API no filtran por `status`, salvo para dejar afuera las `rechazadas`, que el alumno tiene que volver a cargar).
 - **Carga por la administración:** para el alumno que no puede hacerlo solo, un administrador con el permiso `cargar_cuentas` la carga desde el detalle de la inscripción. Es el mismo servicio (`CuentaDeCobroService::guardar`) y las mismas reglas que cuando la carga el alumno; hace falta una beca aprobada. Queda `pendiente` (sin verificar), `created_by` es el administrador y el historial (`cuenta_cargada`) dice que la cargó la administración. Por ser un permiso sensible (cambia a dónde se paga), solo lo trae el superadmin: darlo a un admin se hace como con `ver_cuentas`.
-- **Exportación para el sistema de subsidios:** el permiso `exportar_cuentas` (solo el superadmin por defecto: el archivo lleva todos los CBU en claro) da acceso a `/admin/exportar-cuentas`, que descarga un CSV (UTF-8 con BOM, separado por `;`) con una fila por inscripción con beca aprobada y cuenta vigente, **verificada o no**; no van las rechazadas, las inscripciones sin cuenta ni las cuentas viejas. Cada descarga queda en el log (`usuario_id`, cantidad de filas y beca), sin datos del alumno. El formato lo arma `CsvService`, que protege contra fórmulas de Excel (un `=` o `@` al inicio recibe un apóstrofe). Ojo: Excel deforma un CBU de 22 números (lo muestra como `1,4E+21`); para verlo hay que importarlo marcando esa columna como Texto, y para cargarlo en el otro sistema usar el archivo tal cual se descargó. Cuando se haga la API, tiene que usar el mismo servicio (`ExportacionCuentasService`).
+- **Exportación para el sistema de subsidios:** el permiso `exportar_cuentas` (solo el superadmin por defecto: el archivo lleva todos los CBU en claro) da acceso a `/admin/exportar-cuentas`, que descarga un CSV (UTF-8 con BOM, separado por `;`) con una fila por inscripción con beca aprobada y cuenta vigente, **verificada o no**; no van las rechazadas, las inscripciones sin cuenta ni las cuentas viejas. Cada descarga queda en la auditoría (quién, cantidad de filas y beca), sin datos del alumno. El formato lo arma `CsvService`, que protege contra fórmulas de Excel (un `=` o `@` al inicio recibe un apóstrofe). Ojo: Excel deforma un CBU de 22 números (lo muestra como `1,4E+21`); para verlo hay que importarlo marcando esa columna como Texto, y para cargarlo en el otro sistema usar el archivo tal cual se descargó. Cuando se haga la API, tiene que usar el mismo servicio (`ExportacionCuentasService`).
 - **Permiso `ver_cuentas`:** da acceso al CBU completo, a la imagen y a verificar o rechazar. Lo trae solo el superadmin; el admin común ve titular y últimos 4 dígitos y la imagen le da 404. Cada vez que alguien abre la pantalla del CBU entero queda un evento `cuenta_consultada` (quién y cuándo, sin el número). Para dárselo a un admin: Usuarios → Permisos (ver "Usuarios del panel").
 - **Seguridad del CBU, qué lo protege y qué se necesita al publicar:**
   - *En tránsito*: lo protege HTTPS (el CBU viaja en el cuerpo del `POST`, nunca en la URL). **En producción el sitio tiene que servirse solo por HTTPS.** No se cifra en el navegador: el servidor necesita el número en claro para validarlo y para exportarlo.
   - *En reposo*: el cast `encrypted` lo guarda cifrado con la `APP_KEY`. **Si se pierde la `APP_KEY` se pierden todos los CBU**: guardarla en un lugar seguro, aparte de los backups de la base. No cambiarla en producción una vez que haya cuentas cargadas (habría que re-cifrarlas).
   - La **imagen del CBU no se cifra en el disco**: está en el disco privado y solo se sirve con permisos. Si se quiere más protección, habría que cifrar el archivo (y descifrarlo al mostrarlo).
+
+### Auditoría (quién hizo qué)
+Tabla `audit_logs` (modelo `AuditLog`): un registro por hecho, con quién lo hizo (`actor_id`), qué pasó (`event`), sobre quién o qué (`subject_type` y `subject_id`) y el detalle (`data`, JSON). **Nunca se modifica ni se borra** (el modelo lo impide). Se consulta en `/admin/auditoria` (permiso `ver_auditoria`, que se da por usuario).
+
+| Si querés cambiar... | Tocá |
+|---|---|
+| Qué hechos existen y cómo se llaman | `app/Enums/AuditEvent.php` (`case` + `label()`) |
+| Asentar un hecho | `AuditoriaService::registrar($evento, $actor, $sujeto, $datos)` |
+| Cómo se explica cada hecho en palabras | `AuditoriaService::describir()` |
+| Los filtros y el listado | `AuditoriaService::listar`, `AuditListRequest`, `resources/views/admin/auditoria/index.blade.php`, `Admin\AuditController` |
+| Los nombres cortos de lo que se audita (`user`, `call`) | `Relation::morphMap` en `AppServiceProvider` |
+
+**Para auditar un hecho nuevo:** agregar el `case` en `AuditEvent` (con su `label()`), llamar a `registrar()` en el servicio donde ocurre (dentro de la misma transacción que el cambio, así queda todo o nada) y sumar su explicación en `describir()`. Si el hecho es sobre un modelo nuevo, agregarlo al `morphMap`. No hace falta migración. **En `data` nunca van datos personales de los alumnos** (ni nombres, ni DNI, ni CBU): solo ids, roles, fechas, cantidades y filtros. Se asienta lo que cambia algo importante o descarga datos; no las consultas comunes. Un cambio que no cambia nada, no se asienta. Tests: `tests/Feature/Admin/AuditoriaTest.php`. La historia de cada inscripción es aparte (`inscription_events`).
 
 ### Panel de administración: exportaciones (Excel y CSV)
 
@@ -332,7 +345,7 @@ Seguir los 3 pasos del comentario de `app/Enums/UserRole.php`. Además: su `labe
 
 **Para agregar una exportación nueva:**
 1. Un servicio con `CABECERAS`, `consulta()` (qué filas entran) y `filas()` (un `Generator` con `lazyById`, para no cargar todo en memoria). Las filas son listas de textos crudos: el formato de salida se ocupa de que Excel no los ejecute como fórmulas.
-2. Un controller con `download` que registre `Log::info` (quién y cuántas filas, **sin datos del alumno**) y devuelva `XlsxService::descargar(...)` (o `CsvService::descargar(...)`).
+2. Un controller con `download` que asiente la descarga en la auditoría (`AuditoriaService::registrar` con un `AuditEvent` propio; quién y cuántas filas, **sin datos del alumno**) y devuelva `XlsxService::descargar(...)` (o `CsvService::descargar(...)`).
 3. La ruta en el grupo de `routes/web.php` con el permiso que corresponda (si el archivo lleva datos personales o de cobro, pensar si alcanza con `ver_inscripciones` o conviene un permiso propio).
 4. Un test que baje el archivo y lo lea de vuelta con `Tests\Concerns\LeeExcel` (para el CSV, ver `ExportacionDeCuentasTest`).
 
@@ -356,7 +369,7 @@ Pantalla `/admin/usuarios`, permiso `gestionar_usuarios` (solo el superadmin). `
 - Solo un superadmin da o quita el rol de superadmin y da permisos sueltos, aunque el permiso `gestionar_usuarios` se le dé a otro.
 - **Un administrador no puede tener inscripciones ni inscribirse** (podría aprobarse a sí mismo): `User::tieneInscripciones()` bloquea la promoción (cuenta también las de otras convocatorias y las dadas de baja) y `User::tieneRolDeAdministracion()` bloquea `InscriptionService::enroll` y saca el botón de `HomeCardsService`.
 - Los permisos sueltos **se suman** a los del rol, solo a administradores. Lo que el rol ya trae se ve pero no se saca (para eso hay que cambiar de rol).
-- Cada cambio queda en el log con ids y roles/permisos, sin datos personales. Todavía no hay una tabla de auditoría.
+- Cada cambio queda en la auditoría (ver "Auditoría"), con ids y roles/permisos, sin datos personales.
 
 **Para agregar un permiso que se pueda dar suelto:** el `case` en `UserPermission` (seguir el comentario del archivo) con su `label()` y `descripcion()` (y `esSensible()` si toca el CBU). Aparece solo en la pantalla de permisos; no hace falta tocar la vista. Si no debe poder darse suelto, sumarlo a la exclusión de `asignables()`.
 

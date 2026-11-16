@@ -2,10 +2,12 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Enums\AuditEvent;
 use App\Enums\HouseholdRelationship;
 use App\Enums\ScholarshipStatus;
 use App\Enums\UserPermission;
 use App\Enums\UserRole;
+use App\Models\AuditLog;
 use App\Models\Call;
 use App\Models\HouseholdMember;
 use App\Models\Inscription;
@@ -20,7 +22,6 @@ use App\Services\ExportacionCuentasService;
 use Database\Seeders\RoleSeeder;
 use Database\Seeders\ScholarshipSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
 /**
@@ -341,21 +342,19 @@ class ExportacionDeCuentasTest extends TestCase
 
     /* ---------------------------- Auditoría y pantalla ---------------------------- */
 
-    public function test_cada_descarga_queda_en_el_log_sin_datos_del_alumno(): void
+    public function test_cada_descarga_queda_en_la_auditoria_sin_datos_del_alumno(): void
     {
         $this->inscripcion('30000001');
         $this->inscripcion('30000002');
         $admin = $this->superadmin();
 
-        Log::spy();
-
         $this->descargar(usuario: $admin);
 
-        Log::shouldHaveReceived('info')->once()->with('Exportación de cuentas de cobro', [
-            'usuario_id' => $admin->id,
-            'filas' => 2,
-            'beca' => 'todas',
-        ]);
+        $registro = AuditLog::firstOrFail();
+        $this->assertSame(AuditEvent::CuentasExportadas, $registro->event);
+        $this->assertSame($admin->id, $registro->actor_id);
+        $this->assertEquals(['filas' => 2, 'beca' => 'todas'], $registro->data);
+        $this->assertStringNotContainsString('30000001', json_encode($registro->data));
     }
 
     public function test_la_pantalla_cuenta_las_filas_y_las_que_quedan_afuera_sin_mostrar_ningun_cbu(): void
