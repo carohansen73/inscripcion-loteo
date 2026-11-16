@@ -460,6 +460,23 @@ class InstitucionesTest extends TestCase
         $this->assertSame(0, AuditLog::count());
     }
 
+    public function test_los_registros_se_siguen_leyendo_aunque_la_institucion_ya_no_exista(): void
+    {
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->post(route('admin.instituciones.guardar'), ['name' => 'Instituto Efímero']);
+        $creada = Institution::where('name', 'Instituto Efímero')->firstOrFail();
+        $this->actingAs($admin)->put(route('admin.instituciones.actualizar', $creada), ['name' => 'Instituto Efímero', 'sort' => 9, 'is_active' => '1']);
+        $this->actingAs($admin)->delete(route('admin.instituciones.eliminar', $creada));
+
+        $servicio = app(AuditoriaService::class);
+        $frases = AuditLog::orderBy('id')->get()->map(fn (AuditLog $registro) => $servicio->describir($registro))->all();
+
+        $this->assertSame('Agregó la institución Instituto Efímero.', $frases[0]);
+        $this->assertStringContainsString('Modificó la institución Instituto Efímero.', $frases[1]);
+        $this->assertSame('Eliminó la institución «Instituto Efímero».', $frases[2]);
+    }
+
     /* ---------------------- Lo que ven los alumnos en Estudios ---------------------- */
 
     public function test_el_alumno_sigue_viendo_su_institucion_aunque_se_la_desactive(): void

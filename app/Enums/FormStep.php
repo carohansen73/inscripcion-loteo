@@ -16,4 +16,17 @@ enum FormStep: string
     case Padre = 'padre';
     case Progenitor = 'progenitor';
     case Extra = 'extra';
+
+    /** El nombre del paso como lo ve el alumno (el mismo de la barra de progreso). */
+    public function label(): string
+    {
+        return match ($this) {
+            self::Identidad => 'Tus datos',
+            self::Estudios => 'Estudios',
+            self::Madre => 'Madre o tutora',
+            self::Padre => 'Padre o tutor',
+            self::Progenitor => 'Madre, padre o tutor',
+            self::Extra => 'Información extra',
+        };
+    }
 }

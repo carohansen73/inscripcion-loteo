@@ -48,7 +48,7 @@ use Throwable;
  */
 class DocumentosService
 {
-    private const COMPROBANTE_DE_AUSENCIA = 'absent_parent_proof';
+    public const COMPROBANTE_DE_AUSENCIA = 'absent_parent_proof';
 
     public function __construct(
         private readonly InscriptionService $inscripciones,

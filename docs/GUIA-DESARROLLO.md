@@ -42,10 +42,29 @@ Guía corta: **si querés cambiar X, tocá estos lugares.** Para el diseño comp
 `config/becas.php` → `majority_age`. Nada más (la usa `Person::isMinor()` y las reglas del enum).
 
 ### Pedir un documento nuevo, o cambiar a quién se pide
-- Documento nuevo: `DocumentTypeSeeder` (code, nombre, si es `persona` —se sube una vez— o `inscripcion` —cada año—, formatos).
-- A quién y cuándo se pide: `DocumentRequirementSeeder` (beca, documento, sujeto, obligatorio, etapa).
-- **Los seeders no pisan lo que ya existe** (usan `firstOrCreate`): sirven para agregar filas nuevas. Para modificar una existente en una base ya cargada, hacerlo desde el panel (cuando exista) o con una migración de datos.
+**Desde el panel** (lo normal): `/admin/requisitos` (permiso `gestionar_requisitos`, que el superadmin da por usuario). Ahí se agrega un tipo de documento nuevo (`/admin/requisitos/tipos`) y se lo pide a quien corresponda; ver "Requisitos de documentos (panel)".
 
+**Por código** (solo para el listado inicial): `DocumentTypeSeeder` (code, nombre, `persona` o `inscripcion`, formatos) y `DocumentRequirementSeeder` (beca, documento, persona, paso, obligatorio, etapa). Los seeders usan `firstOrCreate`: no pisan lo que se cambió desde el panel, **pero vuelven a crear lo que se eliminó desde el panel** si se los corre de nuevo. Se corren una sola vez, al armar el entorno.
+
+### Requisitos de documentos (panel)
+Tablas `document_requirements` (qué se pide: beca, documento, persona, paso, etapa, obligatorio, cuándo, ayuda, orden) y `document_types` (qué papeles existen: código, nombre, `owner`, formatos, tamaño máximo del PDF). El checklist de cada alumno se arma leyendo `document_requirements` cada vez (`DocumentosService`): no hay nada que publicar, un cambio vale al instante para los borradores y las inscripciones nuevas.
+
+| Si querés cambiar... | Tocá |
+|---|---|
+| Las reglas de los requisitos (agregar, editar, eliminar) y cómo se ordena la lista | `app/Services/GestionDeRequisitosService.php` |
+| Qué combinaciones de beca, persona y paso se pueden elegir | `ScholarshipType::lugaresParaDocumentos()` (y `admiteDocumentoEn()`) |
+| Qué se valida de un requisito | `app/Http/Requests/Admin/SaveRequirementRequest.php` |
+| Las reglas de los tipos de documento y los formatos que se ofrecen | `app/Services/GestionDeTiposDeDocumentoService.php` (`FORMATOS`, `PDF_MAX_MB`, `PROTEGIDOS`) |
+| Las pantallas | `resources/views/admin/requisitos/` y `resources/views/admin/tipos-de-documento/`; `Admin\RequirementsController` y `Admin\DocumentTypesController` |
+
+**Reglas que hay que mantener** (con tests en `RequisitosDeDocumentosTest` y `TiposDeDocumentoTest`):
+- Al agregar un requisito solo se ofrecen las combinaciones que el formulario tiene (`lugaresParaDocumentos`): si no, el requisito nunca se mostraría. **Si se agrega un paso nuevo al formulario o una persona nueva, hay que sumarla ahí.**
+- Un mismo documento no se repite para la misma persona en la misma beca y etapa (clave única `document_requirements_unique`): no puede pedirse en dos pasos a la vez.
+- Al editar un requisito se cambian obligatorio, cuándo (`siempre` o `renovacion`), ayuda y orden; **a quién y en qué paso no** (se elimina y se agrega de nuevo).
+- **No se elimina el requisito del comprobante de ausencia** (`absent_parent_proof`): el código lo pide solo cuando madre o padre está ausente. Se puede dejar de exigir marcándolo no obligatorio. Los tipos `absent_parent_proof` y `cbu_image` los usa el código por nombre: no se eliminan.
+- Un tipo de documento se elimina solo si ningún requisito lo pide y nadie subió uno (ni dado de baja). `owner` y `code` no se cambian después de crearlo; el código se arma solo con el nombre.
+- Los formatos son PDF, JPG y PNG; el tamaño máximo vale para los PDF (las fotos se achican y tienen su tope en `config/becas.php`).
+- Cada alta, cambio y baja queda en la auditoría, con el nombre dentro del propio registro (para que se siga leyendo si después se elimina).
 ### Instituciones
 Tabla `institutions` (`name` único, `sort`, `is_active`). El listado inicial lo carga `InstitutionSeeder` (con `firstOrCreate`: no pisa lo que se cambió desde el panel); después se gestiona en `/admin/instituciones` (permiso `gestionar_instituciones`, que trae todo administrador porque no es delicado).
 
@@ -174,8 +193,8 @@ Cómo funciona: el JavaScript manda **la lista completa** y el servidor deja gua
 ### Documentos: qué se pide y cómo se suben
 | Quiero cambiar... | Dónde |
 |---|---|
-| Qué documento se pide, a quién y en qué paso | `DocumentRequirementSeeder` (tabla `document_requirements`) |
-| Formatos permitidos y tope de los PDF de un documento | tabla `document_types` (`allowed_formats`, `max_kb`) |
+| Qué documento se pide, a quién y en qué paso | el panel (`/admin/requisitos`; ver "Requisitos de documentos (panel)") |
+| Formatos permitidos y tope de los PDF de un documento | el panel (`/admin/requisitos/tipos`) o la tabla `document_types` (`allowed_formats`, `max_kb`) |
 | Tope de las fotos, tamaño al que se achican, calidad, disco | `config/becas.php` → `documentos` |
 | Qué personas corresponden a cada requisito (hijos, madre o padre ausente) | `DocumentosService::destinatarios` |
 | Cómo se valida y guarda el archivo | `ArchivoSeguroService` |

@@ -72,7 +72,7 @@
                         <x-admin.enlace :href="route('admin.borradores.index')" activa="admin.borradores.*">Borradores</x-admin.enlace>
                     @endcan
 
-                    @canany([UserPermission::GestionarConvocatorias->value, UserPermission::GestionarInstituciones->value])
+                    @canany([UserPermission::GestionarConvocatorias->value, UserPermission::GestionarInstituciones->value, UserPermission::GestionarRequisitos->value])
                         <p class="px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-slate-500">Configuración</p>
                     @endcanany
 
@@ -82,6 +82,10 @@
 
                     @can(UserPermission::GestionarConvocatorias->value)
                         <x-admin.enlace :href="route('admin.convocatorias.index')" activa="admin.convocatorias.*">Convocatorias</x-admin.enlace>
+                    @endcan
+
+                    @can(UserPermission::GestionarRequisitos->value)
+                        <x-admin.enlace :href="route('admin.requisitos.index')" activa="admin.requisitos.*">Requisitos de documentos</x-admin.enlace>
                     @endcan
 
                     @canany([UserPermission::GestionarUsuarios->value, UserPermission::VerAuditoria->value])

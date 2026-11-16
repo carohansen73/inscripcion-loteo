@@ -12,6 +12,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Support\Str;
 
 /**
  * La auditoría: deja asentado quién hizo qué cambio importante en el panel (usuarios, roles, permisos, fechas de las
@@ -26,6 +27,22 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 class AuditoriaService
 {
     private const POR_PAGINA = 25;
+
+    /** Nombre de cada dato de un requisito, al explicar un cambio. */
+    private const ETIQUETAS_DE_REQUISITO = [
+        'is_required' => 'Obligatorio',
+        'applies_to' => 'Se pide',
+        'help_text' => 'Ayuda',
+        'sort' => 'Orden',
+    ];
+
+    /** Nombre de cada dato de un tipo de documento, al explicar un cambio. */
+    private const ETIQUETAS_DE_TIPO = [
+        'name' => 'Nombre',
+        'description' => 'Descripción',
+        'allowed_formats' => 'Formatos',
+        'max_kb' => 'Tamaño máximo del PDF (KB)',
+    ];
 
     /** Cómo se llama cada fecha de una convocatoria al explicar un cambio. */
     private const NOMBRES_DE_FECHA = [
@@ -103,10 +120,16 @@ class AuditoriaService
             AuditEvent::UsuarioHabilitado => "Habilitó la cuenta de {$sujeto}.",
             AuditEvent::ConvocatoriaCreada => "Creó la convocatoria {$sujeto}. ".$this->fechas($datos['despues'] ?? []),
             AuditEvent::ConvocatoriaModificada => "Modificó la convocatoria {$sujeto}. ".$this->cambiosDeConvocatoria($datos),
-            AuditEvent::InstitucionCreada => "Agregó la institución {$sujeto}.",
-            AuditEvent::InstitucionModificada => "Modificó la institución {$sujeto}. ".$this->cambiosDeInstitucion($datos),
-            AuditEvent::InstitucionUnificada => 'Unificó la institución «'.($datos['origen'] ?? '—')."» con «{$sujeto}»: pasaron ".(int) ($datos['inscripciones'] ?? 0).' inscripciones.',
+            AuditEvent::InstitucionCreada => 'Agregó la institución '.($datos['nombre'] ?? $sujeto).'.',
+            AuditEvent::InstitucionModificada => 'Modificó la institución '.($datos['nombre'] ?? $sujeto).'. '.$this->cambiosDeInstitucion($datos),
+            AuditEvent::InstitucionUnificada => 'Unificó la institución «'.($datos['origen'] ?? '—').'» con «'.($datos['destino'] ?? $sujeto).'»: pasaron '.(int) ($datos['inscripciones'] ?? 0).' inscripciones.',
             AuditEvent::InstitucionEliminada => 'Eliminó la institución «'.($datos['nombre'] ?? '—').'».',
+            AuditEvent::RequisitoCreado => 'Agregó el requisito: '.($datos['descripcion'] ?? '—').'.',
+            AuditEvent::RequisitoModificado => 'Modificó el requisito: '.($datos['descripcion'] ?? '—').'. '.$this->cambios($datos, self::ETIQUETAS_DE_REQUISITO),
+            AuditEvent::RequisitoEliminado => 'Eliminó el requisito: '.($datos['descripcion'] ?? '—').'.',
+            AuditEvent::TipoDeDocumentoCreado => 'Agregó el tipo de documento «'.($datos['nombre'] ?? $sujeto).'».',
+            AuditEvent::TipoDeDocumentoModificado => 'Modificó el tipo de documento «'.($datos['nombre'] ?? $sujeto).'». '.$this->cambios($datos, self::ETIQUETAS_DE_TIPO),
+            AuditEvent::TipoDeDocumentoEliminado => 'Eliminó el tipo de documento «'.($datos['nombre'] ?? '—').'».',
             AuditEvent::CuentasExportadas, AuditEvent::InscripcionesExportadas, AuditEvent::AprobadasSinCuentaExportadas => $this->descarga($datos),
         };
     }
@@ -233,6 +256,37 @@ class AuditoriaService
         }
 
         return implode(' · ', $cambios);
+    }
+
+    /**
+     * "Obligatorio: sí → no · Orden: 3 → 5". Compara `antes` y `despues` de los datos y cuenta solo lo que cambió.
+     *
+     * @param  array<string, mixed>  $datos
+     * @param  array<string, string>  $etiquetas  dato => cómo se llama en la frase
+     */
+    private function cambios(array $datos, array $etiquetas): string
+    {
+        $antes = $datos['antes'] ?? [];
+        $despues = $datos['despues'] ?? [];
+        $cambios = [];
+
+        foreach ($etiquetas as $campo => $etiqueta) {
+            if (($antes[$campo] ?? null) !== ($despues[$campo] ?? null)) {
+                $cambios[] = "{$etiqueta}: ".$this->valorLegible($antes[$campo] ?? null).' → '.$this->valorLegible($despues[$campo] ?? null);
+            }
+        }
+
+        return implode(' · ', $cambios);
+    }
+
+    private function valorLegible(mixed $valor): string
+    {
+        return match (true) {
+            is_bool($valor) => $valor ? 'sí' : 'no',
+            $valor === null || $valor === '' => '—',
+            $valor === 'renovacion' => 'solo en la renovación',
+            default => Str::limit((string) $valor, 60),
+        };
     }
 
     private function fecha(?string $fecha): string

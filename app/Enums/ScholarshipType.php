@@ -48,6 +48,47 @@ enum ScholarshipType: string
     }
 
     /**
+     * A quién y en qué paso del formulario se puede pedir un documento en esta beca: las únicas combinaciones que la
+     * pantalla de requisitos ofrece, porque son las que el formulario realmente tiene (por ejemplo, "madre" solo existe
+     * en el paso de la madre; en Transporte, madre y padre se cargan en el paso "progenitor").
+     *
+     * @return list<array{sujeto: DocumentSubject, paso: FormStep}>
+     */
+    public function lugaresParaDocumentos(): array
+    {
+        return match ($this) {
+            self::Estudio => [
+                ['sujeto' => DocumentSubject::Alumno, 'paso' => FormStep::Identidad],
+                ['sujeto' => DocumentSubject::Alumno, 'paso' => FormStep::Estudios],
+                ['sujeto' => DocumentSubject::Alumno, 'paso' => FormStep::Extra],
+                ['sujeto' => DocumentSubject::Hijo, 'paso' => FormStep::Identidad],
+                ['sujeto' => DocumentSubject::Madre, 'paso' => FormStep::Madre],
+                ['sujeto' => DocumentSubject::Padre, 'paso' => FormStep::Padre],
+            ],
+            self::Transporte => [
+                ['sujeto' => DocumentSubject::Alumno, 'paso' => FormStep::Identidad],
+                ['sujeto' => DocumentSubject::Alumno, 'paso' => FormStep::Estudios],
+                ['sujeto' => DocumentSubject::Madre, 'paso' => FormStep::Progenitor],
+                ['sujeto' => DocumentSubject::Padre, 'paso' => FormStep::Progenitor],
+            ],
+        };
+    }
+
+    /**
+     * ¿Se puede pedir un documento a ese sujeto en ese paso de esta beca?
+     */
+    public function admiteDocumentoEn(DocumentSubject $sujeto, FormStep $paso): bool
+    {
+        foreach ($this->lugaresParaDocumentos() as $lugar) {
+            if ($lugar['sujeto'] === $sujeto && $lugar['paso'] === $paso) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Cuántos progenitores (madre o padre) hay que cargar.
      * Estudio: madre y padre, siempre. Transporte: uno, solo si el alumno es menor de edad.
      */

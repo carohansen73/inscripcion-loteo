@@ -86,6 +86,7 @@ class GestionDeInstitucionesService
             ]);
 
             $this->auditoria->registrar(AuditEvent::InstitucionCreada, $actor, $institucion, [
+                'nombre' => $institucion->name,
                 'despues' => $this->estadoDe($institucion),
             ]);
 
@@ -157,6 +158,7 @@ class GestionDeInstitucionesService
 
             $this->auditoria->registrar(AuditEvent::InstitucionUnificada, $actor, $destino, [
                 'origen' => $nombreDeLaRepetida,
+                'destino' => $destino->name,
                 'inscripciones' => $pasaron,
             ]);
 
@@ -196,6 +198,7 @@ class GestionDeInstitucionesService
 
         if ($antes !== $despues) {
             $this->auditoria->registrar(AuditEvent::InstitucionModificada, $actor, $institucion, [
+                'nombre' => $institucion->name,
                 'antes' => $antes,
                 'despues' => $despues,
             ]);

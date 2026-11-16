@@ -21,6 +21,12 @@ enum AuditEvent: string
     case InstitucionModificada = 'institucion_modificada';
     case InstitucionUnificada = 'institucion_unificada';
     case InstitucionEliminada = 'institucion_eliminada';
+    case RequisitoCreado = 'requisito_creado';
+    case RequisitoModificado = 'requisito_modificado';
+    case RequisitoEliminado = 'requisito_eliminado';
+    case TipoDeDocumentoCreado = 'tipo_de_documento_creado';
+    case TipoDeDocumentoModificado = 'tipo_de_documento_modificado';
+    case TipoDeDocumentoEliminado = 'tipo_de_documento_eliminado';
     case CuentasExportadas = 'cuentas_exportadas';
     case InscripcionesExportadas = 'inscripciones_exportadas';
     case AprobadasSinCuentaExportadas = 'aprobadas_sin_cuenta_exportadas';
@@ -39,6 +45,12 @@ enum AuditEvent: string
             self::InstitucionModificada => 'Institución modificada',
             self::InstitucionUnificada => 'Instituciones unificadas',
             self::InstitucionEliminada => 'Institución eliminada',
+            self::RequisitoCreado => 'Requisito agregado',
+            self::RequisitoModificado => 'Requisito modificado',
+            self::RequisitoEliminado => 'Requisito eliminado',
+            self::TipoDeDocumentoCreado => 'Tipo de documento agregado',
+            self::TipoDeDocumentoModificado => 'Tipo de documento modificado',
+            self::TipoDeDocumentoEliminado => 'Tipo de documento eliminado',
             self::CuentasExportadas => 'Descarga de cuentas de cobro',
             self::InscripcionesExportadas => 'Descarga de inscripciones',
             self::AprobadasSinCuentaExportadas => 'Descarga de aprobadas sin cuenta',

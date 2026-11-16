@@ -42,6 +42,9 @@ enum UserPermission: string
     /** Agregar, editar, activar o desactivar y unificar las instituciones del listado de Estudios. Lo trae todo administrador: no es delicado. */
     case GestionarInstituciones = 'gestionar_instituciones';
 
+    /** Cambiar qué documentos se piden a cada beca (y a quién y en qué paso) y los tipos de documento. Por defecto nadie lo trae: el superadmin se lo da, por usuario, a quien corresponda. */
+    case GestionarRequisitos = 'gestionar_requisitos';
+
     /** Ver la auditoría: quién hizo cada cambio importante (usuarios, roles, permisos, fechas y descargas). Por defecto, solo el superadmin; se le puede dar a un administrador. */
     case VerAuditoria = 'ver_auditoria';
 
@@ -63,6 +66,7 @@ enum UserPermission: string
             self::GestionarUsuarios => 'Gestionar usuarios',
             self::GestionarConvocatorias => 'Gestionar las convocatorias',
             self::GestionarInstituciones => 'Gestionar las instituciones',
+            self::GestionarRequisitos => 'Gestionar los requisitos de documentos',
             self::VerAuditoria => 'Ver la auditoría',
         };
     }
@@ -86,6 +90,7 @@ enum UserPermission: string
             self::GestionarConvocatorias => 'Crear la convocatoria del año y cambiar las fechas de inscripción y de seguimiento.',
             self::VerAuditoria => 'Ver quién hizo cada cambio importante: usuarios, roles, permisos, fechas de las convocatorias y descargas.',
             self::GestionarInstituciones => 'Agregar, editar, activar o desactivar y unificar las instituciones del listado de Estudios.',
+            self::GestionarRequisitos => 'Cambiar qué documentos se piden a cada beca, a quién y en qué paso, y agregar tipos de documento.',
         };
     }
 

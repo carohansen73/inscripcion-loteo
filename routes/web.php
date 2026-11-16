@@ -8,12 +8,14 @@ use App\Http\Controllers\Admin\CallsController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DecisionController;
 use App\Http\Controllers\Admin\DocumentReviewController;
+use App\Http\Controllers\Admin\DocumentTypesController;
 use App\Http\Controllers\Admin\DraftsController;
 use App\Http\Controllers\Admin\InscriptionsController;
 use App\Http\Controllers\Admin\InscriptionsExportController;
 use App\Http\Controllers\Admin\InstitutionsController;
 use App\Http\Controllers\Admin\NotEnrolledController;
 use App\Http\Controllers\Admin\PaymentAccountController as AdminPaymentAccountController;
+use App\Http\Controllers\Admin\RequirementsController;
 use App\Http\Controllers\Admin\UsersController;
 use App\Http\Controllers\ContactoController;
 use App\Http\Controllers\DocumentController;
@@ -101,6 +103,26 @@ Route::middleware(['auth', 'verified', 'permission:'.UserPermission::AccederAlPa
                 Route::get('/{institution}/unificar', [InstitutionsController::class, 'mergeForm'])->whereNumber('institution')->name('instituciones.unificar');
                 Route::post('/{institution}/unificar', [InstitutionsController::class, 'merge'])->whereNumber('institution')->name('instituciones.unificar.guardar');
                 Route::delete('/{institution}', [InstitutionsController::class, 'destroy'])->whereNumber('institution')->name('instituciones.eliminar');
+            });
+
+        /* Requisitos de documentos y tipos de documento: quien tenga el permiso (lo da el superadmin, por usuario). */
+        Route::middleware('permission:'.UserPermission::GestionarRequisitos->value)
+            ->prefix('/requisitos')
+            ->group(function () {
+                Route::get('/', [RequirementsController::class, 'index'])->name('requisitos.index');
+                Route::get('/nuevo', [RequirementsController::class, 'create'])->name('requisitos.nuevo');
+                Route::post('/', [RequirementsController::class, 'store'])->name('requisitos.guardar');
+
+                Route::get('/tipos', [DocumentTypesController::class, 'index'])->name('requisitos.tipos.index');
+                Route::get('/tipos/nuevo', [DocumentTypesController::class, 'create'])->name('requisitos.tipos.nuevo');
+                Route::post('/tipos', [DocumentTypesController::class, 'store'])->name('requisitos.tipos.guardar');
+                Route::get('/tipos/{documentType}/editar', [DocumentTypesController::class, 'edit'])->whereNumber('documentType')->name('requisitos.tipos.editar');
+                Route::put('/tipos/{documentType}', [DocumentTypesController::class, 'update'])->whereNumber('documentType')->name('requisitos.tipos.actualizar');
+                Route::delete('/tipos/{documentType}', [DocumentTypesController::class, 'destroy'])->whereNumber('documentType')->name('requisitos.tipos.eliminar');
+
+                Route::get('/{requirement}/editar', [RequirementsController::class, 'edit'])->whereNumber('requirement')->name('requisitos.editar');
+                Route::put('/{requirement}', [RequirementsController::class, 'update'])->whereNumber('requirement')->name('requisitos.actualizar');
+                Route::delete('/{requirement}', [RequirementsController::class, 'destroy'])->whereNumber('requirement')->name('requisitos.eliminar');
             });
 
         /* Fechas de las convocatorias: quien tenga el permiso (lo da el superadmin, por usuario). */

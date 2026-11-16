@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Models\Call;
+use App\Models\DocumentRequirement;
+use App\Models\DocumentType;
 use App\Models\Institution;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -31,6 +33,8 @@ class AppServiceProvider extends ServiceProvider
             'user' => User::class,
             'call' => Call::class,
             'institution' => Institution::class,
+            'requirement' => DocumentRequirement::class,
+            'document_type' => DocumentType::class,
         ]);
 
         // Por IP. Las cuentas nuevas y los mails de contacto son lo que más se presta al abuso.
