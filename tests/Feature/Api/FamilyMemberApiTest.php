@@ -275,6 +275,34 @@ class FamilyMemberApiTest extends TestCase
         ]);
     }
 
+    public function test_un_alumno_menor_no_puede_marcar_ausentes_a_la_madre_y_al_padre_a_la_vez(): void
+    {
+        $this->pedirBeca('study');
+        $this->usuario->person->update(['birth_date' => now()->subYears(17)->format('Y-m-d')]);
+
+        $this->actingAs($this->usuario)->putJson($this->url('madre'), ['is_absent' => 1, 'absence_reason' => 'fallecido'])->assertOk();
+
+        // El segundo no se acepta, y lo que ya estaba queda como estaba.
+        $this->actingAs($this->usuario)
+            ->putJson($this->url('padre'), ['is_absent' => 1, 'absence_reason' => 'fallecido'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['absence_reason']);
+        $this->assertDatabaseMissing('household_members', ['relationship' => 'padre', 'is_absent' => true]);
+
+        // Cargando a uno de los dos sí puede dejar al otro ausente, en cualquier orden.
+        $this->actingAs($this->usuario)->putJson($this->url('padre'), $this->datos('20333444'))->assertOk();
+        $this->actingAs($this->usuario)->putJson($this->url('madre'), ['is_absent' => 1, 'absence_reason' => 'sin_vinculo'])->assertOk();
+    }
+
+    public function test_un_alumno_mayor_si_puede_marcar_ausentes_a_la_madre_y_al_padre(): void
+    {
+        $this->pedirBeca('study');
+        $this->usuario->person->update(['birth_date' => now()->subYears(25)->format('Y-m-d')]);
+
+        $this->actingAs($this->usuario)->putJson($this->url('madre'), ['is_absent' => 1, 'absence_reason' => 'fallecido'])->assertOk();
+        $this->actingAs($this->usuario)->putJson($this->url('padre'), ['is_absent' => 1, 'absence_reason' => 'fallecido'])->assertOk();
+    }
+
     public function test_la_ausencia_exige_un_motivo_valido(): void
     {
         $this->pedirBeca('study');

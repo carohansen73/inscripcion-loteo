@@ -170,7 +170,7 @@ La misma pantalla y la misma API sirven para los tres casilleros del formulario 
 | Pantalla y JavaScript | `resources/views/student/inscription/family.blade.php`, `resources/js/pages/paso-familiar.js` |
 
 - La persona se busca por DNI. Si ya existe, el CUIL tiene que coincidir; si tiene cuenta propia, sus datos no se pisan.
-- Ausente (solo Estudio): no se guarda persona, solo el motivo. La persona anterior no se borra.
+- Ausente (solo Estudio): no se guarda persona, solo el motivo. La persona anterior no se borra. **Un alumno menor de edad no puede dejar ausentes a la madre y al padre a la vez** (tiene que figurar alguien que responda por él): `FamilyMemberRequest::after()` lo rechaza con el error en `absence_reason`; si es mayor, puede. Tests: `tests/Feature/Api/FamilyMemberApiTest.php`.
 - Estudio pide madre y padre; Transporte, **un solo casillero** (`progenitor`) y solo si el alumno es menor de 18. Si rigen las dos becas, rige Estudio y no hay paso de Transporte.
 - **No existe el vínculo "responsable".** Una tutora o un tutor se carga como "madre o tutora" o "padre o tutor". En el casillero de Transporte (`/api/inscription/family/progenitor`) el alumno elige en el campo `relationship` si carga a su madre o a su padre, y se guarda con ese vínculo: por eso, si después suma Estudio, esos mismos datos aparecen en el paso "Madre" (o "Padre").
 - Hay una sola madre y un solo padre por inscripción. Si el alumno ya había cargado a esa persona con el otro vínculo (la cargó como madre y ahora dice padre) y es la única, se cambia el vínculo de la misma fila; nunca se pisan una madre y un padre ya cargados. Si queda solo Transporte y elige "madre" con otra persona, se cambia la madre. Ver `FamiliaService::miembroParaGuardar`.
@@ -425,7 +425,7 @@ Migración nueva → `$fillable` del modelo → `FormRequest` (validación) → 
 `config/becas.php` → `cards`. Los estados ("Abre el...", "Ver estado") salen de `HomeCardsService` y `ScholarshipStatus`.
 
 ### Destinatario del formulario de contacto
-`app/Http/Controllers/ContactoController.php` (hoy tiene un correo de prueba: cambiarlo antes de publicar).
+El mail de la oficina es **uno solo**: `BECAS_MAIL_CONTACTO` del `.env` (se lee en `config/becas.php` → `mails.contacto`, con `becas@tresarroyos.gov.ar` por defecto). Lo usan `ContactoController` (a quién le llega la consulta), la sección de contacto de la home y el aviso del registro. Para cambiarlo, solo el `.env` (en `phpunit.xml` está fijo para que los tests no dependan del `.env`). Test: `tests/Feature/ContactTest.php`.
 
 ## Reglas que conviene respetar
 

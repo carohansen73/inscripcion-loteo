@@ -13,7 +13,7 @@ class ContactoController extends Controller
     {
         $datos = $request->validated();
 
-        Mail::to('carolina.hansen@tresarroyos.gov.ar')->send(new ContactInquiry(
+        Mail::to(config('becas.mails.contacto'))->send(new ContactInquiry(
             nombre: $datos['nombre'],
             email: $datos['email'],
             telefono: $datos['telefono'],

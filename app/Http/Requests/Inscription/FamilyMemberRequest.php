@@ -10,13 +10,15 @@ use App\Models\Inscription;
 use App\Rules\Cuil;
 use App\Services\InscriptionService;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
  * Validación de madre (tutora) o padre (o tutor). Los campos y sus reglas están todos acá.
  *
- * Si la beca permite la ausencia (Estudio) y el alumno marca `is_absent`, solo se pide el motivo.
+ * Si la beca permite la ausencia (Estudio) y el alumno marca `is_absent`, solo se pide el motivo (un alumno menor
+ * no puede marcar ausentes a la madre y al padre a la vez: ver `after()`).
  * Ocupación e ingresos se piden solo si la beca los exige (Estudio).
  */
 class FamilyMemberRequest extends FormRequest
@@ -88,6 +90,44 @@ class FamilyMemberRequest extends FormRequest
         }
 
         return $reglas;
+    }
+
+    /**
+     * Un alumno menor de edad no puede dejar a la madre y al padre ausentes a la vez: tiene que figurar alguien
+     * (madre, padre o tutor) que responda por él. El error se muestra en el motivo, que es lo que se ve en esa pantalla.
+     *
+     * @return array<int, callable(Validator): void>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator) {
+                if ($validator->errors()->isNotEmpty() || ! $this->boolean('is_absent')) {
+                    return;
+                }
+
+                if ($this->inscripcion()->applicant->isMinor() && $this->elOtroYaEstaAusente()) {
+                    $validator->errors()->add('absence_reason', 'Siendo menor de edad, tiene que figurar al menos tu madre o tu padre (o una tutora o un tutor). Cargá los datos de uno de los dos.');
+                }
+            },
+        ];
+    }
+
+    /**
+     * ¿La otra persona (el padre si se carga la madre, y al revés) ya está marcada como ausente en esta inscripción?
+     */
+    private function elOtroYaEstaAusente(): bool
+    {
+        $otro = match ($this->route('slot')) {
+            FamilySlot::Madre => HouseholdRelationship::Padre,
+            FamilySlot::Padre => HouseholdRelationship::Madre,
+            default => null,
+        };
+
+        return $otro !== null && $this->inscripcion()->householdMembers()
+            ->where('relationship', $otro)
+            ->where('is_absent', true)
+            ->exists();
     }
 
     /**

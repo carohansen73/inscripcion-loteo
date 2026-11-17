@@ -38,6 +38,18 @@ class ContactTest extends TestCase
         });
     }
 
+    public function test_la_consulta_va_al_mail_de_contacto_de_la_configuracion_y_la_home_lo_muestra(): void
+    {
+        Mail::fake();
+        $this->withoutVite();
+        config(['becas.mails.contacto' => 'oficina@example.test']);
+
+        $this->post('/contacto', $this->datos());
+
+        Mail::assertSent(ContactInquiry::class, fn (ContactInquiry $mail) => $mail->hasTo('oficina@example.test'));
+        $this->get('/')->assertSee('oficina@example.test');
+    }
+
     public function test_exige_los_datos_y_no_manda_nada_si_son_invalidos(): void
     {
         Mail::fake();
