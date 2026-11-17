@@ -74,6 +74,9 @@ class UserFactory extends Factory
         return $this->afterCreating(function (User $user) use ($role) {
             (new RoleSeeder)->run();
             $user->assignRole($role);
+
+            // Quien administra siempre tiene nombre y apellido (ver `GestionDeUsuariosService::cambiarRol`).
+            $user->person()->update(['first_name' => fake()->firstName(), 'last_name' => fake()->lastName()]);
         });
     }
 

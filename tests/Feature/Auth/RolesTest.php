@@ -39,6 +39,7 @@ class RolesTest extends TestCase
     {
         $this->post('/register', [
             'dni' => '30111222',
+            'birth_date' => '2000-05-17',
             'email' => 'ana@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',

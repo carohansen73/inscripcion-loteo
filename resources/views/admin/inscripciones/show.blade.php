@@ -142,7 +142,7 @@
                 <x-admin.dato etiqueta="Vehículo">{{ $inscripcion->has_vehicle ? 'Sí' : 'No' }}</x-admin.dato>
             @endif
             @if ($inscripcion->ticket_price !== null)
-                <x-admin.dato etiqueta="Valor del pasaje">{{ $dinero($inscripcion->ticket_price) }}</x-admin.dato>
+                <x-admin.dato etiqueta="Valor del pasaje (por viaje)">{{ $dinero($inscripcion->ticket_price) }}</x-admin.dato>
             @endif
             @if ($inscripcion->occupation !== null)
                 <x-admin.dato etiqueta="Ocupación del alumno">{{ $inscripcion->occupation }}</x-admin.dato>

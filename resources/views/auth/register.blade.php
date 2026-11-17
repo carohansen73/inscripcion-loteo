@@ -23,6 +23,14 @@
             <x-input-error :messages="$errors->get('dni')" class="mt-2" />
         </div>
 
+        <!-- Fecha de nacimiento -->
+        <div class="mt-4">
+            <x-input-label for="birth_date" value="Fecha de nacimiento" />
+            <x-text-input id="birth_date" class="block mt-1 w-full" type="date" name="birth_date" :value="old('birth_date')" required autocomplete="bday" />
+            <p class="mt-1 text-xs text-gray-500">La usamos para comprobar que sos vos. Después no hace falta que la vuelvas a escribir.</p>
+            <x-input-error :messages="$errors->get('birth_date')" class="mt-2" />
+        </div>
+
         <!-- Email Address -->
         <div class="mt-4">
             <x-input-label for="email" :value="__('Email')" />

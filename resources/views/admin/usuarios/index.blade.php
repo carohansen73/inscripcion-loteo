@@ -112,6 +112,13 @@
                                                 <option value="{{ $rol->value }}" @selected($rolActual === $rol)>{{ $rol->label() }}</option>
                                             @endforeach
                                         </x-ui.select>
+                                        @if ($servicio->faltaElNombre($usuario))
+                                            {{-- Quien administra necesita nombre y apellido: si no los cargó, se completan acá. Solo se usan si el rol nuevo no es alumno. --}}
+                                            <label for="nombre-{{ $usuario->id }}" class="sr-only">Nombre de {{ $usuario->display_name }}</label>
+                                            <x-ui.input id="nombre-{{ $usuario->id }}" name="nombre" maxlength="100" placeholder="Nombre" class="!w-32 !py-1.5" autocomplete="off" />
+                                            <label for="apellido-{{ $usuario->id }}" class="sr-only">Apellido de {{ $usuario->display_name }}</label>
+                                            <x-ui.input id="apellido-{{ $usuario->id }}" name="apellido" maxlength="100" placeholder="Apellido" class="!w-32 !py-1.5" autocomplete="off" />
+                                        @endif
                                         <button type="submit" class="rounded-lg bg-brand-strong px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">Cambiar rol</button>
                                     </form>
                                     @endif

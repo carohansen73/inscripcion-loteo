@@ -156,7 +156,7 @@ Los datos viven en la **inscripción**. Mismo patrón que Estudios.
 | Quién puede cargarlo (solo si rige Estudio) | `InscriptionPolicy::cargarExtra`, `ScholarshipType::pideDatosExtra` |
 | Pantalla y JavaScript | `resources/views/student/inscription/extra.blade.php`, `resources/js/pages/paso-extra.js` |
 
-- **Valor del pasaje:** se pide en el paso Estudios (`StudiesRequest`, campo `ticket_price`) cuando pidió Transporte, aunque rija Estudio. La regla está en `ScholarshipType::pideValorDelPasaje` y se consulta con `InscriptionService::pideValorDelPasaje`.
+- **Valor del pasaje (por viaje, no por mes):** se pide en el paso Estudios (`StudiesRequest`, campo `ticket_price`) cuando pidió Transporte, aunque rija Estudio. La regla está en `ScholarshipType::pideValorDelPasaje` y se consulta con `InscriptionService::pideValorDelPasaje`.
 
 ### Madre y padre (o tutora y tutor)
 La misma pantalla y la misma API sirven para los tres casilleros del formulario (`madre`, `padre` y `progenitor`, ver `app/Enums/FamilySlot.php`). Lo que queda guardado es siempre un vínculo `madre` o `padre`.
@@ -399,6 +399,7 @@ Pantalla `/admin/usuarios`, permiso `gestionar_usuarios` (solo el superadmin). `
 - Nadie cambia su propio rol, sus permisos ni se deshabilita a sí mismo, y nunca puede quedar el sistema sin un superadmin habilitado.
 - Solo un superadmin da o quita el rol de superadmin y da permisos sueltos, aunque el permiso `gestionar_usuarios` se le dé a otro.
 - **Un administrador no puede tener inscripciones ni inscribirse** (podría aprobarse a sí mismo): `User::tieneInscripciones()` bloquea la promoción (cuenta también las de otras convocatorias y las dadas de baja) y `User::tieneRolDeAdministracion()` bloquea `InscriptionService::enroll` y saca el botón de `HomeCardsService`.
+- **Quien administra tiene nombre y apellido** (viven en `people`). Registrado desde el panel, se piden siempre; si alguien se registró solo como alumno y nunca los completó, `cambiarRol` los exige para darle un rol de administración (`faltaElNombre()`; la fila del listado muestra los dos campos solo en ese caso) y los guarda en su persona. Si ya los tenía, no se tocan. Test: `test_para_dar_un_rol_de_administracion_a_quien_no_tiene_nombre_hay_que_cargarlo`. En los tests, `User::factory()->admin()/superadmin()` ya crea la persona con nombre; un alumno de fábrica no.
 - Los permisos sueltos **se suman** a los del rol, solo a administradores. Lo que el rol ya trae se ve pero no se saca (para eso hay que cambiar de rol).
 - Cada cambio queda en la auditoría (ver "Auditoría"), con ids y roles/permisos, sin datos personales.
 
@@ -407,6 +408,15 @@ Pantalla `/admin/usuarios`, permiso `gestionar_usuarios` (solo el superadmin). `
 ### Dar un permiso a un usuario o a un rol
 - **A un rol, para siempre:** `UserPermission::paraRol()`. Después, `db:seed --class=RoleSeeder` en cada entorno.
 - **A un usuario suelto:** lo da el superadmin desde Usuarios → Permisos (ver "Usuarios del panel"). Por código: `$usuario->givePermissionTo(UserPermission::X->value)`.
+
+### Registro de alumnos (y la fecha de nacimiento)
+El registro (`RegisterRequest` → `UserRegistrationService::register`) pide DNI, **fecha de nacimiento**, email y clave, y crea el usuario con rol `member` y su persona. La fecha es lo que impide que alguien vea los datos precargados de otra persona, o se quede con su registro, solo por saber su DNI.
+
+- **Si el DNI ya estaba cargado** (por un familiar, sin cuenta), la fecha tiene que coincidir con la que figura (`UserRegistrationService::fechaCoincide`); si no, no se crea nada y el aviso es genérico ("No pudimos validar tus datos…"), sin decir qué falló. Se comprueba en `RegisterRequest::after()`, antes de crear. Si la persona cargada no tenía fecha, se completa con la que escribe.
+- **El límite de intentos** (`throttle:register`, 10 por hora por IP) es lo que impide ir probando fechas.
+- La fecha se guarda en `people.birth_date` y el formulario "Tus datos" la muestra ya cargada (se puede corregir ahí si se escribió mal: de ella depende si el alumno es menor de edad).
+- Los administradores que se registran desde el panel no la piden (`UserRegistrationService::register` la acepta opcional).
+- El mail de contacto del aviso sale de `config/becas.php` (`mails.contacto`). Tests: `tests/Feature/Auth/RegistrationTest.php`.
 
 ### Agregar un campo a un formulario
 Migración nueva → `$fillable` del modelo → `FormRequest` (validación) → la vista → la factory → un test.

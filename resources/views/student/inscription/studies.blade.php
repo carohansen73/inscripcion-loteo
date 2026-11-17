@@ -51,8 +51,8 @@
                 </x-ui.field>
 
                 @if ($pidePasaje)
-                    <x-ui.field name="ticket_price" label="Valor del pasaje (en pesos)" required class="sm:col-span-2"
-                                hint="Escribilo solo con números.">
+                    <x-ui.field name="ticket_price" label="Valor del pasaje por viaje (en pesos)" required class="sm:col-span-2"
+                                hint="Lo que cuesta un solo viaje, no el total del mes. Escribilo solo con números.">
                         <x-ui.input id="ticket_price" name="ticket_price" inputmode="decimal" maxlength="12" />
                     </x-ui.field>
                 @endif

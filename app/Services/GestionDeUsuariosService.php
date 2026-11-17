@@ -23,6 +23,7 @@ use Illuminate\Support\Str;
  *  - Nunca puede quedar el sistema sin un superadmin habilitado.
  *  - Solo un superadmin puede dar el rol de superadmin, o cambiarle el rol a otro superadmin.
  *  - Quien tiene inscripciones (de cualquier convocatoria) no puede ser administrador: podría aprobarse a sí mismo.
+ *  - Quien administra tiene nombre y apellido: si la persona no los tiene, `cambiarRol` los pide y los guarda.
  *  - Los permisos sueltos (ver CBU, etc.) los da solo un superadmin, a administradores, y nunca a sí mismo. Se suman
  *    a los del rol: no se pueden quitar los que el rol ya trae (para eso hay que cambiar de rol).
  *  - Al volver a alguien alumno se le sacan también los permisos sueltos que tuviera (ver_cuentas, etc.).
@@ -122,11 +123,12 @@ class GestionDeUsuariosService
     }
 
     /**
-     * Le deja a la persona ese rol (y solo ese).
+     * Le deja a la persona ese rol (y solo ese). Quien administra tiene que tener nombre y apellido cargados: si todavía
+     * no los tiene (se registró sola y nunca completó "Tus datos"), hay que pasarlos acá y se guardan en su persona.
      *
      * @throws UserChangeNotAllowedException
      */
-    public function cambiarRol(User $actor, User $objetivo, UserRole $rol): void
+    public function cambiarRol(User $actor, User $objetivo, UserRole $rol, ?string $nombre = null, ?string $apellido = null): void
     {
         $this->verificarQuePuedeModificar($actor, $objetivo);
         $this->verificarElRolAsignable($actor, $rol, UserRole::cases());
@@ -145,7 +147,19 @@ class GestionDeUsuariosService
             $this->verificarQueNoSeaElUltimoSuperadmin($objetivo);
         }
 
-        DB::transaction(function () use ($actor, $objetivo, $rol, $anterior) {
+        $nombre = trim((string) $nombre);
+        $apellido = trim((string) $apellido);
+        $faltaElNombre = $rol !== UserRole::Member && $this->faltaElNombre($objetivo);
+
+        if ($faltaElNombre && ($nombre === '' || $apellido === '')) {
+            throw new UserChangeNotAllowedException('Esa persona todavía no tiene nombre y apellido cargados y quien administra los necesita: escribilos al lado del rol.');
+        }
+
+        DB::transaction(function () use ($actor, $objetivo, $rol, $anterior, $faltaElNombre, $nombre, $apellido) {
+            if ($faltaElNombre) {
+                $objetivo->person->update(['first_name' => $nombre, 'last_name' => $apellido]);
+            }
+
             $objetivo->syncRoles([$rol->value]);
 
             // Un alumno no tiene permisos de administración: se le sacan también los que se le hayan dado sueltos.
@@ -265,6 +279,16 @@ class GestionDeUsuariosService
                 'permisos_nuevos' => $nuevos,
             ]);
         });
+    }
+
+    /**
+     * ¿Le falta el nombre o el apellido? (la pantalla de usuarios los pide al darle un rol de administración)
+     */
+    public function faltaElNombre(User $usuario): bool
+    {
+        $persona = $usuario->person;
+
+        return $persona === null || trim((string) $persona->first_name) === '' || trim((string) $persona->last_name) === '';
     }
 
     /**

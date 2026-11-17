@@ -60,7 +60,7 @@ class UsersController extends Controller
     public function updateRole(ChangeUserRoleRequest $request, User $user, GestionDeUsuariosService $usuarios): RedirectResponse
     {
         return $this->aplicar(
-            fn () => $usuarios->cambiarRol($request->user(), $user, $request->rol()),
+            fn () => $usuarios->cambiarRol($request->user(), $user, $request->rol(), $request->validated('nombre'), $request->validated('apellido')),
             "Listo: {$user->display_name} ahora es {$request->rol()->label()}.",
         );
     }

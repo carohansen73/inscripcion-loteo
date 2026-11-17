@@ -27,6 +27,8 @@ return [
         'nombre' => 'Becas Municipales',
         'organismo' => 'Municipalidad de Tres Arroyos',
         'firma' => 'Oficina de Becas',
+        // Dónde se les dice a los alumnos que escriban cuando algo no se puede resolver solos (por ejemplo, no pasar la validación del registro).
+        'contacto' => 'becas@tresarroyos.gov.ar',
     ],
 
     /*

@@ -97,6 +97,7 @@ class AdministracionSinInscripcionesTest extends TestCase
     public function test_si_no_tiene_inscripciones_si_se_promueve(): void
     {
         $alumno = User::factory()->withDni('40111222')->create();
+        $alumno->person->update(['first_name' => 'Ana', 'last_name' => 'Alumna']);
         $alumno->assignRole(UserRole::Member);
 
         $this->actingAs(User::factory()->superadmin()->create())

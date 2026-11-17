@@ -75,7 +75,7 @@ class StudiesRequest extends FormRequest
             'institution_id' => 'institución',
             'institution_other' => 'nombre de la institución',
             'establishment_city' => 'ciudad',
-            'ticket_price' => 'valor del pasaje',
+            'ticket_price' => 'valor del pasaje por viaje',
         ];
     }
 
@@ -87,7 +87,7 @@ class StudiesRequest extends FormRequest
         return [
             'institution_id.in' => 'Elegí una institución del listado o "Otra".',
             'institution_other.required_if' => 'Escribí el nombre de la institución.',
-            'ticket_price.numeric' => 'Escribí el valor del pasaje solo con números.',
+            'ticket_price.numeric' => 'Escribí el valor del pasaje por viaje solo con números.',
         ];
     }
 }

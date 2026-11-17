@@ -312,6 +312,67 @@ class GestionDeUsuariosTest extends TestCase
         $this->assertFalse($alumno->hasRole(UserRole::Member->value), 'un solo rol');
     }
 
+    public function test_para_dar_un_rol_de_administracion_a_quien_no_tiene_nombre_hay_que_cargarlo(): void
+    {
+        $alumno = $this->alumno('40555666');
+        $alumno->person->update(['first_name' => null, 'last_name' => null]);
+
+        // Sin nombre ni apellido: no se cambia el rol.
+        $this->actingAs($this->superadmin())->patch(route('admin.usuarios.rol', $alumno), ['rol' => 'admin'])->assertSessionHas('error');
+        $this->assertTrue($alumno->fresh()->hasRole(UserRole::Member->value));
+
+        // Con uno solo de los dos, tampoco.
+        $this->actingAs($this->superadmin())->patch(route('admin.usuarios.rol', $alumno), ['rol' => 'admin', 'nombre' => 'Lucía'])->assertSessionHas('error');
+        $this->assertTrue($alumno->fresh()->hasRole(UserRole::Member->value));
+        $this->assertNull($alumno->person->fresh()->first_name, 'no se guarda nada si el cambio no se hizo');
+
+        // Con los dos: se guardan en su persona y se cambia el rol.
+        $this->actingAs($this->superadmin())
+            ->patch(route('admin.usuarios.rol', $alumno), ['rol' => 'admin', 'nombre' => ' Lucía ', 'apellido' => 'Gómez'])
+            ->assertSessionHas('status');
+
+        $this->assertTrue($alumno->fresh()->hasRole(UserRole::Admin->value));
+        $this->assertSame('Lucía Gómez', $alumno->person->fresh()->full_name);
+    }
+
+    public function test_si_ya_tiene_nombre_no_se_lo_pisa_ni_se_lo_pide(): void
+    {
+        $alumno = $this->alumno('40555667');
+
+        $this->actingAs($this->superadmin())
+            ->patch(route('admin.usuarios.rol', $alumno), ['rol' => 'admin', 'nombre' => 'Otro', 'apellido' => 'Nombre'])
+            ->assertSessionHas('status');
+
+        $this->assertSame('Ana Alumna', $alumno->person->fresh()->full_name);
+    }
+
+    public function test_volver_a_alumno_a_quien_no_tiene_nombre_no_lo_pide(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $admin->person->update(['first_name' => null, 'last_name' => null]);
+
+        $this->actingAs($this->superadmin())->patch(route('admin.usuarios.rol', $admin), ['rol' => 'member'])->assertSessionHas('status');
+
+        $this->assertTrue($admin->fresh()->hasRole(UserRole::Member->value));
+    }
+
+    public function test_el_listado_pide_nombre_y_apellido_solo_a_quien_no_los_tiene(): void
+    {
+        $sinNombre = $this->alumno('40555668', ['email' => 'sin@example.test']);
+        $sinNombre->person->update(['first_name' => null, 'last_name' => null]);
+        $this->alumno('40555669', ['email' => 'con@example.test']);
+
+        $this->actingAs($this->superadmin())->get(route('admin.usuarios.index', ['buscar' => 'example.test']))
+            ->assertOk()
+            ->assertSee('id="nombre-'.$sinNombre->id.'"', false)
+            ->assertSee('id="apellido-'.$sinNombre->id.'"', false)
+            ->assertSee('placeholder="Nombre"', false);
+
+        $this->actingAs($this->superadmin())->get(route('admin.usuarios.index', ['buscar' => 'con@example.test']))
+            ->assertOk()
+            ->assertDontSee('placeholder="Nombre"', false);
+    }
+
     public function test_el_nuevo_admin_entra_al_panel_pero_no_a_la_gestion_de_usuarios(): void
     {
         $alumno = $this->alumno();

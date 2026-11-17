@@ -24,6 +24,9 @@ class ChangeUserRoleRequest extends FormRequest
     {
         return [
             'rol' => ['required', Rule::in(array_map(fn (UserRole $rol) => $rol->value, UserRole::cases()))],
+            // Solo se piden si la persona todavía no tiene nombre y apellido y el rol es de administración (ver el servicio).
+            'nombre' => ['nullable', 'string', 'max:100'],
+            'apellido' => ['nullable', 'string', 'max:100'],
         ];
     }
 
