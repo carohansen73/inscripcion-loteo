@@ -253,6 +253,7 @@ Seguir los 3 pasos del comentario de `app/Enums/UserRole.php`. Además: su `labe
 2. Controller en `app/Http/Controllers/Admin/` y su ruta dentro del grupo `/admin` de `routes/web.php`, con `permission:...` si es distinto de entrar al panel.
 3. Vista en `resources/views/admin/` con `<x-admin-layout titulo="...">`.
 4. Un bloque `@can(UserPermission::X->value) ... @endcan` con un `<x-admin.enlace>` en el menú de `resources/views/layouts/admin.blade.php` (busca "MENÚ"); solo lo ven quienes tienen el permiso.
+5. **La ayuda del panel:** sumar (o actualizar) la sección de esa pantalla en `resources/views/admin/ayuda.blade.php` (es el manual para quienes administran, en `/admin/ayuda`, con el enlace al pie del menú). Cada sección va envuelta en el `@can` del mismo permiso, y también tiene que figurar en el índice de arriba. Test: `tests/Feature/Admin/AyudaTest.php`. Cambiar una pantalla sin actualizar su sección deja el manual desactualizado.
 
 ### Panel de administración: detalle de una inscripción
 | Quiero cambiar... | Dónde |
@@ -391,7 +392,8 @@ Pantalla `/admin/usuarios`, permiso `gestionar_usuarios` (solo el superadmin). `
 | Si querés cambiar... | Tocá |
 |---|---|
 | Los datos que se piden al registrar un administrador | `Http/Requests/Admin/StoreUserRequest.php` y `resources/views/admin/usuarios/create.blade.php` |
-| Qué pasa al registrarlo (clave al azar que nadie conoce + mail con el enlace para elegir la suya, que es el "restablecer contraseña" de Laravel) | `GestionDeUsuariosService::crear` y `enviarEnlaceDeClave` |
+| Qué pasa al registrarlo (clave al azar que nadie conoce + mail `AltaDeAdministracion` con el enlace para elegir la suya: usa el token y la ruta de "restablecer contraseña" de Laravel) | `GestionDeUsuariosService::crear` y `enviarEnlaceDeClave`; texto del mail en `resources/views/emails/alta-de-administracion.blade.php` |
+| El botón **Reenviar enlace** de la fila (solo para quien es de la administración, está habilitado y nunca entró; un reenvío por minuto; queda en la auditoría) | `GestionDeUsuariosService::reenviarEnlace` / `puedeReenviarEnlace`, ruta `admin.usuarios.reenviar-enlace` |
 | Quién puede cambiar a quién (las reglas de abajo) | `GestionDeUsuariosService` (`motivoDeBloqueo`, `verificar...`); si una falla lanza `UserChangeNotAllowedException` y el controller muestra el mensaje |
 | El listado, el buscador y los filtros | `GestionDeUsuariosService::listar`, `UserListRequest`, `resources/views/admin/usuarios/index.blade.php` |
 | El nombre y la descripción de un permiso, y si se puede dar suelto | `UserPermission::label()`, `descripcion()`, `esSensible()` y `asignables()` |

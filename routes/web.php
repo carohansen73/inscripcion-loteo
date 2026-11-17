@@ -66,6 +66,9 @@ Route::middleware(['auth', 'verified', 'permission:'.UserPermission::AccederAlPa
     ->group(function () {
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
+        /* Ayuda: el manual para quienes administran. La ve todo el que entra al panel; cada sección, solo con su permiso (@can en la vista). */
+        Route::view('/ayuda', 'admin.ayuda')->name('ayuda');
+
         Route::middleware('permission:'.UserPermission::VerInscripciones->value)->group(function () {
             Route::get('/inscripciones/estudio', [InscriptionsController::class, 'study'])->name('inscripciones.estudio');
             Route::get('/inscripciones/transporte', [InscriptionsController::class, 'transport'])->name('inscripciones.transporte');
@@ -147,6 +150,7 @@ Route::middleware(['auth', 'verified', 'permission:'.UserPermission::AccederAlPa
                 Route::patch('/{user}/rol', [UsersController::class, 'updateRole'])->whereNumber('user')->name('usuarios.rol');
                 Route::get('/{user}/permisos', [UsersController::class, 'editPermissions'])->whereNumber('user')->name('usuarios.permisos');
                 Route::put('/{user}/permisos', [UsersController::class, 'updatePermissions'])->whereNumber('user')->name('usuarios.permisos.guardar');
+                Route::post('/{user}/reenviar-enlace', [UsersController::class, 'resendLink'])->whereNumber('user')->name('usuarios.reenviar-enlace');
                 Route::post('/{user}/deshabilitar', [UsersController::class, 'disable'])->whereNumber('user')->name('usuarios.deshabilitar');
                 Route::post('/{user}/habilitar', [UsersController::class, 'enable'])->whereNumber('user')->name('usuarios.habilitar');
             });

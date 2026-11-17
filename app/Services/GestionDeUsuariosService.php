@@ -6,12 +6,15 @@ use App\Enums\AuditEvent;
 use App\Enums\UserPermission;
 use App\Enums\UserRole;
 use App\Exceptions\UserChangeNotAllowedException;
+use App\Mail\AltaDeAdministracion;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * Gestión de usuarios desde el panel del superadmin: registrar administradores, cambiar el rol de alguien y
@@ -114,12 +117,59 @@ class GestionDeUsuariosService
     }
 
     /**
-     * Manda al usuario el mail con el enlace para elegir su clave (es el mismo de "Olvidé mi contraseña").
-     * Devuelve false si no se pudo (por ejemplo, ya se mandó uno hace menos de un minuto).
+     * Manda al usuario el mail de alta (`AltaDeAdministracion`) con el enlace para elegir su clave (el mismo de
+     * "Olvidé mi contraseña"). Devuelve false si no se pudo: ya se mandó uno hace menos de un minuto, o falló el envío.
      */
     public function enviarEnlaceDeClave(User $usuario): bool
     {
-        return Password::broker()->sendResetLink(['email' => $usuario->email]) === Password::RESET_LINK_SENT;
+        $broker = Password::broker();
+
+        if ($broker->getRepository()->recentlyCreatedToken($usuario)) {
+            return false;
+        }
+
+        try {
+            Mail::to($usuario->email)->send(new AltaDeAdministracion($usuario, $broker->createToken($usuario), $this->rolDe($usuario)));
+        } catch (Throwable $error) {
+            report($error);
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * ¿Tiene sentido reenviarle el enlace? Si es de la administración, está habilitado y todavía no entró nunca
+     * (quien ya entró cambia su clave con "Olvidé mi contraseña").
+     */
+    public function puedeReenviarEnlace(User $usuario): bool
+    {
+        return in_array($this->rolDe($usuario), [UserRole::Admin, UserRole::Superadmin], true)
+            && $usuario->last_login_at === null
+            && ! $usuario->isDisabled();
+    }
+
+    /**
+     * Le vuelve a mandar el mail con el enlace para elegir su clave. Devuelve false si no se pudo mandar.
+     *
+     * @throws UserChangeNotAllowedException
+     */
+    public function reenviarEnlace(User $actor, User $objetivo): bool
+    {
+        $this->verificarQuePuedeModificar($actor, $objetivo);
+
+        if (! $this->puedeReenviarEnlace($objetivo)) {
+            throw new UserChangeNotAllowedException('Solo se reenvía el enlace a quien es de la administración, está habilitado y todavía no entró. Quien ya entró puede usar "Olvidé mi contraseña".');
+        }
+
+        if (! $this->enviarEnlaceDeClave($objetivo)) {
+            return false;
+        }
+
+        $this->auditoria->registrar(AuditEvent::EnlaceDeClaveReenviado, $actor, $objetivo);
+
+        return true;
     }
 
     /**

@@ -15,6 +15,7 @@ enum AuditEvent: string
     case PermisosCambiados = 'permisos_cambiados';
     case UsuarioDeshabilitado = 'usuario_deshabilitado';
     case UsuarioHabilitado = 'usuario_habilitado';
+    case EnlaceDeClaveReenviado = 'enlace_de_clave_reenviado';
     case ConvocatoriaCreada = 'convocatoria_creada';
     case ConvocatoriaModificada = 'convocatoria_modificada';
     case InstitucionCreada = 'institucion_creada';
@@ -40,6 +41,7 @@ enum AuditEvent: string
             self::PermisosCambiados => 'Permisos cambiados',
             self::UsuarioDeshabilitado => 'Usuario deshabilitado',
             self::UsuarioHabilitado => 'Usuario habilitado',
+            self::EnlaceDeClaveReenviado => 'Enlace de clave reenviado',
             self::ConvocatoriaCreada => 'Convocatoria creada',
             self::ConvocatoriaModificada => 'Convocatoria modificada',
             self::InstitucionCreada => 'Institución agregada',

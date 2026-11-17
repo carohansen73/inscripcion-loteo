@@ -118,6 +118,7 @@ class AuditoriaService
             AuditEvent::PermisosCambiados => "Cambió los permisos extra de {$sujeto}. ".$this->diferenciaDePermisos($datos),
             AuditEvent::UsuarioDeshabilitado => "Deshabilitó la cuenta de {$sujeto}.",
             AuditEvent::UsuarioHabilitado => "Habilitó la cuenta de {$sujeto}.",
+            AuditEvent::EnlaceDeClaveReenviado => "Le reenvió a {$sujeto} el enlace para elegir su clave.",
             AuditEvent::ConvocatoriaCreada => "Creó la convocatoria {$sujeto}. ".$this->fechas($datos['despues'] ?? []),
             AuditEvent::ConvocatoriaModificada => "Modificó la convocatoria {$sujeto}. ".$this->cambiosDeConvocatoria($datos),
             AuditEvent::InstitucionCreada => 'Agregó la institución '.($datos['nombre'] ?? $sujeto).'.',

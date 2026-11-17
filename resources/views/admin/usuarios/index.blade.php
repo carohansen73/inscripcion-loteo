@@ -129,6 +129,16 @@
                                         </a>
                                     @endif
 
+                                    @if ($servicio->puedeReenviarEnlace($usuario))
+                                        {{-- Todavía no entró: si el mail no le llegó o el enlace se venció, se le manda otro. --}}
+                                        <form method="POST" action="{{ route('admin.usuarios.reenviar-enlace', $usuario) }}">
+                                            @csrf
+                                            <button type="submit" class="rounded-lg px-3 py-1.5 text-xs font-semibold text-brand-strong ring-1 ring-brand/30 hover:bg-brand/10">
+                                                Reenviar enlace<span class="sr-only"> de clave a {{ $usuario->display_name }}</span>
+                                            </button>
+                                        </form>
+                                    @endif
+
                                     <form method="POST" action="{{ route($usuario->isDisabled() ? 'admin.usuarios.habilitar' : 'admin.usuarios.deshabilitar', $usuario) }}"
                                           onsubmit="return confirm('{{ $usuario->isDisabled() ? '¿Habilitar esta cuenta?' : '¿Deshabilitar esta cuenta? No va a poder entrar.' }}')">
                                         @csrf

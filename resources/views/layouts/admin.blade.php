@@ -105,7 +105,8 @@
                     @endcan
                 </nav>
 
-                <div class="shrink-0 border-t border-slate-800 p-3">
+                <div class="shrink-0 space-y-1 border-t border-slate-800 p-3">
+                    <x-admin.enlace :href="route('admin.ayuda')" activa="admin.ayuda">Ayuda</x-admin.enlace>
                     <a href="{{ route('panel') }}" class="flex items-center rounded-lg px-3 py-2 text-sm hover:bg-slate-800 hover:text-white">
                         Volver al sitio
                     </a>

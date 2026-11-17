@@ -65,6 +65,19 @@ class UsersController extends Controller
         );
     }
 
+    public function resendLink(Request $request, User $user, GestionDeUsuariosService $usuarios): RedirectResponse
+    {
+        try {
+            $enviado = $usuarios->reenviarEnlace($request->user(), $user);
+        } catch (UserChangeNotAllowedException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return $enviado
+            ? back()->with('status', "Listo: le mandamos a {$user->email} un mail nuevo con el enlace para elegir su clave (dura 60 minutos).")
+            : back()->with('error', 'No pudimos mandar el mail. Si le mandaste otro hace menos de un minuto, esperá un poco y probá de nuevo.');
+    }
+
     public function editPermissions(Request $request, User $user, GestionDeUsuariosService $usuarios): View|RedirectResponse
     {
         $motivo = $usuarios->motivoDeBloqueo($request->user(), $user);

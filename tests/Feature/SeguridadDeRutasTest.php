@@ -101,8 +101,8 @@ class SeguridadDeRutasTest extends TestCase
                 $falla[] = $ruta->uri().': no exige entrar al panel';
             }
 
-            // El tablero (`/admin`) es lo único que se abre solo con entrar al panel.
-            if ($ruta->getName() !== 'admin.dashboard' && count(array_diff($permisos, [UserPermission::AccederAlPanel->value])) === 0) {
+            // El tablero (`/admin`) y la ayuda (`/admin/ayuda`, que muestra cada sección según los permisos) se abren solo con entrar al panel.
+            if (! in_array($ruta->getName(), ['admin.dashboard', 'admin.ayuda'], true) && count(array_diff($permisos, [UserPermission::AccederAlPanel->value])) === 0) {
                 $falla[] = $ruta->uri().': no exige ningún permiso propio';
             }
 

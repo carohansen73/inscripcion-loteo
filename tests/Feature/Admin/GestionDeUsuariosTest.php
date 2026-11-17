@@ -6,13 +6,14 @@ use App\Enums\AuditEvent;
 use App\Enums\UserPermission;
 use App\Enums\UserRole;
 use App\Exceptions\UserChangeNotAllowedException;
+use App\Mail\AltaDeAdministracion;
 use App\Models\AuditLog;
 use App\Models\Person;
 use App\Models\User;
 use App\Services\GestionDeUsuariosService;
 use Database\Seeders\RoleSeeder;
-use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -172,25 +173,37 @@ class GestionDeUsuariosTest extends TestCase
         $this->assertSame('Gómez', $usuario->person->last_name);
     }
 
-    public function test_le_manda_el_enlace_para_elegir_su_clave(): void
+    public function test_le_manda_el_mail_de_alta_con_el_enlace_para_elegir_su_clave(): void
     {
-        Notification::fake();
+        Mail::fake();
 
         $this->actingAs($this->superadmin())->post(route('admin.usuarios.guardar'), $this->datosNuevos());
 
-        Notification::assertSentTo(User::where('email', 'laura@tresarroyos.gov.ar')->firstOrFail(), ResetPassword::class);
+        Mail::assertSent(AltaDeAdministracion::class, function (AltaDeAdministracion $mail) {
+            $mail->assertTo('laura@tresarroyos.gov.ar');
+            $mail->assertSeeInHtml('te registraron como');
+            $mail->assertSeeInHtml('administrador');
+            $mail->assertSeeInHtml('Elegir mi clave');
+            $mail->assertSeeInHtml('60 minutos');
+            // El enlace lleva el token y el email, y el mail nunca lleva una clave.
+            $mail->assertSeeInHtml(urlencode('laura@tresarroyos.gov.ar'), false);
+            $mail->assertSeeInHtml($mail->token, false);
+            $mail->assertDontSeeInHtml('contraseña es');
+
+            return true;
+        });
     }
 
     public function test_nadie_conoce_la_clave_inicial_y_con_el_enlace_elige_la_suya(): void
     {
-        Notification::fake();
+        Mail::fake();
 
         $this->actingAs($this->superadmin())->post(route('admin.usuarios.guardar'), $this->datosNuevos());
 
         $usuario = User::where('email', 'laura@tresarroyos.gov.ar')->firstOrFail();
         $token = null;
-        Notification::assertSentTo($usuario, ResetPassword::class, function (ResetPassword $notificacion) use (&$token) {
-            $token = $notificacion->token;
+        Mail::assertSent(AltaDeAdministracion::class, function (AltaDeAdministracion $mail) use (&$token) {
+            $token = $mail->token;
 
             return true;
         });
@@ -294,6 +307,143 @@ class GestionDeUsuariosTest extends TestCase
 
         $usuario = User::where('email', 'laura@tresarroyos.gov.ar')->firstOrFail();
         $this->assertSame('30111222', $usuario->person->document_number);
+    }
+
+    /* ----------------------------- Reenviar el enlace ----------------------------- */
+
+    private function adminSinEntrar(): User
+    {
+        return User::factory()->admin()->create(['email' => 'nuevo@tresarroyos.gov.ar', 'last_login_at' => null]);
+    }
+
+    public function test_reenvia_el_enlace_a_quien_todavia_no_entro_y_queda_en_la_auditoria(): void
+    {
+        Mail::fake();
+        $super = $this->superadmin();
+        $nuevo = $this->adminSinEntrar();
+
+        $this->actingAs($super)->post(route('admin.usuarios.reenviar-enlace', $nuevo))->assertSessionHas('status');
+
+        Mail::assertSent(AltaDeAdministracion::class, fn (AltaDeAdministracion $mail) => $mail->hasTo('nuevo@tresarroyos.gov.ar'));
+        $registro = AuditLog::firstOrFail();
+        $this->assertSame('enlace_de_clave_reenviado', $registro->event->value);
+        $this->assertSame($super->id, $registro->actor_id);
+        $this->assertSame($nuevo->id, $registro->subject_id);
+        $this->assertNull($registro->data, 'no lleva el token ni nada del mail');
+    }
+
+    public function test_el_enlace_reenviado_sirve_para_elegir_la_clave(): void
+    {
+        Mail::fake();
+        $nuevo = $this->adminSinEntrar();
+
+        $this->actingAs($this->superadmin())->post(route('admin.usuarios.reenviar-enlace', $nuevo));
+
+        $token = null;
+        Mail::assertSent(AltaDeAdministracion::class, function (AltaDeAdministracion $mail) use (&$token) {
+            $token = $mail->token;
+
+            return true;
+        });
+
+        auth()->logout();
+        $this->post('/reset-password', ['token' => $token, 'email' => $nuevo->email, 'password' => 'MiClaveNueva2026', 'password_confirmation' => 'MiClaveNueva2026'])
+            ->assertSessionHasNoErrors();
+        $this->post('/login', ['email' => $nuevo->email, 'password' => 'MiClaveNueva2026']);
+        $this->assertAuthenticatedAs($nuevo);
+    }
+
+    public function test_no_se_puede_reenviar_dos_veces_seguidas_pero_si_pasado_un_minuto(): void
+    {
+        Mail::fake();
+        $super = $this->superadmin();
+        $nuevo = $this->adminSinEntrar();
+
+        $this->actingAs($super)->post(route('admin.usuarios.reenviar-enlace', $nuevo))->assertSessionHas('status');
+        $this->actingAs($super)->post(route('admin.usuarios.reenviar-enlace', $nuevo))->assertSessionHas('error');
+        Mail::assertSentCount(1);
+
+        $this->travel(2)->minutes();
+
+        $this->actingAs($super)->post(route('admin.usuarios.reenviar-enlace', $nuevo))->assertSessionHas('status');
+        Mail::assertSentCount(2);
+    }
+
+    public function test_solo_se_reenvia_a_quien_es_de_la_administracion_esta_habilitado_y_no_entro(): void
+    {
+        Mail::fake();
+        $super = $this->superadmin();
+
+        $yaEntro = User::factory()->admin()->create(['last_login_at' => now()->subDay()]);
+        $deshabilitado = User::factory()->admin()->create(['last_login_at' => null, 'disabled_at' => now()]);
+        $alumno = $this->alumno('40999111');
+
+        foreach ([$yaEntro, $deshabilitado, $alumno] as $usuario) {
+            $this->actingAs($super)->post(route('admin.usuarios.reenviar-enlace', $usuario))->assertSessionHas('error');
+        }
+
+        Mail::assertNothingSent();
+        $this->assertSame(0, AuditLog::count());
+    }
+
+    public function test_nadie_se_reenvia_el_enlace_a_si_mismo_y_solo_un_superadmin_a_otro_superadmin(): void
+    {
+        Mail::fake();
+        $super = User::factory()->superadmin()->create(['last_login_at' => null]);
+        $otroSuper = User::factory()->superadmin()->create(['last_login_at' => null]);
+
+        $this->actingAs($super)->post(route('admin.usuarios.reenviar-enlace', $super))->assertSessionHas('error');
+
+        $conPermiso = User::factory()->admin()->create();
+        $conPermiso->givePermissionTo(UserPermission::GestionarUsuarios->value);
+        $this->actingAs($conPermiso)->post(route('admin.usuarios.reenviar-enlace', $otroSuper))->assertSessionHas('error');
+
+        Mail::assertNothingSent();
+    }
+
+    public function test_sin_el_permiso_no_se_puede_reenviar(): void
+    {
+        $nuevo = $this->adminSinEntrar();
+
+        $this->actingAs(User::factory()->admin()->create())->post(route('admin.usuarios.reenviar-enlace', $nuevo))->assertForbidden();
+        $this->actingAs($this->alumno())->post(route('admin.usuarios.reenviar-enlace', $nuevo))->assertForbidden();
+    }
+
+    public function test_el_listado_muestra_el_ultimo_ingreso_de_quien_ya_entro(): void
+    {
+        // Antes `last_login_at` no se convertía a fecha y el listado fallaba (error 500) apenas alguien había entrado.
+        $super = $this->superadmin();
+        $this->actingAs($super)->get(route('admin.usuarios.index'))->assertOk()->assertSee('Nunca');
+
+        $super->forceFill(['last_login_at' => '2026-11-17 09:30:00'])->save();
+
+        $this->actingAs($super)->get(route('admin.usuarios.index'))->assertOk()->assertSee('17/11/2026 09:30');
+    }
+
+    public function test_al_ingresar_se_guarda_el_ultimo_ingreso_y_el_listado_lo_muestra(): void
+    {
+        $nuevo = $this->adminSinEntrar();
+        $nuevo->forceFill(['password' => 'MiClaveNueva2026'])->save();
+
+        $this->post('/login', ['email' => $nuevo->email, 'password' => 'MiClaveNueva2026']);
+        $this->assertAuthenticatedAs($nuevo);
+        auth()->logout();
+
+        $this->actingAs($this->superadmin())->get(route('admin.usuarios.index', ['buscar' => $nuevo->email]))
+            ->assertOk()
+            ->assertSee(now()->format('d/m/Y'))
+            ->assertDontSee(route('admin.usuarios.reenviar-enlace', $nuevo), false);
+    }
+
+    public function test_el_boton_aparece_solo_en_quien_todavia_no_entro(): void
+    {
+        $nuevo = $this->adminSinEntrar();
+        $yaEntro = User::factory()->admin()->create(['email' => 'viejo@tresarroyos.gov.ar', 'last_login_at' => now()]);
+
+        $this->actingAs($this->superadmin())->get(route('admin.usuarios.index'))
+            ->assertOk()
+            ->assertSee(route('admin.usuarios.reenviar-enlace', $nuevo), false)
+            ->assertDontSee(route('admin.usuarios.reenviar-enlace', $yaEntro), false);
     }
 
     /* ------------------------------- Cambiar el rol ------------------------------- */
