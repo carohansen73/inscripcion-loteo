@@ -131,6 +131,7 @@ class AuditoriaService
             AuditEvent::TipoDeDocumentoModificado => 'Modificó el tipo de documento «'.($datos['nombre'] ?? $sujeto).'». '.$this->cambios($datos, self::ETIQUETAS_DE_TIPO),
             AuditEvent::TipoDeDocumentoEliminado => 'Eliminó el tipo de documento «'.($datos['nombre'] ?? '—').'».',
             AuditEvent::CuentasExportadas, AuditEvent::InscripcionesExportadas, AuditEvent::AprobadasSinCuentaExportadas => $this->descarga($datos),
+            AuditEvent::PersonaCorregida => 'Corrigió '.$this->datosCorregidos($datos).' de la persona n.º '.($registro->subject_id ?? '—').'.',
         };
     }
 
@@ -145,6 +146,28 @@ class AuditoriaService
             $sujeto instanceof User => $sujeto->display_name,
             $sujeto instanceof Model && isset($sujeto->name) => $sujeto->name,
             default => '—',
+        };
+    }
+
+    /**
+     * "el nombre y la fecha de nacimiento": qué datos de una persona se corrigieron (solo cuáles, nunca los valores).
+     *
+     * @param  array<string, mixed>  $datos
+     */
+    private function datosCorregidos(array $datos): string
+    {
+        $nombres = [
+            'first_name' => 'el nombre',
+            'last_name' => 'el apellido',
+            'birth_date' => 'la fecha de nacimiento',
+        ];
+
+        $corregidos = array_values(array_filter(array_map(fn (string $campo) => $nombres[$campo] ?? null, $datos['campos'] ?? [])));
+
+        return match (count($corregidos)) {
+            0 => 'datos',
+            1 => $corregidos[0],
+            default => implode(', ', array_slice($corregidos, 0, -1)).' y '.end($corregidos),
         };
     }
 

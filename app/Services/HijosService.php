@@ -24,6 +24,8 @@ use Illuminate\Validation\ValidationException;
  */
 class HijosService
 {
+    public function __construct(private readonly IdentificacionDePersonasService $identificacion) {}
+
     /**
      * Los hijos que el alumno ya cargó en esta inscripción.
      *
@@ -50,7 +52,7 @@ class HijosService
             $idsDeLosQueQuedan = [];
 
             foreach ($hijos as $posicion => $datosDelHijo) {
-                $persona = $this->buscarOCrearPersona($datosDelHijo);
+                $persona = $this->buscarOCrearPersona($inscripcion, $datosDelHijo, $posicion);
 
                 $this->vincularComoHijo($inscripcion, $persona, $posicion);
 
@@ -66,15 +68,20 @@ class HijosService
     }
 
     /**
-     * Si el DNI ya existe en `people`, usa esa persona; si no, la crea.
+     * Si el DNI ya existe en `people`, usa esa persona (siempre que la fecha de nacimiento escrita sea la que figura:
+     * ver `IdentificacionDePersonasService`); si no, la crea.
      * A una persona que ya existía NO se le pisan los datos: solo se completan los que le faltaban.
      */
-    private function buscarOCrearPersona(array $datosDelHijo): Person
+    private function buscarOCrearPersona(Inscription $inscripcion, array $datosDelHijo, int $posicion): Person
     {
-        $persona = Person::withTrashed()
-            ->where('document_type', UserRegistrationService::DOCUMENT_TYPE)
-            ->where('document_number', $datosDelHijo['dni'])
-            ->first();
+        $persona = $this->identificacion->buscar(
+            $inscripcion,
+            $datosDelHijo['dni'],
+            null,
+            $datosDelHijo['fecha_nacimiento'],
+            "hijos.{$posicion}.fecha_nacimiento",
+            'el DNI y la fecha de nacimiento',
+        );
 
         if ($persona === null) {
             return Person::create([

@@ -324,6 +324,7 @@ class CargaDeCuentaPorAdminTest extends TestCase
             'cuil' => Cuil::generate('20123456'),
             'first_name' => 'Marta',
             'last_name' => 'López',
+            'birth_date' => '1975-06-10',
         ]))->assertRedirect();
 
         $madre = HouseholdMember::where('inscription_id', $this->inscripcion->id)
@@ -337,9 +338,33 @@ class CargaDeCuentaPorAdminTest extends TestCase
     public function test_al_titular_sin_datos_se_los_exige(): void
     {
         $this->cargar($this->datos('madre'))
-            ->assertSessionHasErrors(['document_number', 'cuil', 'first_name', 'last_name']);
+            ->assertSessionHasErrors(['document_number', 'cuil', 'first_name', 'last_name', 'birth_date']);
 
         $this->assertDatabaseCount('payment_accounts', 0);
+    }
+
+    public function test_la_administracion_enlaza_a_una_persona_existente_sin_que_la_fecha_coincida(): void
+    {
+        // Quien carga por el alumno no conoce a su familia: no se le exige la fecha, pero sí que el CUIL sea el de esa persona.
+        $existente = Person::factory()->create([
+            'document_number' => '20123456', 'cuil' => Cuil::generate('20123456'), 'birth_date' => '1960-01-01',
+            'first_name' => 'Marta', 'last_name' => 'Original',
+        ]);
+
+        $this->cargar($this->datos('madre', [
+            'document_number' => '20123456', 'cuil' => Cuil::generate('20123456'),
+            'first_name' => 'Otra', 'last_name' => 'Distinta', 'birth_date' => '1975-06-10',
+        ]))->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertSame($existente->id, $this->inscripcion->refresh()->paymentAccount->person_id);
+        $this->assertSame('1960-01-01', $existente->fresh()->birth_date->format('Y-m-d'), 'no se pisó la fecha que figuraba');
+
+        // Con otro CUIL, no.
+        Person::factory()->create(['document_number' => '20999888', 'cuil' => Cuil::generate('20999888')]);
+        $this->cargar($this->datos('padre', [
+            'document_number' => '20999888', 'cuil' => Cuil::generate('20999888', '27'),
+            'first_name' => 'X', 'last_name' => 'Y', 'birth_date' => '1975-06-10',
+        ]))->assertSessionHasErrors('document_number');
     }
 
     public function test_el_dni_del_titular_no_puede_ser_uno_ya_cargado_en_la_inscripcion(): void

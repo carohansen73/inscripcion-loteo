@@ -45,7 +45,7 @@ use Throwable;
 class CuentaDeCobroService
 {
     /** Los datos del titular que tiene que tener cargados para poder guardar la cuenta. */
-    public const DATOS_DEL_TITULAR = ['document_number', 'cuil', 'first_name', 'last_name'];
+    public const DATOS_DEL_TITULAR = ['document_number', 'cuil', 'first_name', 'last_name', 'birth_date'];
 
     public const CODIGO_IMAGEN = 'cbu_image';
 
@@ -185,7 +185,7 @@ class CuentaDeCobroService
 
         try {
             return DB::transaction(function () use ($inscripcion, $actor, $elegido, $cbu, $imagen, $datosDelTitular, $tipo, $guardado, $cargadaPorLaAdministracion) {
-                $persona = $this->personaDelTitular($inscripcion, $elegido, $datosDelTitular);
+                $persona = $this->personaDelTitular($inscripcion, $elegido, $datosDelTitular, $cargadaPorLaAdministracion);
 
                 $documento = Document::create([
                     'document_type_id' => $tipo->id,
@@ -278,11 +278,11 @@ class CuentaDeCobroService
      *
      * @param  array<string, mixed>  $datos
      */
-    private function personaDelTitular(Inscription $inscripcion, TitularPosible $elegido, array $datos): Person
+    private function personaDelTitular(Inscription $inscripcion, TitularPosible $elegido, array $datos, bool $porAdministracion): Person
     {
         if ($elegido->persona === null) {
             return $this->familia
-                ->cargarComoTitular($inscripcion, HouseholdRelationship::from($elegido->clave->value), $datos)
+                ->cargarComoTitular($inscripcion, HouseholdRelationship::from($elegido->clave->value), $datos, $porAdministracion)
                 ->person;
         }
 

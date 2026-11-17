@@ -15,7 +15,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * Validación de la cuenta de cobro: titular, CBU, imagen del CBU y, si el titular no está cargado o le faltan
- * datos, DNI, CUIL, nombre y apellido (solo se piden los que faltan: ver `CuentaDeCobroService::titulares`).
+ * datos, DNI, CUIL, nombre, apellido y fecha de nacimiento (solo se piden los que faltan: ver `CuentaDeCobroService::titulares`).
  *
  * El formato real de la imagen y su tamaño los controla ArchivoSeguroService; acá solo se corta lo que es
  * evidentemente demasiado grande.
@@ -61,6 +61,8 @@ class PaymentAccountRequest extends FormRequest
             $reglas[$dato] = match ($dato) {
                 'document_number' => ['required', 'regex:/^\d{7,8}$/', Rule::notIn($this->dnisYaCargados())],
                 'cuil' => ['required', new Cuil($elegido->persona?->document_number ?? $this->input('document_number'))],
+                // Si esa persona ya existía en el sistema, tiene que coincidir con la que figura (ver `IdentificacionDePersonasService`).
+                'birth_date' => ['required', 'date_format:Y-m-d', 'after:1900-01-01', 'before:today'],
                 default => ['required', 'string', 'max:100'],
             };
         }
@@ -81,6 +83,7 @@ class PaymentAccountRequest extends FormRequest
             'cuil' => 'CUIL',
             'first_name' => 'nombre',
             'last_name' => 'apellido',
+            'birth_date' => 'fecha de nacimiento',
         ];
     }
 

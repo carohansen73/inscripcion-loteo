@@ -169,7 +169,9 @@ La misma pantalla y la misma API sirven para los tres casilleros del formulario 
 | Quién puede completarlos | `InscriptionPolicy::cargarFamiliar` |
 | Pantalla y JavaScript | `resources/views/student/inscription/family.blade.php`, `resources/js/pages/paso-familiar.js` |
 
-- La persona se busca por DNI. Si ya existe, el CUIL tiene que coincidir; si tiene cuenta propia, sus datos no se pisan.
+- La persona se busca por DNI. **Si ya existe, quien la carga tiene que demostrar que la conoce**: el CUIL (que se calcula del DNI, no prueba nada por sí solo) y la **fecha de nacimiento** tienen que coincidir con lo que figura (`IdentificacionDePersonasService`). Si no, el aviso es genérico ("No pudimos validar los datos de esa persona…"), no se muestra ni se modifica nada y cuenta como intento fallido (10 por hora por inscripción). Sin esto, escribir un DNI alcanzaba para ver y pisar los datos de otra persona. Lo mismo vale para los hijos y para el titular de la cuenta de cobro.
+- Si la persona existe y no tiene cuenta, sus datos se actualizan con lo que se mandó, menos la fecha de nacimiento que figuraba (nunca se pisa). Si tiene **cuenta propia**, no se modifica y a quien la carga no se le muestran su domicilio, teléfono ni email (`FamilyMemberResource`; en el formulario esos campos vuelven vacíos). Quien carga por el alumno desde el panel (administración) no necesita acertar la fecha, pero sí el CUIL.
+- Si alguien no puede cargar ni registrarse porque la fecha figura mal, la administración la corrige en **Personas** (ver esa receta).
 - Ausente (solo Estudio): no se guarda persona, solo el motivo. La persona anterior no se borra. **Un alumno menor de edad no puede dejar ausentes a la madre y al padre a la vez** (tiene que figurar alguien que responda por él): `FamilyMemberRequest::after()` lo rechaza con el error en `absence_reason`; si es mayor, puede. Tests: `tests/Feature/Api/FamilyMemberApiTest.php`.
 - Estudio pide madre y padre; Transporte, **un solo casillero** (`progenitor`) y solo si el alumno es menor de 18. Si rigen las dos becas, rige Estudio y no hay paso de Transporte.
 - **No existe el vínculo "responsable".** Una tutora o un tutor se carga como "madre o tutora" o "padre o tutor". En el casillero de Transporte (`/api/inscription/family/progenitor`) el alumno elige en el campo `relationship` si carga a su madre o a su padre, y se guarda con ese vínculo: por eso, si después suma Estudio, esos mismos datos aparecen en el paso "Madre" (o "Padre").
@@ -188,7 +190,7 @@ Viven dentro de la pantalla de Identidad, pero con su propia API. Cada hijo son 
 | La lista en pantalla (campos, textos) | la sección "Tus hijos" de `resources/views/student/inscription/identity.blade.php` |
 | El comportamiento de agregar y quitar | `resources/js/pages/paso-hijos.js` |
 
-Cómo funciona: el JavaScript manda **la lista completa** y el servidor deja guardado exactamente eso. Si un hijo ya no está en la lista, se borra su vínculo (la persona queda en `people`). Si el DNI ya existía en `people`, se reutiliza esa persona y no se le pisan los datos. Las fotos del DNI de cada hijo se conectan en el sprint 5.
+Cómo funciona: el JavaScript manda **la lista completa** y el servidor deja guardado exactamente eso. Si un hijo ya no está en la lista, se borra su vínculo (la persona queda en `people`). Si el DNI ya existía en `people`, se reutiliza esa persona (solo si la fecha de nacimiento escrita es la que figura: `IdentificacionDePersonasService`; si no, aviso genérico) y no se le pisan los datos, solo se completan los que faltaban. Las fotos del DNI de cada hijo se conectan en el sprint 5.
 
 ### Documentos: qué se pide y cómo se suben
 | Quiero cambiar... | Dónde |
@@ -320,6 +322,7 @@ Seguir los 3 pasos del comentario de `app/Enums/UserRole.php`. Además: su `labe
 |---|---|
 | Quién puede ser titular y qué datos se le piden | `app/Services/CuentaDeCobroService.php` (`titulares`) |
 | Qué se guarda y cómo (cuenta, imagen, historial) | `CuentaDeCobroService::guardar` |
+| Los datos que se piden del titular si no está cargado (DNI, CUIL, nombre, apellido y fecha de nacimiento) | `CuentaDeCobroService::DATOS_DEL_TITULAR`, `PaymentAccountRequest`, y los dos formularios (`student/account/edit.blade.php`, `admin/cuentas/cargar.blade.php`). Si el titular ya existía en el sistema, la fecha tiene que coincidir (`IdentificacionDePersonasService`) |
 | Reglas del formulario | `app/Http/Requests/Inscription/PaymentAccountRequest.php` |
 | Validación del CBU (22 dígitos, `014`, verificadores) | `app/Rules/Cbu.php` y `config/becas.php` → `cuenta.prefijo_cbu` |
 | Formatos de la imagen y cuánto se achica | tipo de documento `cbu_image` (`DocumentTypeSeeder`) y `config/becas.php` → `cuenta.imagen_lado_max` |
@@ -404,6 +407,17 @@ Pantalla `/admin/usuarios`, permiso `gestionar_usuarios` (solo el superadmin). `
 - Cada cambio queda en la auditoría (ver "Auditoría"), con ids y roles/permisos, sin datos personales.
 
 **Para agregar un permiso que se pueda dar suelto:** el `case` en `UserPermission` (seguir el comentario del archivo) con su `label()` y `descripcion()` (y `esSensible()` si toca el CBU). Aparece solo en la pantalla de permisos; no hace falta tocar la vista. Si no debe poder darse suelto, sumarlo a la exclusión de `asignables()`.
+
+### Personas (buscar a cualquiera y corregir un nombre o una fecha)
+Pantalla de Sistema para quien atiende reclamos (permiso `gestionar_personas`, por usuario: no lo trae ningún rol salvo el superadmin). Sirve, sobre todo, para este caso: un alumno cargó mal la fecha de nacimiento de su madre y ella no puede registrarse porque no coincide. La administración busca su DNI, ve qué fecha figura y la corrige.
+
+| Quiero cambiar... | Dónde |
+|---|---|
+| La búsqueda (qué campos busca, cuántas por página) y qué se muestra de dónde aparece | `app/Services/GestionDePersonasService.php` (`buscar`, `apariciones`) |
+| Qué datos se pueden corregir | `GestionDePersonasService::CAMPOS_CORREGIBLES` y `app/Http/Requests/Admin/UpdatePersonRequest.php` |
+| Las pantallas | `resources/views/admin/personas/index.blade.php` y `ver.blade.php`; controller `Admin/PeopleController.php`; rutas en `routes/web.php` (`/admin/personas`) |
+
+Reglas: sin escribir (3 caracteres o más) no se lista a nadie; solo se corrige a quien **no tiene cuenta** (los datos de quien tiene cuenta son suyos); el DNI nunca se cambia desde acá; no se muestran domicilio ni teléfono; el nombre del alumno y el enlace a la inscripción salen solo con el permiso `ver_inscripciones` y en las ya enviadas (los borradores no). Cada corrección queda en la auditoría (`AuditEvent::PersonaCorregida`) con el número de la persona y **qué** datos se corrigieron, nunca los valores. Tests: `tests/Feature/Admin/PersonasTest.php`.
 
 ### Dar un permiso a un usuario o a un rol
 - **A un rol, para siempre:** `UserPermission::paraRol()`. Después, `db:seed --class=RoleSeeder` en cada entorno.

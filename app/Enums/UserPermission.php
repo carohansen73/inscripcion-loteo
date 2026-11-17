@@ -48,6 +48,9 @@ enum UserPermission: string
     /** Ver la auditoría: quién hizo cada cambio importante (usuarios, roles, permisos, fechas y descargas). Por defecto, solo el superadmin; se le puede dar a un administrador. */
     case VerAuditoria = 'ver_auditoria';
 
+    /** Buscar a cualquier persona cargada en el sistema (también familiares sin cuenta) y corregir su nombre y fecha de nacimiento. Por defecto nadie lo trae: el superadmin se lo da, por usuario, a quien atiende los reclamos. */
+    case GestionarPersonas = 'gestionar_personas';
+
     /**
      * El nombre del permiso para mostrar en la pantalla de permisos.
      */
@@ -68,6 +71,7 @@ enum UserPermission: string
             self::GestionarInstituciones => 'Gestionar las instituciones',
             self::GestionarRequisitos => 'Gestionar los requisitos de documentos',
             self::VerAuditoria => 'Ver la auditoría',
+            self::GestionarPersonas => 'Buscar y corregir personas',
         };
     }
 
@@ -91,6 +95,7 @@ enum UserPermission: string
             self::VerAuditoria => 'Ver quién hizo cada cambio importante: usuarios, roles, permisos, fechas de las convocatorias y descargas.',
             self::GestionarInstituciones => 'Agregar, editar, activar o desactivar y unificar las instituciones del listado de Estudios.',
             self::GestionarRequisitos => 'Cambiar qué documentos se piden a cada beca, a quién y en qué paso, y agregar tipos de documento.',
+            self::GestionarPersonas => 'Buscar por DNI o nombre a cualquier persona cargada (también familiares sin cuenta), ver en qué inscripciones aparece y corregir su nombre y fecha de nacimiento si se cargaron mal.',
         };
     }
 

@@ -32,6 +32,10 @@ class FamilyMemberResource extends JsonResource
     {
         $persona = $this->person;
 
+        // Una persona con cuenta propia es dueña de sus datos: a quien la carga como familiar no se le muestran los
+        // de contacto (domicilio, teléfono, email), que escribió ella. Los de identidad sí (los tuvo que escribir para enlazarla).
+        $conCuenta = $persona?->user_id !== null;
+
         return [
             // Qué es esa persona del alumno (en Transporte lo elige él: madre o padre).
             'relationship' => $this->relationship?->value,
@@ -45,14 +49,14 @@ class FamilyMemberResource extends JsonResource
             'last_name' => $persona?->last_name,
             'birth_date' => $persona?->birth_date?->format('Y-m-d'),
             'sex' => $persona?->sex?->value,
-            'street' => $persona?->street,
-            'street_number' => $persona?->street_number,
-            'floor' => $persona?->floor,
-            'apartment' => $persona?->apartment,
-            'city' => $persona?->city,
-            'postal_code' => $persona?->postal_code,
-            'phone' => $persona?->phone,
-            'email' => $persona?->email,
+            'street' => $conCuenta ? null : $persona?->street,
+            'street_number' => $conCuenta ? null : $persona?->street_number,
+            'floor' => $conCuenta ? null : $persona?->floor,
+            'apartment' => $conCuenta ? null : $persona?->apartment,
+            'city' => $conCuenta ? null : $persona?->city,
+            'postal_code' => $conCuenta ? null : $persona?->postal_code,
+            'phone' => $conCuenta ? null : $persona?->phone,
+            'email' => $conCuenta ? null : $persona?->email,
 
             'occupation' => $this->occupation,
             'declared_income' => $this->declared_income,

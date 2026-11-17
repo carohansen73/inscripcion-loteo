@@ -1,7 +1,7 @@
 {{--
     Carga de la cuenta de cobro por un administrador, en nombre del alumno (para quien no puede hacerlo solo).
     Es el mismo formulario que ve el alumno: titular, CBU, imagen del CBU y, si el titular no está cargado o le
-    faltan datos, DNI, CUIL, nombre y apellido. La cuenta queda "sin verificar" y en el historial figura quién la cargó.
+    faltan datos, DNI, CUIL, nombre, apellido y fecha de nacimiento. La cuenta queda "sin verificar" y en el historial figura quién la cargó.
     Solo entra quien tiene el permiso `cargar_cuentas`.
 
     Dónde tocar: reglas de los campos en App\Http\Requests\Inscription\PaymentAccountRequest (la usa también el alumno);
@@ -16,6 +16,7 @@
         'cuil' => ['CUIL del titular', 'Con o sin guiones. Tiene que coincidir con el DNI.', 'numeric', 13],
         'first_name' => ['Nombre del titular', null, 'text', 100],
         'last_name' => ['Apellido del titular', null, 'text', 100],
+        'birth_date' => ['Fecha de nacimiento del titular', null, 'date', 10],
     ];
 @endphp
 
@@ -70,7 +71,7 @@
             @foreach ($datosDelTitular as $nombre => [$etiqueta, $ayuda, $tipo, $largo])
                 <div x-show="faltan.includes('{{ $nombre }}')" x-cloak>
                     <label for="{{ $nombre }}" class="block text-sm font-medium text-slate-700">{{ $etiqueta }}</label>
-                    <input id="{{ $nombre }}" name="{{ $nombre }}" type="text" value="{{ old($nombre) }}" maxlength="{{ $largo }}"
+                    <input id="{{ $nombre }}" name="{{ $nombre }}" type="{{ $tipo === 'date' ? 'date' : 'text' }}" value="{{ old($nombre) }}" @if ($tipo !== 'date') maxlength="{{ $largo }}" @endif
                            @if ($tipo === 'numeric') inputmode="numeric" @endif
                            x-bind:disabled="! faltan.includes('{{ $nombre }}')"
                            class="{{ $campo }}">

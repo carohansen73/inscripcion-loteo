@@ -155,7 +155,7 @@ class SeguridadDeRutasTest extends TestCase
         foreach ([
             UserPermission::GestionarUsuarios, UserPermission::VerCuentas, UserPermission::CargarCuentas,
             UserPermission::ExportarCuentas, UserPermission::VerAuditoria, UserPermission::GestionarConvocatorias,
-            UserPermission::GestionarRequisitos, UserPermission::VerBorradores, UserPermission::HabilitarBorradores,
+            UserPermission::GestionarRequisitos, UserPermission::GestionarPersonas, UserPermission::VerBorradores, UserPermission::HabilitarBorradores,
         ] as $permiso) {
             $this->assertNotContains($permiso->value, $permisosDelAdmin, "El rol admin no debería traer {$permiso->value}.");
         }

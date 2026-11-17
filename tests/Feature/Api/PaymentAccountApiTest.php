@@ -331,13 +331,13 @@ class PaymentAccountApiTest extends TestCase
         $this->assertSame(Cuil::generate($madre->person->document_number), $madre->person->cuil);
     }
 
-    public function test_si_la_madre_no_esta_cargada_se_piden_sus_cuatro_datos_y_queda_como_madre(): void
+    public function test_si_la_madre_no_esta_cargada_se_piden_sus_cinco_datos_y_queda_como_madre(): void
     {
         $inscripcion = $this->becaAprobada('transport');
 
         $this->cargar($this->datos('madre'))
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['document_number', 'cuil', 'first_name', 'last_name']);
+            ->assertJsonValidationErrors(['document_number', 'cuil', 'first_name', 'last_name', 'birth_date']);
 
         $this->assertSame(0, $inscripcion->householdMembers()->count());
 
@@ -346,6 +346,7 @@ class PaymentAccountApiTest extends TestCase
             'cuil' => Cuil::generate('20555666', '27'),
             'first_name' => 'Marta',
             'last_name' => 'Gómez',
+            'birth_date' => '1975-06-10',
         ]))->assertCreated()->assertJsonPath('data.titular', 'Marta Gómez')->assertJsonPath('data.vinculo', 'Madre o tutora');
 
         $miembro = $inscripcion->householdMembers()->with('person')->sole();
@@ -375,16 +376,44 @@ class PaymentAccountApiTest extends TestCase
     public function test_si_el_dni_del_titular_ya_existia_con_otro_cuil_no_se_guarda(): void
     {
         $this->becaAprobada('transport');
-        Person::factory()->complete()->create(['document_number' => '20555666']);
+        Person::factory()->complete()->create(['document_number' => '20555666', 'birth_date' => '1975-06-10']);
 
         $this->cargar($this->datos('madre', [
             'document_number' => '20555666',
             'cuil' => Cuil::generate('20555666', '27'),
             'first_name' => 'Marta',
             'last_name' => 'Gómez',
-        ]))->assertUnprocessable()->assertJsonValidationErrors('cuil');
+            'birth_date' => '1975-06-10',
+        ]))->assertUnprocessable()->assertJsonValidationErrors('document_number');
 
         $this->assertDatabaseCount('payment_accounts', 0);
+    }
+
+    public function test_si_el_titular_ya_existia_la_fecha_de_nacimiento_tiene_que_coincidir(): void
+    {
+        $inscripcion = $this->becaAprobada('transport');
+        $existente = Person::factory()->complete()->create([
+            'document_number' => '20555666', 'cuil' => Cuil::generate('20555666'), 'birth_date' => '1975-06-10', 'first_name' => 'Marta', 'last_name' => 'Original',
+        ]);
+
+        $datos = fn (string $fecha) => $this->datos('madre', [
+            'document_number' => '20555666', 'cuil' => Cuil::generate('20555666'),
+            'first_name' => 'Inventada', 'last_name' => 'Falsa', 'birth_date' => $fecha,
+        ]);
+
+        // Con otra fecha: aviso genérico, nada se guarda ni se modifica, y no se revela qué figura.
+        $respuesta = $this->cargar($datos('1980-01-01'))->assertUnprocessable()->assertJsonValidationErrors('document_number');
+        $this->assertStringContainsString('No pudimos validar los datos de esa persona', $respuesta->json('errors.document_number.0'));
+        $this->assertStringNotContainsString('1975', $respuesta->content());
+        $this->assertStringNotContainsString('Original', $respuesta->content());
+        $this->assertSame(0, $inscripcion->householdMembers()->count());
+        $this->assertDatabaseCount('payment_accounts', 0);
+        $this->assertSame('Original', $existente->fresh()->last_name);
+
+        // Con la fecha correcta: se enlaza (y la fecha que figuraba no se toca).
+        $this->cargar($datos('1975-06-10'))->assertCreated();
+        $this->assertSame($existente->id, $inscripcion->householdMembers()->sole()->person_id);
+        $this->assertSame('1975-06-10', $existente->fresh()->birth_date->format('Y-m-d'));
     }
 
     public function test_un_progenitor_ausente_no_puede_ser_titular(): void

@@ -6,7 +6,7 @@
     Dónde tocar:
      - Quién puede ser titular y qué datos se piden de cada uno: CuentaDeCobroService::titulares.
      - Reglas de los campos: PaymentAccountRequest (y App\Rules\Cbu para el CBU).
-     - Los datos del titular (DNI, CUIL, nombre, apellido) solo se muestran si faltan: lo decide el
+     - Los datos del titular (DNI, CUIL, nombre, apellido, fecha de nacimiento) solo se muestran si faltan: lo decide el
        atributo data-faltan de cada opción del desplegable.
 --}}
 <x-app-layout>
@@ -84,6 +84,10 @@
 
                     <x-ui.field name="last_name" label="Apellido del titular" required data-campo="last_name" hidden>
                         <x-ui.input id="last_name" name="last_name" maxlength="100" disabled />
+                    </x-ui.field>
+
+                    <x-ui.field name="birth_date" label="Fecha de nacimiento del titular" required hint="La usamos para comprobar que es la persona correcta." data-campo="birth_date" hidden>
+                        <x-ui.input id="birth_date" name="birth_date" type="date" disabled />
                     </x-ui.field>
                 </div>
 

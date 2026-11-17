@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\InscriptionsExportController;
 use App\Http\Controllers\Admin\InstitutionsController;
 use App\Http\Controllers\Admin\NotEnrolledController;
 use App\Http\Controllers\Admin\PaymentAccountController as AdminPaymentAccountController;
+use App\Http\Controllers\Admin\PeopleController;
 use App\Http\Controllers\Admin\RequirementsController;
 use App\Http\Controllers\Admin\UsersController;
 use App\Http\Controllers\ContactoController;
@@ -148,6 +149,15 @@ Route::middleware(['auth', 'verified', 'permission:'.UserPermission::AccederAlPa
                 Route::put('/{user}/permisos', [UsersController::class, 'updatePermissions'])->whereNumber('user')->name('usuarios.permisos.guardar');
                 Route::post('/{user}/deshabilitar', [UsersController::class, 'disable'])->whereNumber('user')->name('usuarios.deshabilitar');
                 Route::post('/{user}/habilitar', [UsersController::class, 'enable'])->whereNumber('user')->name('usuarios.habilitar');
+            });
+
+        /* Personas: buscar a cualquiera (también familiares sin cuenta) y corregir su nombre y fecha de nacimiento (se da por usuario). */
+        Route::middleware('permission:'.UserPermission::GestionarPersonas->value)
+            ->prefix('/personas')
+            ->group(function () {
+                Route::get('/', [PeopleController::class, 'index'])->name('personas.index');
+                Route::get('/{person}', [PeopleController::class, 'show'])->whereNumber('person')->withTrashed()->name('personas.ver');
+                Route::put('/{person}', [PeopleController::class, 'update'])->whereNumber('person')->withTrashed()->name('personas.actualizar');
             });
 
         Route::middleware('permission:'.UserPermission::DecidirBecas->value)

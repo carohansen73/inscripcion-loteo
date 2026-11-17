@@ -12,6 +12,7 @@ use App\Models\Person;
 use App\Models\Scholarship;
 use App\Models\User;
 use App\Rules\Cuil;
+use App\Services\IdentificacionDePersonasService;
 use App\Services\InscriptionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -387,9 +388,101 @@ class FamilyMemberApiTest extends TestCase
         $this->actingAs($hermano)
             ->putJson($this->url('madre'), $this->datos('20111222', ['cuil' => $otroCuil]))
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['cuil']);
+            ->assertJsonValidationErrors(['document_number']);
 
         $this->assertDatabaseMissing('household_members', ['inscription_id' => $this->inscripcion($hermano)->id]);
+    }
+
+    /* ----------- Una persona que ya existe: hay que demostrar que se la conoce (fecha de nacimiento) ----------- */
+
+    public function test_si_la_persona_ya_existe_la_fecha_de_nacimiento_tiene_que_coincidir(): void
+    {
+        $hermano = $this->hermano('31999000');
+        $this->pedirBeca('study');
+        $this->actingAs($this->usuario)->putJson($this->url('madre'), $this->datos())->assertOk();
+
+        // El hermano sabe el DNI y el CUIL (se calcula del DNI) pero no la fecha: no entra, no ve nada y no pisa nada.
+        $respuesta = $this->actingAs($hermano)
+            ->putJson($this->url('madre'), $this->datos('20111222', ['birth_date' => '1980-02-02', 'first_name' => 'Falso', 'street' => 'Inventada']))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['document_number']);
+
+        $this->assertStringContainsString('No pudimos validar los datos de esa persona', $respuesta->json('errors.document_number.0'));
+        $this->assertStringNotContainsString('1975', $respuesta->content());
+        $this->assertStringNotContainsString('Marta', $respuesta->content());
+        $this->assertDatabaseMissing('household_members', ['inscription_id' => $this->inscripcion($hermano)->id]);
+
+        $marta = Person::firstWhere('document_number', '20111222');
+        $this->assertSame('Marta', $marta->first_name);
+        $this->assertSame('Belgrano', $marta->street);
+
+        // Con la fecha correcta, sí: comparten a la misma persona.
+        $this->actingAs($hermano)->putJson($this->url('madre'), $this->datos('20111222'))->assertOk();
+        $this->assertSame($marta->id, $this->inscripcion($hermano)->householdMembers()->sole()->person_id);
+    }
+
+    public function test_sin_escribir_la_fecha_no_se_enlaza_a_una_persona_que_ya_existe(): void
+    {
+        $this->pedirBeca('study');
+        Person::factory()->create(['document_number' => '20111222', 'cuil' => Cuil::generate('20111222'), 'birth_date' => '1975-06-10']);
+
+        $this->actingAs($this->usuario)
+            ->putJson($this->url('madre'), $this->datos('20111222', ['birth_date' => null]))
+            ->assertUnprocessable();
+
+        $this->assertSame(0, HouseholdMember::count());
+    }
+
+    public function test_equivocarse_de_fecha_muchas_veces_frena_los_intentos(): void
+    {
+        $this->pedirBeca('study');
+        Person::factory()->create(['document_number' => '20111222', 'cuil' => Cuil::generate('20111222'), 'birth_date' => '1975-06-10']);
+
+        for ($i = 1; $i <= IdentificacionDePersonasService::MAX_FALLOS; $i++) {
+            $this->actingAs($this->usuario)
+                ->putJson($this->url('madre'), $this->datos('20111222', ['birth_date' => '1980-01-'.str_pad((string) $i, 2, '0', STR_PAD_LEFT)]))
+                ->assertUnprocessable();
+        }
+
+        // Pasado el límite, ni siquiera la fecha correcta se acepta hasta que pase un rato.
+        $respuesta = $this->actingAs($this->usuario)->putJson($this->url('madre'), $this->datos('20111222', ['birth_date' => '1975-06-10']))->assertUnprocessable();
+        $this->assertStringContainsString('muchos intentos', $respuesta->json('errors.document_number.0'));
+        $this->assertSame(0, HouseholdMember::count());
+    }
+
+    public function test_los_datos_de_contacto_de_una_persona_con_cuenta_no_se_muestran_a_quien_la_carga(): void
+    {
+        $this->pedirBeca('study');
+        $madre = User::factory()->withDni('20111222')->create();
+        $madre->person->update([
+            'cuil' => Cuil::generate('20111222'), 'first_name' => 'Marta', 'last_name' => 'Gómez', 'birth_date' => '1975-06-10',
+            'street' => 'Su calle', 'street_number' => '99', 'phone' => '2983999888', 'email' => 'privado@example.test', 'postal_code' => '7500',
+        ]);
+
+        $respuesta = $this->actingAs($this->usuario)->putJson($this->url('madre'), $this->datos('20111222'))->assertOk();
+
+        // Lo que conoce quien la enlaza (DNI, CUIL, nombre, fecha) sí; lo de contacto que escribió ella, no.
+        $respuesta->assertJsonPath('data.first_name', 'Marta')->assertJsonPath('data.birth_date', '1975-06-10');
+        $this->assertStringNotContainsString('Su calle', $respuesta->content());
+        $this->assertStringNotContainsString('2983999888', $respuesta->content());
+        $this->assertStringNotContainsString('privado@example.test', $respuesta->content());
+
+        $this->actingAs($this->usuario)->getJson($this->url('madre'))->assertOk()->assertJsonPath('data.street', null)->assertJsonPath('data.phone', null)->assertJsonPath('data.email', null);
+    }
+
+    public function test_al_cargar_a_una_persona_existente_sin_cuenta_no_se_borra_lo_que_no_se_mando(): void
+    {
+        $this->pedirBeca('study');
+        $existente = Person::factory()->create([
+            'document_number' => '20111222', 'cuil' => Cuil::generate('20111222'), 'birth_date' => '1975-06-10', 'sex' => 'F',
+            'email' => 'marta@example.test', 'floor' => '3', 'apartment' => 'B',
+        ]);
+
+        $this->actingAs($this->usuario)->putJson($this->url('madre'), $this->datos('20111222'))->assertOk();
+
+        // La fecha que figuraba se conserva y el resto se actualiza con lo que mandó.
+        $this->assertSame('1975-06-10', $existente->fresh()->birth_date->format('Y-m-d'));
+        $this->assertSame('Belgrano', $existente->fresh()->street);
     }
 
     public function test_una_persona_con_cuenta_propia_no_se_modifica_desde_otra_inscripcion(): void
@@ -403,7 +496,7 @@ class FamilyMemberApiTest extends TestCase
         $this->actingAs($this->usuario)
             ->putJson($this->url('madre'), $this->datos('20111222', ['street' => 'Calle cambiada']))
             ->assertOk()
-            ->assertJsonPath('data.street', 'Su calle');
+            ->assertJsonPath('data.street', null); // no se le muestra a quien la carga
 
         $this->assertSame('Su calle', $madre->person->fresh()->street);
         $this->assertSame($madre->person->id, HouseholdMember::first()->person_id);

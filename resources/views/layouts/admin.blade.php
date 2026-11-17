@@ -88,12 +88,16 @@
                         <x-admin.enlace :href="route('admin.requisitos.index')" activa="admin.requisitos.*">Requisitos de documentos</x-admin.enlace>
                     @endcan
 
-                    @canany([UserPermission::GestionarUsuarios->value, UserPermission::VerAuditoria->value])
+                    @canany([UserPermission::GestionarUsuarios->value, UserPermission::GestionarPersonas->value, UserPermission::VerAuditoria->value])
                         <p class="px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-slate-500">Sistema</p>
                     @endcanany
 
                     @can(UserPermission::GestionarUsuarios->value)
                         <x-admin.enlace :href="route('admin.usuarios.index')" activa="admin.usuarios.*">Usuarios</x-admin.enlace>
+                    @endcan
+
+                    @can(UserPermission::GestionarPersonas->value)
+                        <x-admin.enlace :href="route('admin.personas.index')" activa="admin.personas.*">Personas</x-admin.enlace>
                     @endcan
 
                     @can(UserPermission::VerAuditoria->value)

@@ -10,7 +10,6 @@ use App\Models\Person;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 /**
  * Madre y padre del alumno, o tutora y tutor (los hijos están en HijosService). Una tutora o un tutor se carga
@@ -41,7 +40,10 @@ class FamiliaService
         'street', 'street_number', 'floor', 'apartment', 'city', 'postal_code',
     ];
 
-    public function __construct(private readonly InscriptionService $inscripciones) {}
+    public function __construct(
+        private readonly InscriptionService $inscripciones,
+        private readonly IdentificacionDePersonasService $identificacion,
+    ) {}
 
     /**
      * Los casilleros que hay que completar en esta inscripción, según la beca que rige y la edad del alumno.
@@ -117,12 +119,13 @@ class FamiliaService
      *
      * Solo para un vínculo que todavía no tiene fila en esta inscripción.
      *
-     * @param  array<string, mixed>  $datos  `document_number`, `cuil`, `first_name` y `last_name`, ya validados
+     * @param  array<string, mixed>  $datos  `document_number`, `cuil`, `first_name`, `last_name` y `birth_date`, ya validados
+     * @param  bool  $porAdministracion  la carga un administrador en nombre del alumno (no se exige que la fecha coincida)
      */
-    public function cargarComoTitular(Inscription $inscripcion, HouseholdRelationship $vinculo, array $datos): HouseholdMember
+    public function cargarComoTitular(Inscription $inscripcion, HouseholdRelationship $vinculo, array $datos, bool $porAdministracion = false): HouseholdMember
     {
-        return DB::transaction(function () use ($inscripcion, $vinculo, $datos) {
-            $persona = $this->personaPara($inscripcion, $datos);
+        return DB::transaction(function () use ($inscripcion, $vinculo, $datos, $porAdministracion) {
+            $persona = $this->personaPara($inscripcion, $datos, $porAdministracion);
 
             return HouseholdMember::create([
                 'inscription_id' => $inscripcion->id,
@@ -176,21 +179,29 @@ class FamiliaService
 
     /**
      * La persona con ese DNI: se crea si no existe. Si ya existe (porque la cargó un hermano, por
-     * ejemplo) se enlaza a la misma, siempre que el CUIL coincida.
+     * ejemplo) se enlaza a la misma, pero solo si quien la carga demuestra que la conoce: el CUIL y la fecha de
+     * nacimiento tienen que coincidir (`IdentificacionDePersonasService`).
      *
      * Los datos se actualizan con lo que se envió, salvo que la persona tenga cuenta propia en el
-     * sistema: sus datos son suyos y no los cambia nadie desde otra inscripción.
+     * sistema: sus datos son suyos y no los cambia nadie desde otra inscripción (y tampoco se le muestran, ver
+     * `FamilyMemberResource`).
      *
      * @param  array<string, mixed>  $datos
      */
-    private function personaPara(Inscription $inscripcion, array $datos): Person
+    private function personaPara(Inscription $inscripcion, array $datos, bool $porAdministracion = false): Person
     {
         $datosDePersona = Arr::only($datos, self::DATOS_DE_PERSONA);
 
-        $persona = Person::withTrashed()
-            ->where('document_type', UserRegistrationService::DOCUMENT_TYPE)
-            ->where('document_number', $datos['document_number'])
-            ->first();
+        // Si la persona ya existe, quien la carga tiene que demostrar que la conoce (CUIL y fecha de nacimiento).
+        $persona = $this->identificacion->buscar(
+            $inscripcion,
+            $datos['document_number'],
+            $datos['cuil'] ?? null,
+            $datos['birth_date'] ?? null,
+            'document_number',
+            'el DNI, el CUIL y la fecha de nacimiento',
+            exigirFecha: ! $porAdministracion,
+        );
 
         if ($persona === null) {
             return Person::create([
@@ -200,22 +211,13 @@ class FamiliaService
             ]);
         }
 
-        if ($persona->id === $inscripcion->applicant_person_id) {
-            throw ValidationException::withMessages(['document_number' => 'Ese es tu propio DNI.']);
-        }
-
-        if ($persona->cuil !== null && $persona->cuil !== $datos['cuil']) {
-            throw ValidationException::withMessages([
-                'cuil' => 'Ya tenemos cargada a una persona con ese DNI y su CUIL es otro. Revisá los números.',
-            ]);
-        }
-
         if ($persona->trashed()) {
             $persona->restore();
         }
 
         if ($persona->user_id === null) {
-            $persona->update($datosDePersona);
+            // La fecha de nacimiento que figura no se pisa nunca (es con lo que se comprueba quién es); solo se completa si faltaba.
+            $persona->update($persona->birth_date === null ? $datosDePersona : Arr::except($datosDePersona, ['birth_date']));
         }
 
         return $persona;

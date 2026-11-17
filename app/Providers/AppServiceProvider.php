@@ -6,6 +6,7 @@ use App\Models\Call;
 use App\Models\DocumentRequirement;
 use App\Models\DocumentType;
 use App\Models\Institution;
+use App\Models\Person;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -35,6 +36,7 @@ class AppServiceProvider extends ServiceProvider
             'institution' => Institution::class,
             'requirement' => DocumentRequirement::class,
             'document_type' => DocumentType::class,
+            'person' => Person::class,
         ]);
 
         // Por IP. Las cuentas nuevas y los mails de contacto son lo que más se presta al abuso.

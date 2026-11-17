@@ -9,6 +9,7 @@ use App\Models\HouseholdMember;
 use App\Models\Person;
 use App\Models\Scholarship;
 use App\Models\User;
+use App\Services\IdentificacionDePersonasService;
 use App\Services\InscriptionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -225,13 +226,47 @@ class ChildrenApiTest extends TestCase
             'birth_date' => '2010-01-01',
         ]);
 
-        $this->guardar([$this->hijo('50111222', ['nombre' => 'Otro', 'apellido' => 'Distinto'])])->assertOk();
+        $this->guardar([$this->hijo('50111222', ['nombre' => 'Otro', 'apellido' => 'Distinto', 'fecha_nacimiento' => '2010-01-01'])])->assertOk();
 
         $this->assertSame(1, Person::where('document_number', '50111222')->count());
         $existente->refresh();
         $this->assertSame('Nombre Original', $existente->first_name);
         $this->assertSame('2010-01-01', $existente->birth_date->format('Y-m-d'));
         $this->assertSame($existente->id, $this->inscripcionDelAlumno()->householdMembers()->sole()->person_id);
+    }
+
+    public function test_si_el_hijo_ya_existe_la_fecha_de_nacimiento_tiene_que_coincidir(): void
+    {
+        $this->pedirBeca('study');
+        $existente = Person::factory()->create([
+            'document_number' => '50111222', 'first_name' => 'Nombre Original', 'last_name' => 'Apellido Original', 'birth_date' => '2010-01-01',
+        ]);
+
+        // Con otra fecha: aviso genérico, no se enlaza y no se devuelve nada de lo que figura.
+        $respuesta = $this->guardar([$this->hijo('50111222', ['fecha_nacimiento' => '2012-12-12'])])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('hijos.0.fecha_nacimiento');
+
+        $this->assertStringContainsString('No pudimos validar los datos de esa persona', $respuesta->json('errors')['hijos.0.fecha_nacimiento'][0]);
+        $this->assertStringNotContainsString('Original', $respuesta->content());
+        $this->assertStringNotContainsString('2010', $respuesta->content());
+        $this->assertSame(0, $this->inscripcionDelAlumno()->householdMembers()->count());
+    }
+
+    public function test_equivocarse_de_fecha_muchas_veces_frena_los_intentos(): void
+    {
+        $this->pedirBeca('study');
+        Person::factory()->create(['document_number' => '50111222', 'birth_date' => '2010-01-01']);
+
+        for ($i = 1; $i <= IdentificacionDePersonasService::MAX_FALLOS; $i++) {
+            $this->guardar([$this->hijo('50111222', ['fecha_nacimiento' => '2011-01-'.str_pad((string) $i, 2, '0', STR_PAD_LEFT)])])->assertUnprocessable();
+        }
+
+        // Pasado el límite, ni siquiera la fecha correcta se acepta hasta que pase un rato.
+        $this->guardar([$this->hijo('50111222', ['fecha_nacimiento' => '2010-01-01'])])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('hijos.0.fecha_nacimiento');
+        $this->assertSame(0, $this->inscripcionDelAlumno()->householdMembers()->count());
     }
 
     public function test_si_el_hijo_existe_con_datos_vacios_se_completan(): void
