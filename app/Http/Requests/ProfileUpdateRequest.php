@@ -16,6 +16,8 @@ class ProfileUpdateRequest extends FormRequest
      */
     public function rules(): array
     {
+        $cambiaElEmail = mb_strtolower(trim((string) $this->input('email'))) !== mb_strtolower($this->user()->email);
+
         return [
             'email' => [
                 'required',
@@ -25,6 +27,20 @@ class ProfileUpdateRequest extends FormRequest
                 'max:255',
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],
+            // El email es lo que recupera la cuenta: para cambiarlo hay que escribir la clave actual (si no, con una
+            // sesión abierta en una compu ajena alcanzaría para quedarse con la cuenta).
+            'current_password' => $cambiaElEmail ? ['required', 'current_password'] : ['nullable'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'current_password.required' => 'Para cambiar tu email escribí tu clave actual.',
+            'current_password.current_password' => 'La clave actual no es correcta.',
         ];
     }
 }

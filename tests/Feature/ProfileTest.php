@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\Person;
 use App\Models\User;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class ProfileTest extends TestCase
@@ -23,12 +25,14 @@ class ProfileTest extends TestCase
 
     public function test_profile_information_can_be_updated(): void
     {
+        Notification::fake();
         $user = User::factory()->create();
 
         $response = $this
             ->actingAs($user)
             ->patch('/profile', [
                 'email' => 'test@example.com',
+                'current_password' => 'password',
             ]);
 
         $response
@@ -39,6 +43,40 @@ class ProfileTest extends TestCase
 
         $this->assertSame('test@example.com', $user->email);
         $this->assertNull($user->email_verified_at);
+
+        // El email nuevo recibe el enlace para verificarlo.
+        Notification::assertSentTo($user, VerifyEmail::class);
+    }
+
+    public function test_para_cambiar_el_email_hay_que_escribir_la_clave_actual(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create(['email' => 'viejo@example.com']);
+
+        foreach ([[], ['current_password' => ''], ['current_password' => 'otra-clave']] as $extra) {
+            $this->actingAs($user)
+                ->patch('/profile', ['email' => 'nuevo@example.com', ...$extra])
+                ->assertSessionHasErrors('current_password');
+        }
+
+        $this->assertSame('viejo@example.com', $user->fresh()->email);
+        $this->assertNotNull($user->fresh()->email_verified_at, 'sigue verificado');
+        Notification::assertNothingSent();
+    }
+
+    public function test_si_no_cambia_el_email_no_pide_la_clave_ni_manda_otro_mail(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->patch('/profile', ['email' => $user->email])->assertSessionHasNoErrors();
+        $this->assertNotNull($user->fresh()->email_verified_at);
+        Notification::assertNothingSent();
+    }
+
+    public function test_el_formulario_del_perfil_pide_la_clave_actual(): void
+    {
+        $this->actingAs(User::factory()->create())->get('/profile')->assertOk()->assertSee('name="current_password"', false);
     }
 
     public function test_el_dni_no_se_puede_modificar_desde_el_perfil(): void

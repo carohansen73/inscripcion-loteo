@@ -25,13 +25,21 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        $usuario = $request->user();
+        $usuario->fill($request->safe()->only(['email']));
 
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
+        $cambioElEmail = $usuario->isDirty('email');
+
+        if ($cambioElEmail) {
+            $usuario->email_verified_at = null;
         }
 
-        $request->user()->save();
+        $usuario->save();
+
+        // El email nuevo tiene que demostrar que es de la persona: se le manda el enlace para verificarlo.
+        if ($cambioElEmail) {
+            $usuario->sendEmailVerificationNotification();
+        }
 
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
     }
