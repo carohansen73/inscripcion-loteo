@@ -409,6 +409,14 @@ Pantalla `/admin/usuarios`, permiso `gestionar_usuarios` (solo el superadmin). `
 - **A un rol, para siempre:** `UserPermission::paraRol()`. Después, `db:seed --class=RoleSeeder` en cada entorno.
 - **A un usuario suelto:** lo da el superadmin desde Usuarios → Permisos (ver "Usuarios del panel"). Por código: `$usuario->givePermissionTo(UserPermission::X->value)`.
 
+### Seguridad: rutas, cabeceras, límites y la prueba de punta a punta
+- **Agregar una pantalla del panel:** va dentro del grupo de `/admin` de `routes/web.php`, con su propio permiso (`permission:...`, ver `App\Enums\UserPermission`). `tests/Feature/SeguridadDeRutasTest.php` falla si una ruta de `/admin` no exige entrar al panel y un permiso propio, si una ruta con sesión no exige el mail verificado, o si una ruta se abre sin sesión y no está en su lista `PUBLICAS` (esa lista es corta a propósito: pensar dos veces antes de sumar una). También falla si el rol de alumno trae algún permiso, o si el de administrador trae uno de los de Sistemas (cobro, usuarios, auditoría...).
+- **Siempre verificar que el recurso sea del usuario** (Policy o consulta acotada a su persona) antes de operar. Los documentos se sirven solo por `DocumentController` (`DocumentosService::puedeVer` / `puedeVerComoAdministrador`), nunca por una URL pública.
+- **Cabeceras de seguridad:** `app/Http/Middleware/SecurityHeaders.php` (no se puede embeber el sitio en otro, `nosniff`, referrer, permisos del navegador y HSTS en HTTPS). Se registra en `bootstrap/app.php`. Para sumar o cambiar una, la lista `CABECERAS`; test en `tests/Feature/CabecerasDeSeguridadTest.php`.
+- **Límites de intentos** (`RateLimiter::for` en `AppServiceProvider`): `register`, `contact` y `password-reset` (por IP y por email); el del ingreso está en `LoginRequest`. Al agregar un formulario público que manda mails o crea cuentas, ponerle uno.
+- **"Olvidé mi clave"** responde siempre lo mismo exista o no la cuenta (no se puede averiguar qué emails están registrados). No volver a mostrar el error de "no encontramos ese email".
+- **Prueba de punta a punta:** `tests/Feature/FlujoDePuntaAPuntaTest.php` recorre por HTTP el trámite completo de Estudio (registro, mail, pasos, documentos, envío, revisión, aprobación, cuenta, exportaciones) y el de Transporte de un menor, y comprueba que otro alumno no ve nada ajeno. Si se cambia un paso del formulario, actualizar ahí sus datos.
+
 ### Registro de alumnos (y la fecha de nacimiento)
 El registro (`RegisterRequest` → `UserRegistrationService::register`) pide DNI, **fecha de nacimiento**, email y clave, y crea el usuario con rol `member` y su persona. La fecha es lo que impide que alguien vea los datos precargados de otra persona, o se quede con su registro, solo por saber su DNI.
 

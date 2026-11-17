@@ -40,5 +40,10 @@ class AppServiceProvider extends ServiceProvider
         // Por IP. Las cuentas nuevas y los mails de contacto son lo que más se presta al abuso.
         RateLimiter::for('register', fn (Request $request) => Limit::perHour(10)->by($request->ip()));
         RateLimiter::for('contact', fn (Request $request) => Limit::perHour(5)->by($request->ip()));
+        // Cada pedido manda un mail: sin tope, alguien podría usarlo para llenar de mails la casilla de otra persona.
+        RateLimiter::for('password-reset', fn (Request $request) => [
+            Limit::perHour(10)->by($request->ip()),
+            Limit::perHour(3)->by(mb_strtolower((string) $request->input('email'))),
+        ]);
     }
 }

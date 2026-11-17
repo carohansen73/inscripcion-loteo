@@ -13,7 +13,7 @@ use Illuminate\Queue\SerializesModels;
  * Consulta enviada desde el formulario de contacto de la home (le llega a quien atiende las consultas).
  * Al responder, la respuesta va a quien consultó (reply-to).
  *
- * Dónde tocar: el texto en resources/views/emails/contact-inquiry.blade.php; el destinatario en ContactoController.
+ * Dónde tocar: el texto en resources/views/emails/contact-inquiry.blade.php; el destinatario en `BECAS_MAIL_CONTACTO` del .env (ver config/becas.php).
  */
 class ContactInquiry extends Mailable
 {
