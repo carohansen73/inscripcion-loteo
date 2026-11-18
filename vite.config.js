@@ -24,7 +24,8 @@ export default defineConfig({
         port: 5173,
         strictPort: true,
         cors: {
-            origin: 'http://inscripcionbecas.local',
+            // Desde qué direcciones se puede abrir el sitio con `npm run dev`: el host virtual de Laragon y `php artisan serve`.
+            origin: ['http://inscripcionbecas.local', 'http://127.0.0.1:8000', 'http://localhost:8000'],
         },
     },
 });
