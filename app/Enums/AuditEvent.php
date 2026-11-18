@@ -32,6 +32,7 @@ enum AuditEvent: string
     case InscripcionesExportadas = 'inscripciones_exportadas';
     case AprobadasSinCuentaExportadas = 'aprobadas_sin_cuenta_exportadas';
     case PersonaCorregida = 'persona_corregida';
+    case DniCambiado = 'dni_cambiado';
 
     public function label(): string
     {
@@ -58,6 +59,7 @@ enum AuditEvent: string
             self::InscripcionesExportadas => 'Descarga de inscripciones',
             self::AprobadasSinCuentaExportadas => 'Descarga de aprobadas sin cuenta',
             self::PersonaCorregida => 'Persona corregida',
+            self::DniCambiado => 'DNI cambiado',
         };
     }
 }

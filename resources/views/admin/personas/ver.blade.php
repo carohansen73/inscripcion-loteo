@@ -1,6 +1,6 @@
 {{--
     Una persona: sus datos de identidad, si tiene cuenta, en qué inscripciones aparece y, si no tiene cuenta, el
-    formulario para corregir su nombre, apellido y fecha de nacimiento. No se muestran domicilio ni teléfono: no hacen
+    formulario para corregir su nombre, apellido y fecha de nacimiento, y el del DNI (sirve también si tiene cuenta). No se muestran domicilio ni teléfono: no hacen
     falta para atender un reclamo. Cada corrección queda en la auditoría.
     Dónde tocar: qué se puede corregir en App\Services\GestionDePersonasService (CAMPOS_CORREGIBLES) y UpdatePersonRequest.
 --}}
@@ -96,6 +96,33 @@
                 Esta persona tiene cuenta propia: sus datos son suyos y los cambia ella desde "Tus datos". Desde acá no se corrigen.
             </p>
         @endif
+    </section>
+
+    <section class="mb-6 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="titulo-dni">
+        <h2 id="titulo-dni" class="text-lg font-semibold text-slate-800">Corregir el DNI</h2>
+        <p class="mt-1 text-sm text-slate-600">
+            Para un DNI mal escrito. Confirmalo con la persona (por ejemplo, con la foto de su DNI) antes de cambiarlo.
+            Los familiares y las inscripciones siguen vinculados a esta persona. @if ($persona->cuil) <strong>Se borra el CUIL cargado</strong>, porque lleva el DNI adentro: lo tiene que volver a cargar. @endif
+            @if ($persona->user) Tiene cuenta: sigue ingresando con su email. @endif
+            Queda anotado en la auditoría.
+        </p>
+
+        <form method="POST" action="{{ route('admin.personas.dni', $persona) }}" class="mt-4 flex flex-wrap items-start gap-4">
+            @csrf
+            @method('PUT')
+
+            <div>
+                <label for="dni" class="block text-sm font-medium text-slate-700">DNI nuevo</label>
+                <input id="dni" name="dni" type="text" inputmode="numeric" maxlength="10" required value="{{ old('dni', $persona->document_number) }}" class="{{ $campo }}">
+                @error('dni')
+                    <p role="alert" class="mt-1 text-xs text-red-700">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div class="pt-6">
+                <x-ui.button type="submit">Cambiar DNI</x-ui.button>
+            </div>
+        </form>
     </section>
 
     <section class="rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="titulo-apariciones">

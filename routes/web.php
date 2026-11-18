@@ -40,6 +40,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/inscripciones/{scholarship:code}', [InscriptionController::class, 'store'])->name('inscripciones.store');
     Route::delete('/inscripciones/{scholarship:code}', [InscriptionController::class, 'destroy'])->name('inscripciones.destroy');
 
+    /* Corregir el propio DNI (solo antes de enviar una inscripción). Con límite: el rechazo por "ya existe" no tiene que servir para probar DNI. */
+    Route::patch('/profile/dni', [ProfileController::class, 'updateDni'])->middleware('throttle:6,60')->name('profile.dni.update');
+
     /* Cuenta de cobro: se carga cuando una beca fue aprobada (los datos viajan por la API) */
     Route::get('/cuenta', [PaymentAccountController::class, 'show'])->name('cuenta');
 
@@ -162,6 +165,7 @@ Route::middleware(['auth', 'verified', 'permission:'.UserPermission::AccederAlPa
                 Route::get('/', [PeopleController::class, 'index'])->name('personas.index');
                 Route::get('/{person}', [PeopleController::class, 'show'])->whereNumber('person')->withTrashed()->name('personas.ver');
                 Route::put('/{person}', [PeopleController::class, 'update'])->whereNumber('person')->withTrashed()->name('personas.actualizar');
+                Route::put('/{person}/dni', [PeopleController::class, 'updateDni'])->whereNumber('person')->withTrashed()->name('personas.dni');
             });
 
         Route::middleware('permission:'.UserPermission::DecidirBecas->value)

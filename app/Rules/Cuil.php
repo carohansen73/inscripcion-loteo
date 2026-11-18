@@ -28,7 +28,7 @@ class Cuil implements ValidationRule
         if (! preg_match('/^\d{11}$/', $cuil)
             || ! in_array(substr($cuil, 0, 2), self::PREFIXES, true)
             || self::checkDigit(substr($cuil, 0, 10)) !== (int) $cuil[10]) {
-            $fail('El CUIL no es válido. Revisá que tenga 11 números.');
+            $fail('El CUIL no es válido. Revisá que tenga 11 números y que sean los correctos.');
 
             return;
         }

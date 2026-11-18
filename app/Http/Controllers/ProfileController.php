@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\PersonChangeNotAllowedException;
+use App\Http\Requests\ChangeDniRequest;
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Services\CambioDeDniService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Redirect;
@@ -13,10 +16,12 @@ class ProfileController extends Controller
     /**
      * Display the user's profile form.
      */
-    public function edit(Request $request): View
+    public function edit(Request $request, CambioDeDniService $cambioDeDni): View
     {
         return view('profile.edit', [
             'user' => $request->user()->load('person'),
+            // Solo puede corregir su DNI mientras no haya enviado una inscripción (ver CambioDeDniService).
+            'puedeCambiarElDni' => $cambioDeDni->puedeCambiarElPropio($request->user()),
         ]);
     }
 
@@ -42,5 +47,19 @@ class ProfileController extends Controller
         }
 
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
+    }
+
+    /**
+     * Corrige el DNI propio (un error de tipeo al registrarse). Las reglas: CambioDeDniService.
+     */
+    public function updateDni(ChangeDniRequest $request, CambioDeDniService $cambioDeDni): RedirectResponse
+    {
+        try {
+            $cambioDeDni->cambiarElPropio($request->user()->load('person'), $request->validated('dni'));
+        } catch (PersonChangeNotAllowedException $e) {
+            return Redirect::route('profile.edit')->withErrors(['dni' => $e->getMessage()])->withInput();
+        }
+
+        return Redirect::route('profile.edit')->with('status', 'dni-updated');
     }
 }

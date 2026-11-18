@@ -133,6 +133,7 @@ class AuditoriaService
             AuditEvent::TipoDeDocumentoEliminado => 'Eliminó el tipo de documento «'.($datos['nombre'] ?? '—').'».',
             AuditEvent::CuentasExportadas, AuditEvent::InscripcionesExportadas, AuditEvent::AprobadasSinCuentaExportadas => $this->descarga($datos),
             AuditEvent::PersonaCorregida => 'Corrigió '.$this->datosCorregidos($datos).' de la persona n.º '.($registro->subject_id ?? '—').'.',
+            AuditEvent::DniCambiado => $this->dniCambiado($registro, $datos),
         };
     }
 
@@ -148,6 +149,21 @@ class AuditoriaService
             $sujeto instanceof Model && isset($sujeto->name) => $sujeto->name,
             default => '—',
         };
+    }
+
+    /**
+     * Quién cambió el DNI: la propia persona (desde su perfil) o la administración. Nunca los números.
+     *
+     * @param  array<string, mixed>  $datos
+     */
+    private function dniCambiado(AuditLog $registro, array $datos): string
+    {
+        $persona = 'la persona n.º '.($registro->subject_id ?? '—');
+        $borroElCuil = ! empty($datos['borro_cuil']) ? ' Se borró su CUIL: lo tiene que volver a cargar.' : '';
+
+        return ($datos['por'] ?? '') === 'la propia persona'
+            ? ucfirst($persona).' cambió su propio DNI.'.$borroElCuil
+            : "Cambió el DNI de {$persona}.".$borroElCuil;
     }
 
     /**

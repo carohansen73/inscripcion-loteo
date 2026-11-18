@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
  *
  * Reglas (si no se cumplen, `PersonChangeNotAllowedException` con un mensaje para mostrar):
  *  - Solo se corrige a quien NO tiene cuenta: los datos de quien tiene cuenta son suyos y los cambia ella en "Tus datos".
- *  - Solo se pueden corregir el nombre, el apellido y la fecha de nacimiento. El DNI no se toca.
+ *  - Solo se pueden corregir el nombre, el apellido y la fecha de nacimiento. El DNI se corrige con `CambioDeDniService` (también para quien tiene cuenta).
  *
  * Cada corrección queda en la auditoría: quién, sobre qué persona (su número) y qué datos, nunca los valores.
  *

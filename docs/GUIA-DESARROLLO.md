@@ -95,7 +95,7 @@ Tabla `calls` (`opens_at`, `closes_at`, `follow_up_opens_at`, `follow_up_closes_
 
 ### Agregar un endpoint JSON (para el formulario con JavaScript)
 `routes/api.php`, dentro del grupo que ya tiene `auth:sanctum`, `verified` y `enabled`. Controller delgado + `FormRequest` + Service + Policy, igual que una ruta web; devolver JSON. Si el pedido trae `Accept: application/json`, Laravel responde los errores de validación como 422 con los errores por campo. Cada endpoint nuevo lleva su test en `tests/Feature/Api/`.
-En el `.env` local tiene que estar `SANCTUM_STATEFUL_DOMAINS` con el host de Laragon; si no, el navegador recibe 401.
+En el `.env` local tiene que estar `SANCTUM_STATEFUL_DOMAINS` con el host de Laragon; si no, el navegador recibe 401 y el sitio muestra "Tu sesión venció" aunque la sesión esté viva. Ojo con el puerto: si se abre con `php artisan serve` (`127.0.0.1:8000`), la lista tiene que llevar `127.0.0.1:8000` (con el puerto); `127.0.0.1` solo no alcanza. Después de cambiarlo: `php artisan config:clear`.
 
 ### Cómo está armado un paso del formulario (ejemplo: Identidad)
 Cada paso son siempre las mismas piezas, una por responsabilidad:
@@ -410,16 +410,27 @@ Pantalla `/admin/usuarios`, permiso `gestionar_usuarios` (solo el superadmin). `
 
 **Para agregar un permiso que se pueda dar suelto:** el `case` en `UserPermission` (seguir el comentario del archivo) con su `label()` y `descripcion()` (y `esSensible()` si toca el CBU). Aparece solo en la pantalla de permisos; no hace falta tocar la vista. Si no debe poder darse suelto, sumarlo a la exclusión de `asignables()`.
 
-### Personas (buscar a cualquiera y corregir un nombre o una fecha)
+### Personas (buscar a cualquiera y corregir un nombre, una fecha o el DNI)
 Pantalla de Sistema para quien atiende reclamos (permiso `gestionar_personas`, por usuario: no lo trae ningún rol salvo el superadmin). Sirve, sobre todo, para este caso: un alumno cargó mal la fecha de nacimiento de su madre y ella no puede registrarse porque no coincide. La administración busca su DNI, ve qué fecha figura y la corrige.
 
 | Quiero cambiar... | Dónde |
 |---|---|
 | La búsqueda (qué campos busca, cuántas por página) y qué se muestra de dónde aparece | `app/Services/GestionDePersonasService.php` (`buscar`, `apariciones`) |
 | Qué datos se pueden corregir | `GestionDePersonasService::CAMPOS_CORREGIBLES` y `app/Http/Requests/Admin/UpdatePersonRequest.php` |
+| Cómo se corrige un DNI mal escrito (cuándo puede la propia persona, qué mensajes, qué se borra) | `app/Services/CambioDeDniService.php`; el pedido, `Http/Requests/ChangeDniRequest.php` |
 | Las pantallas | `resources/views/admin/personas/index.blade.php` y `ver.blade.php`; controller `Admin/PeopleController.php`; rutas en `routes/web.php` (`/admin/personas`) |
 
-Reglas: sin escribir (3 caracteres o más) no se lista a nadie; solo se corrige a quien **no tiene cuenta** (los datos de quien tiene cuenta son suyos); el DNI nunca se cambia desde acá; no se muestran domicilio ni teléfono; el nombre del alumno y el enlace a la inscripción salen solo con el permiso `ver_inscripciones` y en las ya enviadas (los borradores no). Cada corrección queda en la auditoría (`AuditEvent::PersonaCorregida`) con el número de la persona y **qué** datos se corrigieron, nunca los valores. Tests: `tests/Feature/Admin/PersonasTest.php`.
+Reglas: sin escribir (3 caracteres o más) no se lista a nadie; solo se corrige a quien **no tiene cuenta** (los datos de quien tiene cuenta son suyos); el DNI se cambia en su propia sección (`CambioDeDniService::corregirPorAdministracion`), también para quien tiene cuenta, y no deja repetirlo; no se muestran domicilio ni teléfono; el nombre del alumno y el enlace a la inscripción salen solo con el permiso `ver_inscripciones` y en las ya enviadas (los borradores no). Cada corrección queda en la auditoría (`AuditEvent::PersonaCorregida`) con el número de la persona y **qué** datos se corrigieron, nunca los valores. Tests: `tests/Feature/Admin/PersonasTest.php`.
+
+### Corregir el DNI (la persona o la administración)
+El DNI es único y lleva su CUIL asociado, pero **los vínculos (familiares, inscripciones) son por id de persona**: cambiarlo no los rompe. Hay dos caminos, ambos en `app/Services/CambioDeDniService.php`:
+
+| Quién | Dónde | Reglas |
+|---|---|---|
+| **La propia persona** | Perfil, tarjeta "Tu DNI" (`ProfileController::updateDni`, ruta `profile.dni.update`, con límite de intentos) | Solo si **no envió ninguna inscripción** ni figura como familiar en una enviada (`puedeCambiarElPropio`). Si el DNI ya lo tiene otra persona, el mensaje es genérico (no revela qué DNI existen) |
+| **La administración** | Personas → "Corregir el DNI" (`Admin/PeopleController::updateDni`, ruta `admin.personas.dni`, permiso `gestionar_personas`) | En cualquier momento y también si tiene cuenta. Si el DNI ya lo tiene otra persona, avisa cuál (n.º) |
+
+Al cambiarlo se **borra el CUIL** (lleva el DNI adentro): se vuelve a cargar en el paso 1. Se audita (`AuditEvent::DniCambiado`: quién y por qué camino, sin los números). Para cambiar cuándo puede hacerlo la persona, `puedeCambiarElPropio`. Tests: `tests/Feature/CambioDeDniTest.php`.
 
 ### Dar un permiso a un usuario o a un rol
 - **A un rol, para siempre:** `UserPermission::paraRol()`. Después, `db:seed --class=RoleSeeder` en cada entorno.

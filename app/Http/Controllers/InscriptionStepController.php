@@ -9,6 +9,7 @@ use App\Enums\MaritalStatus;
 use App\Enums\Sex;
 use App\Models\Inscription;
 use App\Models\Institution;
+use App\Services\CambioDeDniService;
 use App\Services\EnvioService;
 use App\Services\InscriptionService;
 use App\Services\PasosService;
@@ -23,7 +24,7 @@ use Illuminate\View\View;
  */
 class InscriptionStepController extends Controller
 {
-    public function identity(Request $request, PasosService $pasos): View|RedirectResponse
+    public function identity(Request $request, PasosService $pasos, CambioDeDniService $cambioDeDni): View|RedirectResponse
     {
         if (Gate::denies('fill', Inscription::class)) {
             return redirect()->route('panel')->with('error', 'No tenés una inscripción abierta para completar.');
@@ -36,6 +37,8 @@ class InscriptionStepController extends Controller
             'maritalStatuses' => MaritalStatus::cases(),
             // La sección "Tus hijos" solo aparece si pidió una beca que los pida (Estudio).
             'pideHijos' => Gate::allows('cargarHijos', Inscription::class),
+            // El DNI se ve bloqueado en este paso: el aviso dice dónde corregirlo (el perfil, o escribir a la oficina).
+            'puedeCambiarElDni' => $cambioDeDni->puedeCambiarElPropio($request->user()->load('person')),
         ]);
     }
 

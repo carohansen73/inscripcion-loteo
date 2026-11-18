@@ -18,12 +18,6 @@
         @method('patch')
 
         <div>
-            <x-input-label for="dni" value="DNI" />
-            <x-text-input id="dni" type="text" class="mt-1 block w-full bg-gray-100" :value="$user->person?->document_number" disabled />
-            <p class="mt-1 text-sm text-gray-500">El DNI no se puede modificar. Si es incorrecto, comuníquese con la administración.</p>
-        </div>
-
-        <div>
             <x-input-label for="email" :value="__('Email')" />
             <x-text-input id="email" name="email" type="email" class="mt-1 block w-full" :value="old('email', $user->email)" required autocomplete="username" />
             <x-input-error class="mt-2" :messages="$errors->get('email')" />

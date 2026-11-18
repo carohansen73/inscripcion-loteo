@@ -7,7 +7,9 @@ use App\Exceptions\PersonChangeNotAllowedException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\PersonSearchRequest;
 use App\Http\Requests\Admin\UpdatePersonRequest;
+use App\Http\Requests\ChangeDniRequest;
 use App\Models\Person;
+use App\Services\CambioDeDniService;
 use App\Services\GestionDePersonasService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,7 +17,7 @@ use Illuminate\View\View;
 
 /**
  * Personas: buscar a cualquier persona cargada (también familiares sin cuenta), ver en qué inscripciones aparece y corregir
- * su nombre y fecha de nacimiento. Todas las rutas exigen el permiso `gestionar_personas` (ver routes/web.php). La
+ * su nombre, fecha de nacimiento y DNI. Todas las rutas exigen el permiso `gestionar_personas` (ver routes/web.php). La
  * lógica y las reglas están en `GestionDePersonasService`.
  */
 class PeopleController extends Controller
@@ -48,5 +50,19 @@ class PeopleController extends Controller
         }
 
         return redirect()->route('admin.personas.ver', $person)->with('status', 'Listo: guardamos los datos de la persona.');
+    }
+
+    /**
+     * Corrige el DNI de una persona (con o sin cuenta). Las reglas: CambioDeDniService.
+     */
+    public function updateDni(ChangeDniRequest $request, Person $person, CambioDeDniService $cambioDeDni): RedirectResponse
+    {
+        try {
+            $cambioDeDni->corregirPorAdministracion($request->user(), $person, $request->validated('dni'));
+        } catch (PersonChangeNotAllowedException $e) {
+            return back()->with('error', $e->getMessage())->withInput();
+        }
+
+        return redirect()->route('admin.personas.ver', $person)->with('status', 'Listo: cambiamos el DNI de la persona.');
     }
 }

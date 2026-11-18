@@ -16,12 +16,14 @@
             <fieldset class="grid gap-4 sm:grid-cols-2" disabled data-form-body>
                 <legend class="sr-only">Datos personales</legend>
 
-                <x-ui.field name="document_number" label="DNI">
-                    <x-ui.input id="document_number" name="document_number" disabled />
+                <x-ui.field name="document_number" label="DNI" :hint="$puedeCambiarElDni
+                    ? 'Es el DNI con el que te registraste. Si lo escribiste mal, corregilo en tu perfil (menú de arriba).'
+                    : 'Es el DNI con el que te registraste. Si está mal, escribinos a '.config('becas.mails.contacto').'.'">
+                    <x-ui.input id="document_number" name="document_number" bloqueado disabled />
                 </x-ui.field>
 
-                <x-ui.field name="email" label="Email de tu cuenta">
-                    <x-ui.input id="email" name="email" type="email" disabled />
+                <x-ui.field name="email" label="Email de tu cuenta" hint="Para cambiarlo, andá a tu perfil (menú de arriba).">
+                    <x-ui.input id="email" name="email" type="email" bloqueado disabled />
                 </x-ui.field>
 
                 <x-ui.field name="first_name" label="Nombre" required>
