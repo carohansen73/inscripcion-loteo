@@ -231,7 +231,7 @@ Todos los mails comparten el mismo marco (cabecera, pie y colores); cada uno sol
 
 - **Mail nuevo:** `php84 artisan make:mail NombreDelMail --markdown=emails.nombre-del-mail`, y en la vista usar `<x-mail::message>`, `<x-mail::panel>`, `<x-mail::button>` y `<x-mail::table>`. Así hereda el marco solo.
 - **Cola:** los mails de aviso al alumno implementan `ShouldQueue`: salen por la cola (`QUEUE_CONNECTION=database`). Hace falta un proceso `php84 artisan queue:work` corriendo (en local para ver el mail en el log; en el servidor, siempre, con supervisor). Sin worker, los mails se acumulan en la tabla `jobs`.
-- **Texto escrito por una persona** (consulta de contacto, observaciones): se pasa siempre escapado; ver cómo cita el mensaje `ContactInquiry::content()`.
+- **Texto escrito por una persona** (consulta de contacto, observaciones): se pasa siempre escapado **como HTML y como Markdown** (si no, un `[texto](http://...)` llega como enlace y `![](...)` como imagen): ver `ContactInquiry::escaparMarkdown()` y su test en `ContactTest`.
 - **Propiedades públicas del mailable:** pasan solas a la vista y pisan lo que se mande en `with`. Si un dato necesita limpiarse antes de mostrarse, que no sea público.
 - **Pendiente antes de publicar:** SMTP de `becas@tresarroyos.gov.ar` (`MAIL_*` del `.env`) y `MAIL_FROM_ADDRESS`.
 ### Cómo funciona pedir y darse de baja de una beca

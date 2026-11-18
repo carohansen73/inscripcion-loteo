@@ -4,14 +4,14 @@
 <x-mail::table>
 | | |
 |:--|:--|
-| **Nombre** | {{ $nombre }} |
-| **Email** | {{ $email }} |
-| **Teléfono (WhatsApp)** | {{ $telefono }} |
+| **Nombre** | {{ $nombreSeguro }} |
+| **Email** | {{ $emailSeguro }} |
+| **Teléfono (WhatsApp)** | {{ $telefonoSeguro }} |
 </x-mail::table>
 
 ## Mensaje
 
 {!! $mensajeCitado !!}
 
-Podés responder este mail para contestarle a {{ $nombre }}.
+Podés responder este mail para contestarle a {{ $nombreSeguro }}.
 </x-mail::message>

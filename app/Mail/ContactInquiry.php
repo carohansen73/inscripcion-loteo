@@ -46,15 +46,30 @@ class ContactInquiry extends Mailable
      */
     public function content(): Content
     {
-        // El mensaje se cita línea por línea (escapado), para que lo escrito por quien consulta no se interprete como formato.
+        // Lo escrito por quien consulta se escapa también como Markdown (no solo como HTML): si no, un
+        // [texto](http://...) llegaría como enlace clickeable o una imagen se cargaría sola al abrir el mail.
+        // El mensaje se cita línea por línea.
         $citado = collect(preg_split('/\R/', $this->mensaje))
-            ->map(fn (string $linea) => '> '.e($linea))
+            ->map(fn (string $linea) => '> '.$this->escaparMarkdown(e($linea)))
             ->implode("\n");
 
         return new Content(
             markdown: 'emails.contact-inquiry',
-            with: ['mensajeCitado' => $citado],
+            with: [
+                'mensajeCitado' => $citado,
+                'nombreSeguro' => $this->escaparMarkdown($this->nombre),
+                'emailSeguro' => $this->escaparMarkdown($this->email),
+                'telefonoSeguro' => $this->escaparMarkdown($this->telefono),
+            ],
         );
+    }
+
+    /**
+     * Antepone una barra a los caracteres que Markdown interpretaría (enlaces, imágenes, listas, tablas, énfasis).
+     */
+    private function escaparMarkdown(string $texto): string
+    {
+        return preg_replace('/([\\\\`*_{}\[\]()#+\-.!|~>])/', '\\\\$1', $texto);
     }
 
     /**
