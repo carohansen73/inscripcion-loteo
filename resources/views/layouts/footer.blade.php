@@ -1,5 +1,5 @@
 <!-- ── FOOTER ── -->
-<footer class="bg-neutral-950 border-t border-neutral-900 px-6 md:px-16 py-5">
+<footer class="bg-neutral-950 border-t border-neutral-900 px-5 md:px-16 py-5">
     <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-4">
 
         <!-- Logo -->

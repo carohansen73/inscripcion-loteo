@@ -31,7 +31,7 @@
         <div class="min-h-screen bg-slate-50 flex flex-col">
 
             <nav class="bg-white border-b border-gray-100">
-                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center">
+                <div class="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 h-16 flex items-center">
                     <a href="{{ url('/') }}" aria-label="Ir al inicio">
                         <x-application-logo class="block h-9 w-auto fill-current text-gray-800" />
                     </a>
@@ -42,7 +42,7 @@
                 <div class="absolute inset-0 hero-grid opacity-20" aria-hidden="true"></div>
                 <div class="hero-blur hero-blur-1" aria-hidden="true"></div>
 
-                <div class="relative z-10 w-full max-w-5xl mx-auto px-6 py-12 md:py-20 grid md:grid-cols-2 gap-10 md:gap-16 items-center">
+                <div class="relative z-10 w-full max-w-5xl mx-auto px-5 sm:px-6 py-12 md:py-20 grid md:grid-cols-2 gap-10 md:gap-16 items-center">
 
                     <div class="relative flex justify-center items-center">
                         {{-- Mancha orgánica clarita detrás de la ilustración (índigo-100). Es irregular a propósito y está dibujada para esta ilustración: sube arriba a la izquierda (a la altura del triángulo), baja hacia la derecha y es más ancha abajo (donde está la persona).

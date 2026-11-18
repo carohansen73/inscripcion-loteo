@@ -222,6 +222,9 @@ h1{
 
 @media (max-width: 768px) {
 
-    //
+    // La mancha de color del hero está pensada para pantallas grandes: en celular se sale de la pantalla.
+    .hero-blob {
+        display: none;
+    }
 
 }

@@ -4,7 +4,7 @@
     'subtitle' => null,
 ])
 
-<div {{ $attributes->merge(['class' => 'max-w-5xl mx-auto text-center p-4']) }}>
+<div {{ $attributes->merge(['class' => 'max-w-5xl mx-auto text-center px-5 py-4']) }}>
     <h2 class="font-display text-3xl font-black text-slate-800 mb-3">{{ $title }}</h2>
 
     @if ($subtitle)

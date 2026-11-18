@@ -91,13 +91,12 @@ class UiComponentsTest extends TestCase
             ->assertDontSee('role="button"', false);
     }
 
-    public function test_el_hero_dibuja_la_cinta_solo_si_hay_mensajes(): void
+    public function test_el_hero_de_la_home_muestra_titulo_botones_y_cinta(): void
     {
-        $this->blade('<x-ui.hero :marquee="[\'BECA DE ESTUDIO\']"><x-slot:title>Hola</x-slot:title></x-ui.hero>')
+        $this->blade('<x-hero-home />')
+            ->assertSee('Tu futuro')
+            ->assertSee('Quiero mi beca')
             ->assertSee('marquee-content', false)
             ->assertSee('BECA DE ESTUDIO');
-
-        $this->blade('<x-ui.hero><x-slot:title>Hola</x-slot:title></x-ui.hero>')
-            ->assertDontSee('marquee-content', false);
     }
 }

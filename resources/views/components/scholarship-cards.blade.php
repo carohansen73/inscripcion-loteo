@@ -9,7 +9,7 @@
         title="¿Qué trámite necesitás realizar?"
         subtitle="Seleccioná la opción que corresponda a tu situación actual. El proceso es rápido y guiado paso a paso" />
 
-    <div class="my-6 grid grid-cols-12 gap-4 px-12">
+    <div class="my-6 grid grid-cols-12 gap-4 px-5 sm:px-12">
         @foreach ($cards as $card)
             @php($look = config('becas.cards.'.$card->key))
 

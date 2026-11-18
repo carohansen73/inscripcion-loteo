@@ -8,8 +8,9 @@
     <div class="w-10 h-10 rounded-full bg-neutral-900 border border-neutral-800 flex items-center justify-center shrink-0">
         {{ $slot }}
     </div>
-    <div>
+    {{-- min-w-0 y break-words: un mail largo se parte en vez de salirse de la pantalla en celular. --}}
+    <div class="min-w-0">
         <p class="text-xs text-neutral-500 mb-0.5">{{ $label }}</p>
-        <p class="text-sm font-semibold text-neutral-200">{{ $value }}</p>
+        <p class="text-sm font-semibold text-neutral-200 break-words">{{ $value }}</p>
     </div>
 </div>

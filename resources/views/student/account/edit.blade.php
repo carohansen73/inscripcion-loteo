@@ -10,7 +10,7 @@
        atributo data-faltan de cada opción del desplegable.
 --}}
 <x-app-layout>
-    <x-ui.section class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <x-ui.section class="max-w-3xl mx-auto px-5 sm:px-6 lg:px-8 py-10">
         <a href="{{ route('panel') }}" class="text-sm text-brand underline">&larr; Volver a Mi panel</a>
 
         <h1 class="mt-4 text-3xl font-bold text-slate-800">Mi cuenta de cobro</h1>
