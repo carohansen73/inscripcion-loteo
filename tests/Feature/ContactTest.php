@@ -25,6 +25,28 @@ class ContactTest extends TestCase
         ], $override);
     }
 
+    public function test_la_home_muestra_telefono_whatsapp_horario_y_mail_de_la_configuracion(): void
+    {
+        $this->withoutVite();
+
+        $this->get('/')
+            ->assertSee('2983-555555')
+            ->assertSee('2983-444444')
+            ->assertSee('Lunes a viernes de 9 a 17 hs')
+            ->assertSee('becas@tresarroyos.gov.ar');
+    }
+
+    public function test_si_un_dato_de_contacto_queda_vacio_no_se_muestra_esa_linea(): void
+    {
+        $this->withoutVite();
+        config(['becas.datos_de_contacto.whatsapp' => '', 'becas.datos_de_contacto.horario' => null]);
+
+        $this->get('/')
+            ->assertDontSee('2983-444444')
+            ->assertDontSee('Horario de atención')
+            ->assertSee('Llamanos');
+    }
+
     public function test_la_consulta_se_manda_por_mail_con_el_nombre_en_el_asunto(): void
     {
         Mail::fake();

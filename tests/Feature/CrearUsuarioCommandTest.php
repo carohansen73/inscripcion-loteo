@@ -43,7 +43,7 @@ class CrearUsuarioCommandTest extends TestCase
             '--nombre' => 'Laura',
             '--apellido' => 'Gómez',
         ])
-            ->expectsQuestion('Clave (mínimo 12 caracteres, con mayúsculas, minúsculas y números)', $clave)
+            ->expectsQuestion('Clave (mínimo 8 caracteres)', $clave)
             ->expectsQuestion('Repetí la clave', $repetida);
     }
 
@@ -106,7 +106,7 @@ class CrearUsuarioCommandTest extends TestCase
             ->expectsQuestion('DNI (solo números)', '30.111.222')
             ->expectsQuestion('Nombre', 'Laura')
             ->expectsQuestion('Apellido', 'Gómez')
-            ->expectsQuestion('Clave (mínimo 12 caracteres, con mayúsculas, minúsculas y números)', self::CLAVE)
+            ->expectsQuestion('Clave (mínimo 8 caracteres)', self::CLAVE)
             ->expectsQuestion('Repetí la clave', self::CLAVE)
             ->assertSuccessful();
 
@@ -129,27 +129,20 @@ class CrearUsuarioCommandTest extends TestCase
     public function test_no_crea_nada_si_las_dos_claves_no_coinciden(): void
     {
         $this->artisan('becas:crear-usuario', ['email' => 'laura@tresarroyos.gov.ar', '--rol' => 'superadmin', '--dni' => '30111222', '--nombre' => 'Laura', '--apellido' => 'Gómez'])
-            ->expectsQuestion('Clave (mínimo 12 caracteres, con mayúsculas, minúsculas y números)', self::CLAVE)
+            ->expectsQuestion('Clave (mínimo 8 caracteres)', self::CLAVE)
             ->expectsQuestion('Repetí la clave', 'OtraClave2026X')
-            ->expectsQuestion('Clave (mínimo 12 caracteres, con mayúsculas, minúsculas y números)', self::CLAVE)
+            ->expectsQuestion('Clave (mínimo 8 caracteres)', self::CLAVE)
             ->expectsQuestion('Repetí la clave', 'OtraClave2026X')
-            ->expectsQuestion('Clave (mínimo 12 caracteres, con mayúsculas, minúsculas y números)', self::CLAVE)
+            ->expectsQuestion('Clave (mínimo 8 caracteres)', self::CLAVE)
             ->expectsQuestion('Repetí la clave', 'OtraClave2026X')
             ->assertFailed();
 
         $this->assertDatabaseCount('users', 0);
     }
 
-    public function test_rechaza_una_clave_floja(): void
+    public function test_rechaza_una_clave_de_menos_de_8_caracteres(): void
     {
-        $this->crear('laura@tresarroyos.gov.ar', clave: 'corta', repetida: 'corta')->assertFailed();
-
-        $this->assertDatabaseCount('users', 0);
-    }
-
-    public function test_rechaza_una_clave_sin_mayusculas_ni_numeros(): void
-    {
-        $this->crear('laura@tresarroyos.gov.ar', clave: 'clavesolominusculas', repetida: 'clavesolominusculas')->assertFailed();
+        $this->crear('laura@tresarroyos.gov.ar', clave: 'Corta12', repetida: 'Corta12')->assertFailed();
 
         $this->assertDatabaseCount('users', 0);
     }

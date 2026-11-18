@@ -216,3 +216,12 @@ Route::middleware('auth')->group(function () {
 });
 
 require __DIR__.'/auth.php';
+
+/*
+ * Solo en tu máquina (APP_ENV=local): /errores/404, /errores/429, /errores/500... para ver y retocar las pantallas de
+ * error de resources/views/errors/ sin tener que provocar el error. En el servidor esta ruta no existe.
+ */
+if (app()->environment('local')) {
+    Route::get('/errores/{codigo}', fn (int $codigo) => abort($codigo, headers: $codigo === 429 ? ['Retry-After' => 3000] : []))
+        ->whereNumber('codigo');
+}

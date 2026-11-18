@@ -34,6 +34,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Datos de contacto de la home
+    |--------------------------------------------------------------------------
+    |
+    | Lo que se muestra en la sección "¿Necesitás ayuda?" (resources/views/components/contact-form.blade.php).
+    | Se cambian en el .env: BECAS_TELEFONO, BECAS_WHATSAPP y BECAS_HORARIO. El mail es `mails.contacto` (de arriba).
+    | Si un dato queda vacío en el .env, esa línea no se muestra.
+    |
+    */
+
+    'datos_de_contacto' => [
+        'telefono' => env('BECAS_TELEFONO', '2983-555555'),
+        'whatsapp' => env('BECAS_WHATSAPP', '2983-555555'),
+        'horario' => env('BECAS_HORARIO', 'Lunes a viernes de 9 a 17 hs'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Documentos subidos
     |--------------------------------------------------------------------------
     |

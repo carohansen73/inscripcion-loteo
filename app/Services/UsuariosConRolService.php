@@ -129,11 +129,11 @@ class UsuariosConRolService
     }
 
     /**
-     * Las cuentas del panel ven datos de todos los alumnos: la clave tiene que ser más fuerte que la de un alumno.
+     * Misma regla que la clave de un alumno (`Password::defaults()`, 8 caracteres): se cambia en un solo lugar.
      */
     public function reglaDeClave(): Password
     {
-        return Password::min(12)->letters()->mixedCase()->numbers();
+        return Password::defaults();
     }
 
     /**

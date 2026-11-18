@@ -449,8 +449,13 @@ Migración nueva → `$fillable` del modelo → `FormRequest` (validación) → 
 ### Cambiar textos, imágenes o colores de las tarjetas
 `config/becas.php` → `cards`. Los estados ("Abre el...", "Ver estado") salen de `HomeCardsService` y `ScholarshipStatus`.
 
+### Pantallas de error
+Las páginas de error (404, 403, 429, 500...) están en `resources/views/errors/`, una por código, todas sobre el componente `resources/views/components/error-page.blade.php` (el diseño: cabecera, la ilustración a la izquierda —`components/illustrations/error.blade.php`, la misma para todas— y a la derecha el título con el código, el mensaje y los botones; el código, el título, el mensaje y los botones cambian por pantalla). Laravel las usa solo según el código HTTP, así que no hay que registrar nada. Para **cambiar el diseño de todas**, se toca `error-page.blade.php`; para **cambiar el texto de una**, su archivo. Para **agregar otra** (por ejemplo 405), copiar `404.blade.php` y cambiar el código y los textos; las que no tienen archivo propio usan `4xx.blade.php` o `5xx.blade.php`. El componente es una página completa e independiente de `layouts.app` (no usa sesión ni base de datos: un error puede venir de ahí) y no debe mostrar detalles técnicos. Para verlas en tu máquina (APP_ENV=local): `/errores/404`, `/errores/429`, `/errores/500`, etc. (ruta que solo existe en local). Con `APP_DEBUG=true`, los errores 500 reales muestran la pantalla de depuración de Laravel y no la nuestra; las demás sí. Tests: `tests/Feature/PantallasDeErrorTest.php`.
+
 ### Destinatario del formulario de contacto
-El mail de la oficina es **uno solo**: `BECAS_MAIL_CONTACTO` del `.env` (se lee en `config/becas.php` → `mails.contacto`, con `becas@tresarroyos.gov.ar` por defecto). Lo usan `ContactoController` (a quién le llega la consulta), la sección de contacto de la home y el aviso del registro. Para cambiarlo, solo el `.env` (en `phpunit.xml` está fijo para que los tests no dependan del `.env`). Test: `tests/Feature/ContactTest.php`.
+El mail de la oficina es **uno solo**: `BECAS_MAIL_CONTACTO` del `.env` (se lee en `config/becas.php` → `mails.contacto`, con `becas@tresarroyos.gov.ar` por defecto). Lo usan `ContactoController` (a quién le llega la consulta), la sección de contacto de la home y el aviso del registro. Para cambiarlo, solo el `.env` (en `phpunit.xml` está fijo para que los tests no dependan del `.env`).
+
+El **teléfono, el WhatsApp y el horario de atención** de la sección de contacto salen igual del `.env` (`BECAS_TELEFONO`, `BECAS_WHATSAPP`, `BECAS_HORARIO` → `config/becas.php`, `datos_de_contacto`) y se muestran en `resources/views/components/contact-form.blade.php`. Si uno queda vacío, esa línea no se muestra. Para agregar otro dato: variable en `.env.example` y `phpunit.xml`, clave en `config/becas.php` y una línea más en la vista. Test: `tests/Feature/ContactTest.php`.
 
 ## Reglas que conviene respetar
 

@@ -97,7 +97,7 @@ class CrearUsuario extends Command
     private function pedirClave(): ?string
     {
         for ($intento = 1; $intento <= self::INTENTOS_DE_CLAVE; $intento++) {
-            $clave = (string) $this->secret('Clave (mínimo 12 caracteres, con mayúsculas, minúsculas y números)');
+            $clave = (string) $this->secret('Clave (mínimo 8 caracteres)');
 
             if ($clave === (string) $this->secret('Repetí la clave')) {
                 return $clave;
