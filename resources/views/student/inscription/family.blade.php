@@ -52,7 +52,7 @@
 
                     <div data-seccion-ausencia hidden>
                         <x-ui.field name="absence_reason" label="Motivo" required
-                                    hint="Más adelante te vamos a pedir un documento que lo acredite.">
+                                    hint="Abajo te pedimos el documento que lo acredita.">
                             <x-ui.select id="absence_reason" name="absence_reason">
                                 <option value="">Seleccioná una opción</option>
                                 @foreach ($motivos as $motivo)

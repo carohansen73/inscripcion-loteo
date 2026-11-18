@@ -21,6 +21,7 @@ use Illuminate\Validation\ValidationException;
  * API de los documentos de la inscripción. Cada archivo se envía solo, aparte del "Guardar" del paso.
  *
  * GET    /api/inscription/documents?step=identidad  → qué documentos se piden (en ese paso) y cuáles ya están
+ *        (en madre y padre, `&ausente=1` o `0` pide lo que corresponde si el desplegable estuviera en ese valor)
  * POST   /api/inscription/documents                 → sube uno (campos: key, archivo)
  * DELETE /api/inscription/documents/{document}      → saca uno
  */
@@ -30,12 +31,16 @@ class DocumentsController extends Controller
     {
         Gate::authorize('fill', Inscription::class);
 
-        $datos = $peticion->validate(['step' => ['nullable', Rule::enum(FormStep::class)]]);
+        $datos = $peticion->validate([
+            'step' => ['nullable', Rule::enum(FormStep::class)],
+            'ausente' => ['nullable', 'boolean'],
+        ]);
 
         $paso = isset($datos['step']) ? FormStep::from($datos['step']) : null;
+        $ausente = isset($datos['ausente']) ? (bool) $datos['ausente'] : null;
 
         return DocumentRequestResource::collection(
-            $documentos->pedidos($inscripciones->currentFor($peticion->user()), $paso),
+            $documentos->pedidos($inscripciones->currentFor($peticion->user()), $paso, $ausente),
         );
     }
 

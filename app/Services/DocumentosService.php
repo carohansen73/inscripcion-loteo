@@ -38,6 +38,11 @@ use Throwable;
  *  - un documento permanente (DNI, plan de estudios) ya subido no se vuelve a pedir; los anuales
  *    (constancias, recibos) se piden en cada inscripción.
  *
+ * En el paso de madre o de padre, mientras el alumno todavía no guardó, la pantalla pide los documentos "como si"
+ * hubiera elegido ausente (o presente) en el desplegable: `$ausente` de `pedidos()`. Así el pedido cambia en el acto,
+ * sin esperar a "Guardar y continuar". La clave del comprobante no depende de que esté guardado, por eso el archivo que
+ * se elija antes sirve después de guardar.
+ *
  * El comprobante de ausencia queda a nombre del alumno (el ausente no tiene persona cargada) y por eso
  * `documents.subject` distingue el de la madre del del padre.
  *
@@ -61,11 +66,14 @@ class DocumentosService
      * Los documentos que se piden en la inscripción (opcionalmente solo los de un paso), con el
      * vigente de cada uno si ya se subió.
      *
+     * `$ausente` solo se usa en el paso de madre o de padre: pide los documentos como si esa persona estuviera
+     * ausente (true) o presente (false), aunque todavía no se haya guardado. Con null, lo que está guardado.
+     *
      * @return Collection<int, PedidoDeDocumento>
      */
-    public function pedidos(Inscription $inscripcion, ?FormStep $paso = null): Collection
+    public function pedidos(Inscription $inscripcion, ?FormStep $paso = null, ?bool $ausente = null): Collection
     {
-        $pedidos = $this->pedidosSinDocumento($inscripcion, $paso);
+        $pedidos = $this->pedidosSinDocumento($inscripcion, $paso, $ausente);
 
         $vigentes = $this->documentosVigentes($inscripcion, $pedidos);
 
@@ -228,8 +236,11 @@ class DocumentosService
      *
      * @return Collection<int, PedidoDeDocumento>
      */
-    private function pedidosSinDocumento(Inscription $inscripcion, ?FormStep $paso): Collection
+    private function pedidosSinDocumento(Inscription $inscripcion, ?FormStep $paso, ?bool $ausente = null): Collection
     {
+        // Solo tiene sentido en el paso de madre o de padre (en el de Transporte no se puede estar ausente).
+        $ausente = in_array($paso, [FormStep::Madre, FormStep::Padre], true) ? $ausente : null;
+
         $becas = $inscripcion->scholarships
             ->filter(fn ($pedida) => $pedida->status->isRequested())
             ->pluck('scholarship_id');
@@ -250,7 +261,7 @@ class DocumentosService
         $pedidos = [];
 
         foreach ($requisitos as $requisito) {
-            foreach ($this->destinatarios($inscripcion, $requisito) as [$persona, $sujeto, $habilitado]) {
+            foreach ($this->destinatarios($inscripcion, $requisito, $ausente) as [$persona, $sujeto, $habilitado]) {
                 $clave = $requisito->document_type_id.':'.$sujeto->value.':'.($persona?->id ?? 0);
 
                 // Si dos becas piden lo mismo se pide una vez; basta que una lo exija para que sea obligatorio.
@@ -295,7 +306,7 @@ class DocumentosService
      *
      * @return list<array{0: ?Person, 1: DocumentSubject, 2: bool}>
      */
-    private function destinatarios(Inscription $inscripcion, DocumentRequirement $requisito): array
+    private function destinatarios(Inscription $inscripcion, DocumentRequirement $requisito, ?bool $ausente = null): array
     {
         $alumno = $inscripcion->applicant;
 
@@ -326,15 +337,21 @@ class DocumentosService
 
         $esComprobante = $requisito->documentType->code === self::COMPROBANTE_DE_AUSENCIA;
 
-        if ($miembro === null) {
-            return $esComprobante ? [] : [[null, $requisito->subject, false]];
-        }
+        // Lo que la pantalla está mostrando ($ausente) manda sobre lo guardado.
+        $estaAusente = $ausente ?? ($miembro !== null && $miembro->is_absent);
 
-        if ($miembro->is_absent) {
+        if ($estaAusente) {
             return $esComprobante ? [[$alumno, $requisito->subject, true]] : [];
         }
 
-        return $esComprobante ? [] : [[$miembro->person, $requisito->subject, $miembro->person !== null]];
+        if ($esComprobante) {
+            return [];
+        }
+
+        // Si todavía no se cargó a esa persona, el pedido se muestra pero no se puede subir hasta guardar sus datos.
+        $persona = $miembro?->person;
+
+        return [[$persona, $requisito->subject, $persona !== null]];
     }
 
     /**

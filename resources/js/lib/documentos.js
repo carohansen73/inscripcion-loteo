@@ -11,6 +11,7 @@
  * Uso desde el JS de un paso (ver paso-estudios.js):
  *     const documentos = iniciarDocumentos(formulario.querySelector('[data-documentos]'));
  *     documentos.cargar();                                  // al abrir el paso
+ *     documentos.cargar({ ausente: true });                 // madre/padre: el desplegable cambió (ver abajo)
  *     // al guardar:
  *     const antes = documentos.claves();                    // antes de guardar los datos
  *     await http.put(...);                                  // se guardan los datos del paso
@@ -20,6 +21,10 @@
  * Por qué se mira "antes": al guardar los datos pueden aparecer documentos nuevos (los de una madre
  * recién cargada, el DNI de un hijo nuevo, el comprobante de ausencia). Si quedan obligatorios sin
  * subir, se avisa una vez antes de dejar pasar al alumno.
+ *
+ * En madre y padre, al cambiar "¿Querés cargar los datos de esta persona?" se vuelve a pedir la lista con
+ * `cargar({ ausente })`: el servidor devuelve lo que corresponde si ya estuviera guardado así (el comprobante de
+ * ausencia en lugar de los documentos de la persona), y todo se guarda y se sube con un solo "Guardar y continuar".
  *
  * Dónde tocar:
  *  - Qué se pide en cada paso: el servidor (DocumentosService), no este archivo.
@@ -40,6 +45,10 @@ export function iniciarDocumentos(seccion) {
     /** Errores de la última subida, por clave del pedido. */
     const errores = new Map();
     let pedidosActuales = [];
+    /** Solo madre/padre: lo que muestra el desplegable de ausencia (true, false) o null si no se usa. */
+    let ausente = null;
+    /** Para ignorar la respuesta de un pedido viejo si el alumno cambió el desplegable varias veces seguidas. */
+    let ultimoPedido = 0;
 
     return { cargar, claves, despuesDeGuardar };
 
@@ -48,10 +57,24 @@ export function iniciarDocumentos(seccion) {
         return pedidosActuales.map((pedido) => pedido.key);
     }
 
-    /** Trae lo que se pide en este paso y lo dibuja. */
-    async function cargar() {
+    /**
+     * Trae lo que se pide en este paso y lo dibuja. Con `{ ausente }` (madre/padre) pide lo que corresponde según el
+     * desplegable, aunque todavía no se haya guardado; esa elección se recuerda para las próximas cargas.
+     */
+    async function cargar(opciones) {
+        if (opciones && 'ausente' in opciones) {
+            ausente = opciones.ausente;
+        }
+
+        const consulta = ausente === null ? '' : `&ausente=${ausente ? 1 : 0}`;
+        const numeroDePedido = ++ultimoPedido;
+
         try {
-            const { data } = await http.get(`${urlApi}?step=${paso}`);
+            const { data } = await http.get(`${urlApi}?step=${paso}${consulta}`);
+
+            if (numeroDePedido !== ultimoPedido) {
+                return;
+            }
 
             pedidosActuales = data;
             dibujar();

@@ -40,7 +40,11 @@ function iniciarFamiliar(formulario) {
     cargarDatos();
     documentos.cargar();
 
-    selectorAusencia?.addEventListener('change', mostrarSeccionQueCorresponde);
+    // Al elegir "No, no la puedo cargar" (o volver a "Sí") cambia todo el pedido en el acto: los datos y los documentos.
+    selectorAusencia?.addEventListener('change', () => {
+        mostrarSeccionQueCorresponde();
+        documentos.cargar({ ausente: selectorAusencia.value === '1' });
+    });
 
     // El botón es de tipo submit: así Enter dentro de un campo también guarda.
     formulario.addEventListener('submit', (evento) => {

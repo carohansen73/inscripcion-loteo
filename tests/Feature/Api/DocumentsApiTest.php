@@ -194,6 +194,71 @@ class DocumentsApiTest extends TestCase
         $this->assertTrue($pedidos[0]['enabled']);
     }
 
+    /** Pide la lista como si el desplegable de ausencia estuviera en ese valor, sin guardar nada. */
+    private function pedidosComoSiEstuviera(string $paso, int $ausente): array
+    {
+        return $this->actingAs($this->usuario)->getJson(self::URL.'?step='.$paso.'&ausente='.$ausente)->assertOk()->json('data');
+    }
+
+    public function test_al_elegir_ausente_sin_guardar_se_pide_ya_el_comprobante_en_lugar_de_los_documentos_de_la_madre(): void
+    {
+        $this->pedirBeca('study');
+
+        // Todavía no se guardó nada de la madre: se piden sus documentos (sin poder subirlos aún).
+        $comoPresente = collect($this->pedidosComoSiEstuviera('madre', 0));
+        $this->assertCount(3, $comoPresente);
+        $this->assertStringNotContainsString('inexistencia', $comoPresente->pluck('name')->implode(' '));
+
+        // Al elegir "no la puedo cargar", cambia en el acto: un solo pedido, el comprobante, obligatorio.
+        $comoAusente = collect($this->pedidosComoSiEstuviera('madre', 1));
+        $this->assertCount(1, $comoAusente);
+        $this->assertStringContainsString('inexistencia', $comoAusente[0]['name']);
+        $this->assertTrue($comoAusente[0]['required']);
+        $this->assertTrue($comoAusente[0]['enabled']);
+    }
+
+    public function test_el_comprobante_tiene_la_misma_clave_antes_y_despues_de_guardar_asi_el_archivo_elegido_antes_se_sube(): void
+    {
+        $this->pedirBeca('study');
+
+        $claveAntes = $this->pedidosComoSiEstuviera('madre', 1)[0]['key'];
+
+        HouseholdMember::factory()->absent()->create([
+            'inscription_id' => $this->inscripcion()->id,
+            'relationship' => HouseholdRelationship::Madre,
+        ]);
+
+        $this->assertSame($claveAntes, $this->pedidosDe('madre')[0]['key']);
+        $this->subir($claveAntes)->assertCreated();
+    }
+
+    public function test_lo_que_muestra_el_desplegable_manda_sobre_lo_guardado(): void
+    {
+        $this->pedirBeca('study');
+        $madre = Person::factory()->create();
+        HouseholdMember::factory()->create([
+            'inscription_id' => $this->inscripcion()->id,
+            'relationship' => HouseholdRelationship::Madre,
+            'person_id' => $madre->id,
+        ]);
+
+        // Guardada como presente, y la pantalla ya muestra "ausente": se pide el comprobante.
+        $this->assertCount(1, $this->pedidosComoSiEstuviera('madre', 1));
+        $this->assertStringContainsString('inexistencia', $this->pedidosComoSiEstuviera('madre', 1)[0]['name']);
+
+        // Sin el parámetro se ve lo guardado: los documentos de la madre.
+        $this->assertCount(3, $this->pedidosDe('madre'));
+    }
+
+    public function test_el_parametro_ausente_se_ignora_fuera_de_madre_y_padre_y_tiene_que_ser_valido(): void
+    {
+        $this->pedirBeca('study');
+
+        $this->assertSame($this->pedidosDe('identidad'), $this->pedidosComoSiEstuviera('identidad', 1));
+
+        $this->actingAs($this->usuario)->getJson(self::URL.'?step=madre&ausente=quizas')->assertUnprocessable()->assertJsonValidationErrors('ausente');
+    }
+
     public function test_los_comprobantes_de_madre_y_padre_ausentes_no_se_confunden(): void
     {
         $this->pedirBeca('study');
