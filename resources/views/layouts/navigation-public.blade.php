@@ -2,7 +2,7 @@
     <div class="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
         <div class="flex justify-between items-center h-16">
             <a href="{{ route('home') }}">
-                <x-application-logo class="block h-9 w-auto fill-current text-gray-800" />
+                <x-brand-logo />
             </a>
 
             <div class="flex items-center gap-3">

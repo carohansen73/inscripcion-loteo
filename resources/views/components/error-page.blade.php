@@ -33,7 +33,7 @@
             <nav class="bg-white border-b border-gray-100">
                 <div class="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 h-16 flex items-center">
                     <a href="{{ url('/') }}" aria-label="Ir al inicio">
-                        <x-application-logo class="block h-9 w-auto fill-current text-gray-800" />
+                        <x-brand-logo />
                     </a>
                 </div>
             </nav>

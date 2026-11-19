@@ -44,4 +44,9 @@
             </x-primary-button>
         </div>
     </form>
+
+    <p class="mt-6 border-t border-gray-100 pt-4 text-center text-sm text-gray-600">
+        ¿Todavía no tenés cuenta?
+        <a href="{{ route('register') }}" class="font-semibold text-brand-strong hover:underline">Registrate</a>
+    </p>
 </x-guest-layout>
