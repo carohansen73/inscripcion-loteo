@@ -25,6 +25,15 @@
                             </div>
                         @endforeach
                     </dl>
+
+                    {{-- Las que el alumno corrigió y están esperando que alguien las vuelva a revisar. --}}
+                    @if ($beca['corregidas'] > 0 && $beca['ruta'])
+                        <a href="{{ route($beca['ruta'], ['estado' => 'en_revision', 'corregida' => 'si']) }}"
+                           class="mt-4 flex items-center justify-between rounded-xl bg-indigo-50 px-4 py-3 text-sm font-medium text-brand-strong hover:bg-indigo-100">
+                            <span>{{ $beca['corregidas'] }} {{ $beca['corregidas'] === 1 ? 'corregida por el alumno' : 'corregidas por el alumno' }}, esperando revisión</span>
+                            <span aria-hidden="true">→</span>
+                        </a>
+                    @endif
                 </section>
             @endforeach
         </div>

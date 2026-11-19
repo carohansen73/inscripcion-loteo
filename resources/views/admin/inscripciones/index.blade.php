@@ -5,6 +5,7 @@
     Los botones de arriba filtran por estado y muestran cuántas hay.
     Dónde tocar: columnas y filtros acá; la consulta en App\Services\BandejaService.
 --}}
+@use('App\Enums\ScholarshipStatus')
 @use('App\Enums\ScholarshipType')
 
 <x-admin-layout :titulo="'Inscripciones · '.$beca->name">
@@ -79,6 +80,14 @@
             </x-ui.select>
         </div>
 
+        <div>
+            <label for="corregida" class="mb-1 block text-xs font-medium text-slate-600">Correcciones</label>
+            <x-ui.select id="corregida" name="corregida">
+                <option value="">Todas</option>
+                <option value="si" @selected(($filtros['corregida'] ?? null) === 'si')>Corregidas por el alumno</option>
+            </x-ui.select>
+        </div>
+
         <div class="flex items-end gap-2">
             <x-ui.button type="submit">Filtrar</x-ui.button>
             @if ($filtros !== [])
@@ -90,6 +99,12 @@
     @if ($errors->any())
         <p role="alert" class="mb-6 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{{ $errors->first() }}</p>
     @endif
+
+    <p class="mb-3 text-xs text-slate-600">
+        <span class="mr-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-amber-100 font-bold text-amber-800" aria-hidden="true">!</span>
+        Tiene documentos rechazados y falta pedirle al alumno que los corrija.
+        <x-ui.badge tone="brand">Corregida</x-ui.badge> El alumno volvió a enviar después de las correcciones.
+    </p>
 
     <div class="overflow-x-auto rounded-2xl bg-white shadow-sm">
         <table class="min-w-full text-left text-sm">
@@ -121,7 +136,16 @@
                         @if ($tipo === ScholarshipType::Estudio)
                             <td class="px-4 py-3">{{ $inscripcion->career ?? '—' }}</td>
                         @endif
-                        <td class="whitespace-nowrap px-4 py-3"><x-ui.badge :tone="$fila->status->tone()">{{ $fila->status->label() }}</x-ui.badge></td>
+                        <td class="whitespace-nowrap px-4 py-3">
+                            <x-ui.badge :tone="$fila->status->tone()">{{ $fila->status->label() }}</x-ui.badge>
+                            @if ($fila->status === ScholarshipStatus::EnRevision && $fila->corrected_at)
+                                <x-ui.badge tone="brand">Corregida</x-ui.badge>
+                            @endif
+                            @if ($fila->hay_rechazados)
+                                <span title="Tiene documentos rechazados: falta pedir correcciones al alumno"
+                                      class="ml-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-amber-100 text-xs font-bold text-amber-800">!<span class="sr-only"> Tiene documentos rechazados: falta pedir correcciones al alumno</span></span>
+                            @endif
+                        </td>
                         <td class="whitespace-nowrap px-4 py-3 text-slate-600">{{ $inscripcion->submitted_at?->format('d/m/Y H:i') }}</td>
                         <td class="px-4 py-3 text-slate-600">{{ $fila->decidedBy?->email ?? '—' }}</td>
                     </tr>

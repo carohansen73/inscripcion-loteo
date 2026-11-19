@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Enums\ScholarshipStatus;
+use App\Services\DocumentosService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -10,6 +11,9 @@ use Illuminate\Validation\Rule;
  * La decisión sobre una beca: qué se decide (aprobar, pedir correcciones o rechazar), la observación que lee
  * el alumno (obligatoria si pide correcciones o rechaza) y la nota interna (opcional). El permiso y que la beca
  * esté enviada se controlan en el controller, con la policy.
+ *
+ * Si se piden correcciones y hay documentos rechazados, la observación no es obligatoria: el sistema arma sola la lista
+ * (ver `DecisionService`) y el administrador puede sumar un comentario.
  */
 class DecideScholarshipRequest extends FormRequest
 {
@@ -30,7 +34,7 @@ class DecideScholarshipRequest extends FormRequest
 
         return [
             'decision' => ['required', Rule::in(array_map(fn (ScholarshipStatus $estado) => $estado->value, ScholarshipStatus::decisiones()))],
-            'observation' => ['nullable', 'string', 'max:1000', Rule::requiredIf(in_array($this->input('decision'), $pidenObservacion, true))],
+            'observation' => ['nullable', 'string', 'max:1000', Rule::requiredIf(fn () => in_array($this->input('decision'), $pidenObservacion, true) && ! $this->alcanzaConLosDocumentos())],
             'internal_note' => ['nullable', 'string', 'max:1000'],
         ];
     }
@@ -55,6 +59,19 @@ class DecideScholarshipRequest extends FormRequest
         return [
             'observation.required' => 'Escribí la observación para el alumno: qué tiene que corregir o por qué no se aprobó.',
         ];
+    }
+
+    /** Al pedir correcciones con documentos rechazados, la lista de esos documentos ya es la observación. */
+    private function alcanzaConLosDocumentos(): bool
+    {
+        return $this->input('decision') === ScholarshipStatus::Incompleta->value
+            && app(DocumentosService::class)->rechazados($this->route('inscription'))->isNotEmpty();
+    }
+
+    /** Si algo falla, vuelve a la decisión de esa beca (al final de la ficha) y no al principio de la página. */
+    protected function getRedirectUrl(): string
+    {
+        return route('admin.inscripciones.ver', $this->route('inscription')).'#beca-'.$this->route('scholarship')->id;
     }
 
     public function decision(): ScholarshipStatus

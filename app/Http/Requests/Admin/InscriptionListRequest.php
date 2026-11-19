@@ -30,13 +30,15 @@ class InscriptionListRequest extends FormRequest
             'revisada_por' => ['nullable', 'regex:/^(ninguno|\d+)$/'],
             'renovacion' => ['nullable', Rule::in(['si', 'no'])],
             'hermanos' => ['nullable', Rule::in(['si', 'no'])],
+            // "si": solo las que el alumno corrigió después de que se le pidieron correcciones.
+            'corregida' => ['nullable', Rule::in(['si'])],
         ];
     }
 
     /**
      * Los filtros ya validados, sin los vacíos.
      *
-     * @return array{buscar?: string, estado?: string, institucion?: int, revisada_por?: string, renovacion?: string, hermanos?: string}
+     * @return array{buscar?: string, estado?: string, institucion?: int, revisada_por?: string, renovacion?: string, hermanos?: string, corregida?: string}
      */
     public function filtros(): array
     {

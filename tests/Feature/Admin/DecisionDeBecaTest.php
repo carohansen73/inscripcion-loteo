@@ -2,17 +2,25 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Enums\DocumentStatus;
+use App\Enums\HouseholdRelationship;
 use App\Enums\InscriptionEventType;
 use App\Enums\ScholarshipStatus;
 use App\Enums\UserPermission;
 use App\Enums\UserRole;
 use App\Mail\EstadoDeInscripcionCambiado;
 use App\Models\Call;
+use App\Models\Document;
+use App\Models\DocumentType;
+use App\Models\HouseholdMember;
 use App\Models\Inscription;
 use App\Models\InscriptionEvent;
 use App\Models\InscriptionScholarship;
+use App\Models\Person;
 use App\Models\Scholarship;
 use App\Models\User;
+use Database\Seeders\DocumentRequirementSeeder;
+use Database\Seeders\DocumentTypeSeeder;
 use Database\Seeders\RoleSeeder;
 use Database\Seeders\ScholarshipSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -42,7 +50,7 @@ class DecisionDeBecaTest extends TestCase
         parent::setUp();
 
         Mail::fake();
-        $this->seed(ScholarshipSeeder::class);
+        $this->seed([ScholarshipSeeder::class, DocumentTypeSeeder::class, DocumentRequirementSeeder::class]);
         $this->convocatoria = Call::factory()->create();
 
         $this->alumno = User::factory()->withDni('30111222')->create(['email' => 'alumna@example.test']);
@@ -77,6 +85,26 @@ class DecisionDeBecaTest extends TestCase
             route('admin.becas.decidir', [$beca->inscription_id, $beca]),
             ['decision' => $decision, 'observation' => $observacion, 'internal_note' => $nota],
         );
+    }
+
+    /** El mismo administrador de siempre (para pedir varias pantallas en un mismo test sin repetir el email). */
+    private function elAdmin(): User
+    {
+        return $this->adminPorDefecto ??= $this->admin();
+    }
+
+    /** Un documento del alumno en el estado indicado (por ejemplo, rechazado con su motivo). */
+    private function documento(string $codigo, DocumentStatus $estado, ?string $motivo = null): Document
+    {
+        $documento = Document::factory()->create([
+            'document_type_id' => DocumentType::firstWhere('code', $codigo)->id,
+            'person_id' => $this->alumno->person->id,
+            'inscription_id' => null,
+            'subject' => 'alumno',
+        ]);
+        $documento->forceFill(['status' => $estado, 'rejection_reason' => $motivo])->save();
+
+        return $documento;
     }
 
     /* -------------------------------- Acceso --------------------------------- */
@@ -349,7 +377,7 @@ class DecisionDeBecaTest extends TestCase
 
         $this->actingAs($admin)->from($detalle)
             ->post(route('admin.becas.decidir', [$this->inscripcion, $this->estudio]), ['beca' => $this->estudio->id, 'decision' => 'rechazada'])
-            ->assertRedirect($detalle);
+            ->assertRedirect($detalle.'#beca-'.$this->estudio->id);
 
         $html = $this->actingAs($admin)->get($detalle)->getContent();
 
@@ -412,5 +440,189 @@ class DecisionDeBecaTest extends TestCase
 
         $this->actingAs($this->alumno)->get(route('inscripcion.identidad'))
             ->assertOk()->assertDontSee('pidió correcciones');
+    }
+
+    /* --------------------- Documentos rechazados y correcciones --------------------- */
+
+    public function test_no_se_puede_aprobar_con_documentos_rechazados_y_se_avisa_en_la_ventana(): void
+    {
+        $this->documento('dni_front', DocumentStatus::Rechazado, 'Está borroso');
+
+        $this->decidir($this->estudio, 'aprobada')
+            ->assertRedirect(route('admin.inscripciones.ver', $this->inscripcion).'#beca-'.$this->estudio->id)
+            ->assertSessionHas('error');
+
+        $this->assertStringContainsString('No se puede aprobar: hay 1 documento rechazado', session('error'));
+        $this->assertSame(ScholarshipStatus::EnRevision, $this->estudio->fresh()->status);
+        Mail::assertNothingQueued();
+    }
+
+    public function test_documentos_sin_revisar_no_impiden_aprobar(): void
+    {
+        $this->documento('dni_front', DocumentStatus::Pendiente);
+
+        $this->decidir($this->estudio, 'aprobada')->assertSessionMissing('error');
+
+        $this->assertSame(ScholarshipStatus::Aprobada, $this->estudio->fresh()->status);
+    }
+
+    public function test_si_se_corrige_el_documento_y_se_aprueba_ya_se_puede_aprobar_la_beca(): void
+    {
+        $documento = $this->documento('dni_front', DocumentStatus::Rechazado, 'Está borroso');
+        $documento->forceFill(['status' => DocumentStatus::Aprobado, 'rejection_reason' => null])->save();
+
+        $this->decidir($this->estudio, 'aprobada')->assertSessionMissing('error');
+
+        $this->assertSame(ScholarshipStatus::Aprobada, $this->estudio->fresh()->status);
+    }
+
+    public function test_se_puede_rechazar_la_beca_aunque_haya_documentos_rechazados(): void
+    {
+        $this->documento('dni_front', DocumentStatus::Rechazado, 'Está borroso');
+
+        $this->decidir($this->estudio, 'rechazada', 'No cumple los requisitos')->assertSessionMissing('error');
+
+        $this->assertSame(ScholarshipStatus::Rechazada, $this->estudio->fresh()->status);
+    }
+
+    public function test_pedir_correcciones_con_documentos_rechazados_no_exige_observacion_y_arma_la_lista_sola(): void
+    {
+        $this->documento('dni_front', DocumentStatus::Rechazado, 'Está borroso');
+        $this->documento('dni_back', DocumentStatus::Rechazado, 'Está cortado');
+
+        $this->decidir($this->estudio, 'incompleta')->assertSessionHasNoErrors();
+
+        $beca = $this->estudio->fresh();
+        $this->assertSame(ScholarshipStatus::Incompleta, $beca->status);
+        $this->assertSame("Documentos para corregir:\n- DNI (frente): Está borroso\n- DNI (dorso): Está cortado", $beca->decision_reason);
+
+        // Un solo mail con toda la lista, no uno por documento.
+        Mail::assertQueued(EstadoDeInscripcionCambiado::class, 1);
+    }
+
+    public function test_el_comentario_del_administrador_se_suma_a_la_lista_y_no_se_duplica_al_volver_a_guardar(): void
+    {
+        $this->documento('dni_front', DocumentStatus::Rechazado, 'Está borroso');
+
+        $this->decidir($this->estudio, 'incompleta', 'Subilo de nuevo con buena luz');
+        $beca = $this->estudio->fresh();
+
+        $this->assertSame("Subilo de nuevo con buena luz\n\nDocumentos para corregir:\n- DNI (frente): Está borroso", $beca->decision_reason);
+        // El formulario vuelve a mostrar solo lo que escribió el administrador.
+        $this->assertSame('Subilo de nuevo con buena luz', $beca->comentarioDelAdministrador());
+
+        // Guardar otra vez con el mismo comentario no cambia nada para el alumno: sin evento ni mail nuevos.
+        $this->decidir($this->estudio->fresh(), 'incompleta', $beca->comentarioDelAdministrador());
+
+        $this->assertSame($beca->decision_reason, $this->estudio->fresh()->decision_reason);
+        $this->assertSame(1, InscriptionEvent::where('type', InscriptionEventType::CambiosPedidos)->count());
+        Mail::assertQueued(EstadoDeInscripcionCambiado::class, 1);
+    }
+
+    public function test_la_lista_nombra_a_la_persona_solo_cuando_no_es_el_alumno(): void
+    {
+        $madre = Person::factory()->complete()->create(['first_name' => 'Marta', 'last_name' => 'Díaz']);
+        HouseholdMember::factory()->create([
+            'inscription_id' => $this->inscripcion->id,
+            'person_id' => $madre->id,
+            'relationship' => HouseholdRelationship::Madre,
+        ]);
+        $doc = Document::factory()->create([
+            'document_type_id' => DocumentType::firstWhere('code', 'dni_front')->id,
+            'person_id' => $madre->id,
+            'inscription_id' => null,
+            'subject' => 'madre',
+        ]);
+        $doc->forceFill(['status' => DocumentStatus::Rechazado, 'rejection_reason' => 'Ilegible'])->save();
+
+        $this->decidir($this->estudio, 'incompleta');
+
+        $this->assertStringContainsString('- DNI (frente) de Marta Díaz: Ilegible', $this->estudio->fresh()->decision_reason);
+    }
+
+    public function test_pedir_correcciones_sin_documentos_rechazados_sigue_exigiendo_la_observacion(): void
+    {
+        $this->documento('dni_front', DocumentStatus::Pendiente);
+
+        $this->decidir($this->estudio, 'incompleta')->assertSessionHasErrors('observation');
+    }
+
+    public function test_decidir_borra_la_marca_de_corregida(): void
+    {
+        $this->estudio->forceFill(['corrected_at' => now()])->save();
+
+        $this->decidir($this->estudio, 'incompleta', 'Falta algo');
+
+        $this->assertNull($this->estudio->fresh()->corrected_at);
+    }
+
+    public function test_la_ficha_avisa_de_los_rechazados_y_no_deja_aprobar(): void
+    {
+        $this->documento('dni_front', DocumentStatus::Rechazado, 'Está borroso');
+
+        $this->actingAs($this->elAdmin())->get(route('admin.inscripciones.ver', $this->inscripcion))
+            ->assertOk()
+            ->assertSee('Hay 1 documento rechazado.')
+            ->assertSee('El alumno no puede corregirlos hasta que le pidas correcciones')
+            ->assertSee('Al pedir correcciones, al mail y al panel del alumno se le agrega')
+            ->assertSee('DNI (frente): Está borroso')
+            ->assertSee('No se puede aprobar mientras haya documentos rechazados.');
+    }
+
+    public function test_la_ficha_avisa_cuando_el_alumno_corrigio(): void
+    {
+        $this->estudio->forceFill(['corrected_at' => now()])->save();
+
+        $this->actingAs($this->elAdmin())->get(route('admin.inscripciones.ver', $this->inscripcion))
+            ->assertOk()
+            ->assertSee('El alumno corrigió esta inscripción el '.now()->format('d/m/Y'));
+    }
+
+    public function test_sin_rechazados_ni_correcciones_la_ficha_no_muestra_avisos(): void
+    {
+        $this->actingAs($this->elAdmin())->get(route('admin.inscripciones.ver', $this->inscripcion))
+            ->assertOk()
+            ->assertDontSee('documento rechazado')
+            ->assertDontSee('El alumno corrigió');
+    }
+
+    public function test_el_listado_marca_con_signo_las_que_tienen_rechazados_y_con_etiqueta_las_corregidas(): void
+    {
+        $this->documento('dni_front', DocumentStatus::Rechazado, 'Está borroso');
+
+        $this->actingAs($this->elAdmin())->get(route('admin.inscripciones.estudio'))
+            ->assertOk()
+            ->assertSee('Tiene documentos rechazados: falta pedir correcciones al alumno');
+
+        // Una vez que se pidieron las correcciones ya no hay nada pendiente de hacer: sin signo.
+        $this->decidir($this->estudio, 'incompleta');
+        $this->actingAs($this->elAdmin())->get(route('admin.inscripciones.estudio'))
+            ->assertDontSee('title="Tiene documentos rechazados');
+
+        // Cuando el alumno corrige y reenvía, aparece "Corregida" y se puede filtrar.
+        $this->estudio->fresh()->forceFill(['status' => ScholarshipStatus::EnRevision, 'corrected_at' => now()])->save();
+        $this->actingAs($this->elAdmin())->get(route('admin.inscripciones.estudio'))->assertSee('Corregida');
+        $this->actingAs($this->elAdmin())->get(route('admin.inscripciones.estudio', ['corregida' => 'si']))->assertSee('BEC-2026-000001');
+    }
+
+    public function test_el_filtro_de_corregidas_solo_trae_las_corregidas(): void
+    {
+        $this->actingAs($this->elAdmin())->get(route('admin.inscripciones.estudio', ['corregida' => 'si']))
+            ->assertOk()->assertDontSee('BEC-2026-000001');
+
+        $this->estudio->forceFill(['corrected_at' => now()])->save();
+
+        $this->actingAs($this->elAdmin())->get(route('admin.inscripciones.estudio', ['corregida' => 'si']))
+            ->assertOk()->assertSee('BEC-2026-000001');
+    }
+
+    public function test_el_inicio_cuenta_las_corregidas_y_enlaza_al_listado(): void
+    {
+        $this->estudio->forceFill(['corrected_at' => now()])->save();
+
+        $this->actingAs($this->elAdmin())->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('1 corregida por el alumno, esperando revisión')
+            ->assertSee(e(route('admin.inscripciones.estudio', ['estado' => 'en_revision', 'corregida' => 'si'])), false);
     }
 }

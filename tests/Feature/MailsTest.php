@@ -139,16 +139,16 @@ class MailsTest extends TestCase
         }
     }
 
-    public function test_el_mail_de_aprobacion_pide_cargar_la_cuenta_y_aclara_que_es_una_sola(): void
+    public function test_el_mail_de_aprobacion_pide_cargar_la_cuenta(): void
     {
         $mail = new EstadoDeInscripcionCambiado($this->inscripcion, $this->conEstado(ScholarshipStatus::Aprobada));
 
         $mail->assertSeeInHtml('cargar tu cuenta de cobro');
-        $mail->assertSeeInHtml('Es una sola cuenta para todas tus becas aprobadas');
+        $mail->assertDontSeeInHtml('Es una sola cuenta');
         $mail->assertSeeInHtml('Banco Provincia');
         $mail->assertSeeInHtml('Cargar mi cuenta de cobro');
         $mail->assertSeeInHtml(route('cuenta'));
-        $mail->assertSeeInText('Es una sola cuenta para todas tus becas aprobadas');
+        $mail->assertDontSeeInText('Es una sola cuenta');
         $mail->assertSeeInText(route('cuenta'));
     }
 
@@ -160,6 +160,7 @@ class MailsTest extends TestCase
         $mail = new EstadoDeInscripcionCambiado($this->inscripcion->refresh(), $this->conEstado(ScholarshipStatus::Aprobada));
 
         $mail->assertSeeInHtml('Ya tenés tu cuenta de cobro cargada');
+        $mail->assertDontSeeInHtml('es una sola');
         $mail->assertDontSeeInHtml('Cargar mi cuenta de cobro');
         $mail->assertDontSeeInHtml(route('cuenta'));
         $mail->assertSeeInHtml(route('panel'));

@@ -15,7 +15,6 @@
 
         <h1 class="mt-4 text-3xl font-bold text-slate-800">Mi cuenta de cobro</h1>
         <p class="mt-2 text-slate-600">
-            Es <strong>una sola cuenta</strong> para todas tus becas aprobadas: ahí vas a cobrar Estudio, Transporte o las dos.
             Tiene que ser una cuenta del <strong>Banco Provincia</strong> (el CBU empieza con {{ $prefijoCbu }}), tuya o de tu madre
             o tu padre (o tutora o tutor).
         </p>

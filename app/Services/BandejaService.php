@@ -18,6 +18,11 @@ use Illuminate\Support\Collection;
  * Transporte) en la convocatoria actual, ya enviadas, con buscador y filtros. Una fila por beca pedida,
  * porque el estado vive ahí.
  *
+ * Dos marcas para que la administración sepa dónde hay algo por hacer (se muestran en el listado):
+ *  - "!" (`hay_rechazados`): la beca está en revisión y tiene documentos rechazados, o sea que falta pedirle al alumno
+ *    que los corrija ("Pedir correcciones"). Se calcula solo para las filas de la página que se está mirando.
+ *  - "Corregida" (`corrected_at`): el alumno volvió a enviar después de que se le pidieron correcciones.
+ *
  * Dónde tocar: los filtros se agregan en `aplicarFiltros()` (y en App\Http\Requests\Admin\InscriptionListRequest);
  * el orden, en `listar()`; el tamaño de página, en `POR_PAGINA`.
  */
@@ -25,8 +30,10 @@ class BandejaService
 {
     private const POR_PAGINA = 25;
 
+    public function __construct(private readonly DocumentosService $documentos) {}
+
     /**
-     * @param  array{buscar?: string, estado?: string, institucion?: int, revisada_por?: string, renovacion?: string, hermanos?: string}  $filtros
+     * @param  array{buscar?: string, estado?: string, institucion?: int, revisada_por?: string, renovacion?: string, hermanos?: string, corregida?: string}  $filtros
      * @return LengthAwarePaginator<int, InscriptionScholarship>
      */
     public function listar(Scholarship $beca, array $filtros): LengthAwarePaginator
@@ -43,11 +50,18 @@ class BandejaService
         $this->aplicarFiltros($consulta, $filtros);
 
         // Las más viejas primero: así se atienden en el orden en que llegaron.
-        return $consulta
+        $pagina = $consulta
             ->orderBy(Inscription::select('submitted_at')->whereColumn('inscriptions.id', 'inscription_scholarships.inscription_id'))
             ->orderBy('id')
             ->paginate(self::POR_PAGINA)
             ->withQueryString();
+
+        $pagina->getCollection()->each(fn (InscriptionScholarship $fila) => $fila->setAttribute(
+            'hay_rechazados',
+            $fila->status === ScholarshipStatus::EnRevision && $this->documentos->rechazados($fila->inscription)->isNotEmpty(),
+        ));
+
+        return $pagina;
     }
 
     /**
@@ -100,7 +114,7 @@ class BandejaService
 
     /**
      * @param  Builder<InscriptionScholarship>  $consulta
-     * @param  array{buscar?: string, estado?: string, institucion?: int, revisada_por?: string, renovacion?: string, hermanos?: string}  $filtros
+     * @param  array{buscar?: string, estado?: string, institucion?: int, revisada_por?: string, renovacion?: string, hermanos?: string, corregida?: string}  $filtros
      */
     private function aplicarFiltros(Builder $consulta, array $filtros): void
     {
@@ -120,6 +134,11 @@ class BandejaService
 
         if (isset($filtros['estado'])) {
             $consulta->where('status', $filtros['estado']);
+        }
+
+        // Las que el alumno corrigió y todavía nadie volvió a revisar.
+        if (isset($filtros['corregida'])) {
+            $consulta->where('status', ScholarshipStatus::EnRevision)->whereNotNull('corrected_at');
         }
 
         if (isset($filtros['institucion'])) {

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ScholarshipStatus;
+use App\Services\DecisionService;
 use Database\Factories\InscriptionScholarshipFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -32,6 +33,7 @@ class InscriptionScholarship extends Model
         return [
             'status' => ScholarshipStatus::class,
             'decided_at' => 'datetime',
+            'corrected_at' => 'datetime',
         ];
     }
 
@@ -45,6 +47,15 @@ class InscriptionScholarship extends Model
         return in_array($this->status, ScholarshipStatus::decisiones(), true) && filled($this->decision_reason)
             ? $this->decision_reason
             : null;
+    }
+
+    /**
+     * Lo que escribió el administrador, sin la lista de documentos rechazados que el sistema agrega sola al pedir
+     * correcciones (ver `DecisionService`). Es lo que vuelve a aparecer en el formulario de la decisión.
+     */
+    public function comentarioDelAdministrador(): ?string
+    {
+        return DecisionService::sinListaDeDocumentos($this->decision_reason);
     }
 
     public function inscription(): BelongsTo

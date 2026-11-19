@@ -9,6 +9,7 @@ use App\Models\InscriptionScholarship;
 use App\Services\DecisionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Decidir una beca desde el detalle de la inscripción: aprobarla, pedir correcciones o rechazarla. La ruta exige
@@ -22,13 +23,20 @@ class DecisionController extends Controller
 
         Gate::authorize('decidir', $scholarship);
 
-        $decision->decidir(
-            $scholarship,
-            $request->user(),
-            $request->decision(),
-            $request->validated('observation'),
-            $request->validated('internal_note'),
-        );
+        try {
+            $decision->decidir(
+                $scholarship,
+                $request->user(),
+                $request->decision(),
+                $request->validated('observation'),
+                $request->validated('internal_note'),
+            );
+        } catch (ValidationException $error) {
+            // Por ejemplo, aprobar con documentos rechazados: se avisa en la ventana del panel, no en el pie de la página.
+            return redirect()
+                ->to(route('admin.inscripciones.ver', $inscription).'#beca-'.$scholarship->id)
+                ->with('error', $error->validator->errors()->first());
+        }
 
         return redirect()
             ->to(route('admin.inscripciones.ver', $inscription).'#beca-'.$scholarship->id)

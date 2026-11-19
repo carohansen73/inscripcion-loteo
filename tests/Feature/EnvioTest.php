@@ -2,12 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Enums\DocumentStatus;
 use App\Enums\HouseholdRelationship;
 use App\Enums\InscriptionEventType;
 use App\Enums\ScholarshipStatus;
 use App\Mail\InscripcionEnviada;
 use App\Models\Call;
 use App\Models\Document;
+use App\Models\DocumentType;
 use App\Models\HouseholdMember;
 use App\Models\Inscription;
 use App\Models\Institution;
@@ -454,5 +456,62 @@ class EnvioTest extends TestCase
         $this->actingAs($this->usuario)->post(route('inscripcion.enviar'))->assertRedirect(route('panel'));
 
         $this->assertEqualsCanonicalizing(['aprobada', 'en_revision'], $this->estados());
+    }
+
+    public function test_al_reenviar_despues_de_pedir_correcciones_la_beca_queda_marcada_como_corregida(): void
+    {
+        $this->completarEstudio();
+        $this->actingAs($this->usuario)->post(route('inscripcion.enviar'));
+
+        // La primera vez no es una corrección.
+        $this->assertNull($this->inscripcion()->scholarships()->sole()->corrected_at);
+
+        // La administración pide correcciones y el alumno reenvía.
+        $this->inscripcion()->scholarships()->update(['status' => ScholarshipStatus::Incompleta, 'decision_reason' => 'Falta algo']);
+        $this->actingAs($this->usuario)->post(route('inscripcion.enviar'))->assertRedirect(route('panel'));
+
+        $beca = $this->inscripcion()->scholarships()->sole();
+        $this->assertSame(ScholarshipStatus::EnRevision, $beca->status);
+        $this->assertNotNull($beca->corrected_at);
+    }
+
+    public function test_con_un_documento_rechazado_sin_reemplazar_no_se_puede_enviar(): void
+    {
+        $this->completarEstudio();
+        $this->assertTrue(app(EnvioService::class)->estaCompleta($this->inscripcion()));
+
+        $documento = Document::where('subject', 'alumno')->firstOrFail();
+        $documento->forceFill(['status' => DocumentStatus::Rechazado, 'rejection_reason' => 'Está borroso'])->save();
+
+        $this->assertFalse(app(EnvioService::class)->estaCompleta($this->inscripcion()));
+
+        $this->actingAs($this->usuario)->post(route('inscripcion.enviar'))
+            ->assertRedirect()
+            ->assertSessionHas('error');
+        $this->assertSame(['borrador'], $this->estados());
+
+        // La pantalla de revisión dice qué hay que hacer con ese documento.
+        $this->actingAs($this->usuario)->get(route('inscripcion.revisar'))
+            ->assertSee('Reemplazar el documento rechazado: '.$documento->documentType->name);
+
+        // Cuando lo reemplaza (el nuevo vuelve a quedar sin revisar), ya se puede enviar.
+        $documento->forceFill(['status' => DocumentStatus::Pendiente, 'rejection_reason' => null])->save();
+        $this->actingAs($this->usuario)->post(route('inscripcion.enviar'))->assertSessionMissing('error');
+        $this->assertSame(['en_revision'], $this->estados());
+    }
+
+    public function test_un_documento_opcional_rechazado_tambien_hay_que_cambiarlo_o_sacarlo(): void
+    {
+        $this->completarEstudio();
+        $otro = Document::factory()->create([
+            'document_type_id' => DocumentType::firstWhere('code', 'other')->id,
+            'person_id' => $this->usuario->person->id,
+            'inscription_id' => $this->inscripcion()->id,
+            'stage' => 'inscripcion',
+            'subject' => 'alumno',
+        ]);
+        $otro->forceFill(['status' => DocumentStatus::Rechazado, 'rejection_reason' => 'No es lo que se pide'])->save();
+
+        $this->assertFalse(app(EnvioService::class)->estaCompleta($this->inscripcion()));
     }
 }

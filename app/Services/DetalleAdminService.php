@@ -41,6 +41,7 @@ class DetalleAdminService
      *     hijos: Collection<int, HouseholdMember>,
      *     ingresos: array{familia: float, alumno: float, total: float},
      *     documentos: Collection<int, PedidoDeDocumento>,
+     *     rechazados: Collection<int, PedidoDeDocumento>,
      *     dniPorPersona: Collection<int, Collection<int, PedidoDeDocumento>>,
      *     gruposDeDocumentos: list<array{titulo: string, detalle: ?string, pedidos: Collection<int, PedidoDeDocumento>, total: int, aprobados: int, sinRevisar: int, rechazados: int, faltan: int}>,
      *     cuenta: array<string, mixed>|null,
@@ -61,6 +62,7 @@ class DetalleAdminService
             'hijos' => $this->miembros($inscripcion, [HouseholdRelationship::Hijo]),
             'ingresos' => $this->ingresos($inscripcion, $familiares),
             'documentos' => $documentos,
+            'rechazados' => $documentos->filter(fn (PedidoDeDocumento $pedido) => $pedido->documento?->status === DocumentStatus::Rechazado)->values(),
             'dniPorPersona' => $documentos->filter(fn (PedidoDeDocumento $pedido) => $this->esDniDeUnaPersona($pedido))
                 ->groupBy(fn (PedidoDeDocumento $pedido) => $pedido->persona->id),
             'gruposDeDocumentos' => $this->agruparDocumentos($inscripcion, $documentos->reject(fn (PedidoDeDocumento $pedido) => $this->esDniDeUnaPersona($pedido))),

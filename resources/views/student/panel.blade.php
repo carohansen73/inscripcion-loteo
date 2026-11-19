@@ -16,7 +16,7 @@
         </div>
     @endif
 
-    {{-- Cuenta de cobro: solo si le aprobaron una beca. Es una sola cuenta para todas sus becas. --}}
+    {{-- Cuenta de cobro: solo si le aprobaron una beca. --}}
     @if ($cuenta)
         <section class="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 mb-8" aria-labelledby="cuenta-titulo">
             <div class="rounded-2xl border border-brand/20 bg-white p-6 sm:flex sm:items-center sm:justify-between sm:gap-6">
@@ -39,10 +39,8 @@
                             @if ($cuenta['estado'] === \App\Enums\AccountStatus::Verificada)
                                 Ya la revisamos y está todo bien.
                             @endif
-                            Es una sola cuenta para todas tus becas aprobadas.
                         @else
                             Te aprobaron una beca. Para poder pagártela, cargá el CBU de tu cuenta del Banco Provincia.
-                            Es una sola cuenta para todas tus becas aprobadas.
                         @endif
                     </p>
                 </div>

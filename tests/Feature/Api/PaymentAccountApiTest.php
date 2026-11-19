@@ -489,14 +489,15 @@ class PaymentAccountApiTest extends TestCase
         $this->actingAs($this->usuario)->get('/cuenta')->assertRedirect(route('panel'));
     }
 
-    public function test_la_pantalla_aclara_que_es_una_sola_cuenta_y_ofrece_los_titulares(): void
+    public function test_la_pantalla_de_cuenta_ofrece_los_titulares(): void
     {
         $inscripcion = $this->becaAprobada('study');
         $this->agregarFamiliar($inscripcion, HouseholdRelationship::Madre, ['first_name' => 'Marta', 'last_name' => 'Gómez']);
 
         $this->actingAs($this->usuario)->get('/cuenta')
             ->assertOk()
-            ->assertSee('una sola cuenta', false)
+            ->assertDontSee('una sola cuenta', false)
+            ->assertSee('Banco Provincia')
             ->assertSee('Yo, el alumno')
             ->assertSee('Mi madre o tutora (Marta Gómez)')
             ->assertSee('Mi padre o tutor');
@@ -524,7 +525,7 @@ class PaymentAccountApiTest extends TestCase
         $this->actingAs($this->usuario)->get('/panel')
             ->assertOk()
             ->assertSee('Cargá tu cuenta de cobro')
-            ->assertSee('Es una sola cuenta para todas tus becas aprobadas');
+            ->assertDontSee('una sola cuenta');
     }
 
     public function test_mi_panel_muestra_la_cuenta_ya_cargada_sin_el_cbu_entero(): void

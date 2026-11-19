@@ -87,8 +87,8 @@ class EstadoDeInscripcionCambiado extends Mailable implements ShouldQueue
             ScholarshipStatus::Aprobada => [
                 'titulo' => '¡Tu beca fue aprobada!',
                 'texto' => $this->hayQueCargarLaCuenta()
-                    ? 'Tenemos buenas noticias: tu beca fue aprobada. Para poder pagártela, tenés que cargar tu cuenta de cobro: el CBU de una cuenta del Banco Provincia a nombre tuyo, de tu madre o de tu padre, y una captura donde se vea el número. Es una sola cuenta para todas tus becas aprobadas, así que la cargás una única vez.'
-                    : 'Tenemos buenas noticias: tu beca fue aprobada. Ya tenés tu cuenta de cobro cargada (es una sola para todas tus becas aprobadas), así que no tenés que hacer nada más.',
+                    ? 'Tenemos buenas noticias: tu beca fue aprobada. Para poder pagártela, tenés que cargar tu cuenta de cobro: el CBU de una cuenta del Banco Provincia a nombre tuyo, de tu madre o de tu padre, y una captura donde se vea el número.'
+                    : 'Tenemos buenas noticias: tu beca fue aprobada. Ya tenés tu cuenta de cobro cargada, así que no tenés que hacer nada más.',
             ],
             ScholarshipStatus::Rechazada => [
                 'titulo' => 'Tu inscripción no fue aprobada',

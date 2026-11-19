@@ -40,7 +40,7 @@
 
                             @foreach ($estado->documentosFaltantes as $pedido)
                                 <li>
-                                    Falta subir: {{ $pedido->tipo->name }}
+                                    {{ $pedido->documento?->status === \App\Enums\DocumentStatus::Rechazado ? 'Reemplazar el documento rechazado:' : 'Falta subir:' }} {{ $pedido->tipo->name }}
                                     @if ($pedido->persona?->full_name)
                                         ({{ $pedido->persona->full_name }})
                                     @endif

@@ -221,7 +221,7 @@ Cómo funciona: el JavaScript manda **la lista completa** y el servidor deja gua
 | Qué se guarda como copia de lo enviado | `EnvioService::fotografia` |
 | El texto o el aspecto de la pantalla | `resources/views/student/inscription/review.blade.php` |
 
-- Un paso está completo cuando tiene todos sus datos y todos sus documentos obligatorios. La barra de progreso tilda los completos.
+- Un paso está completo cuando tiene todos sus datos y todos sus documentos obligatorios. La barra de progreso tilda los completos. **Un documento rechazado sin reemplazar cuenta como pendiente** (sea obligatorio o no): no se puede enviar hasta cambiarlo (o sacarlo, si es opcional); la pantalla dice "Reemplazar el documento rechazado: ..." (`DocumentosService::faltantes`).
 - Al enviar, las becas en borrador (o incompleta) pasan a `en_revision`, se completa `reference` y `submitted_at`, se guarda `snapshot` y queda un evento en el historial.
 - Desde `en_revision` el alumno ya no puede editar: lo corta la policy `fill` (`ScholarshipStatus::canEdit`).
 ### Mails
@@ -306,6 +306,8 @@ Cualquier acción del panel avisa en una **ventana al centro** (con el fondo bor
 | El texto del mail | `app/Mail/EstadoDeInscripcionCambiado.php` |
 
 - **Un solo formulario por beca, un clic:** el administrador escribe la observación (la lee el alumno; obligatoria al pedir correcciones o rechazar) y, si quiere, una **nota interna** que solo ve la administración (`inscription_scholarships.admin_note`), y toca el botón de la decisión.
+- **Documentos rechazados y correcciones:** rechazar un documento **no avisa ni habilita nada** (solo lo marca). Al **pedir correcciones**, `DecisionService` agrega solo a la observación la lista de documentos rechazados con su motivo ("Documentos para corregir: ...", con el nombre de la persona si no es el alumno): un único mail con todo, y recién entonces el alumno puede reemplazarlos; con rechazados, la observación del administrador es opcional y lo que escriba se suma (`sinListaDeDocumentos` evita duplicar la lista al volver a guardar). **No se puede aprobar** una beca con documentos rechazados (error 422 → ventana de aviso); documentos sin revisar no impiden nada. La ficha avisa con un cartel y el botón Aprobar queda deshabilitado.
+- **Marca "Corregida":** `inscription_scholarships.corrected_at` se completa en `EnvioService::enviar` cuando el alumno reenvía una beca que estaba "incompleta", y se borra al volver a decidir (`DecisionService`). No es un estado: se muestra como etiqueta en el listado (filtro `corregida=si`), un contador en el inicio del panel (`ResumenAdminService`) y un cartel en la ficha. El signo **!** del listado (`BandejaService`, `hay_rechazados`) marca las inscripciones en revisión con documentos rechazados a las que todavía falta pedirles correcciones.
 - **Quién revisó se guarda solo** (`decided_by`, `decided_at`): no hay que "tomar" ni "atender" la inscripción. El listado muestra la columna "Revisada por".
 - Se puede volver a decidir; vale la última. Cada decisión deja un evento en el historial (`beca_decidida` o `cambios_pedidos`) y le llega un mail al alumno. Si el administrador guarda de nuevo cambiando solo la nota interna, no se repite el evento ni el mail.
 - Con **"Pedir correcciones"** (`incompleta`) el alumno vuelve a poder editar, aunque la convocatoria esté cerrada; no puede tocar los documentos ya aprobados. Al reenviar vuelve a `en_revision` y la observación vieja deja de mostrarse.

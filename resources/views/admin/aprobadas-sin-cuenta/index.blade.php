@@ -10,7 +10,7 @@
 <x-admin-layout titulo="Aprobadas sin cuenta">
     <p class="mb-4 max-w-3xl text-sm text-slate-600">
         Alumnos con una beca aprobada que todavía no tienen una cuenta de cobro que sirva: no cargaron ninguna, o la que
-        cargaron fue rechazada. Es una sola cuenta para todas sus becas. Los que llevan más tiempo esperando están primero.
+        cargaron fue rechazada. Los que llevan más tiempo esperando están primero.
     </p>
 
     <p class="mb-4 text-sm font-medium text-slate-700">

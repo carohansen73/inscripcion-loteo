@@ -23,6 +23,21 @@
     <div x-data="{ ampliada: null }" @keydown.escape.window="ampliada = null">
     <a href="{{ route($rutaDelListado) }}" class="mb-4 inline-block text-sm font-medium text-brand-strong hover:underline">← Volver al listado</a>
 
+    {{-- Avisos de lo que hay por hacer en esta inscripción (solo mientras la beca espera una decisión). --}}
+    @php($esperaDecision = $becas->contains(fn ($beca) => $beca->status === ScholarshipStatus::EnRevision))
+    @if ($esperaDecision && $rechazados->isNotEmpty())
+        <div role="status" class="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            <p class="font-semibold">{{ $rechazados->count() === 1 ? 'Hay 1 documento rechazado.' : 'Hay '.$rechazados->count().' documentos rechazados.' }}</p>
+            <p class="mt-1">El alumno no puede corregirlos hasta que le pidas correcciones. Hacelo abajo, en la decisión de la beca: le llega un solo mail con la lista y los motivos.</p>
+        </div>
+    @endif
+    @if ($esperaDecision && $becas->contains(fn ($beca) => $beca->corrected_at))
+        <div role="status" class="mb-6 rounded-2xl border border-indigo-200 bg-indigo-50 p-4 text-sm text-indigo-900">
+            <p class="font-semibold">El alumno corrigió esta inscripción el {{ $becas->first(fn ($beca) => $beca->corrected_at)->corrected_at->format('d/m/Y H:i') }}.</p>
+            <p class="mt-1">Revisá los documentos que quedaron sin revisar y volvé a decidir.</p>
+        </div>
+    @endif
+
     {{-- Resumen --}}
     <section class="mb-6 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="resumen">
         <div class="flex flex-wrap items-start justify-between gap-4">
@@ -326,9 +341,24 @@
 
                         <div>
                             <label for="observacion-{{ $beca->id }}" class="block text-sm font-medium text-slate-700">Observación para el alumno</label>
-                            <p class="mb-1 text-xs text-slate-500">La ve en su panel y le llega por mail. Obligatoria si pedís correcciones (qué tiene que corregir) o rechazás (el motivo).</p>
+                            <p class="mb-1 text-xs text-slate-500">
+                                La ve en su panel y le llega por mail. Obligatoria si pedís correcciones (qué tiene que corregir) o rechazás (el motivo).
+                                @if ($rechazados->isNotEmpty())
+                                    Si pedís correcciones, con los documentos rechazados alcanza: se agregan solos y lo que escribas acá se suma.
+                                @endif
+                            </p>
                             <textarea id="observacion-{{ $beca->id }}" name="observation" rows="3" maxlength="1000"
-                                      class="w-full rounded-lg border border-slate-300 p-2 text-sm">{{ $esteFormulario ? old('observation') : $beca->decision_reason }}</textarea>
+                                      class="w-full rounded-lg border border-slate-300 p-2 text-sm">{{ $esteFormulario ? old('observation') : $beca->comentarioDelAdministrador() }}</textarea>
+                            @if ($rechazados->isNotEmpty())
+                                <div class="mt-2 rounded-lg bg-slate-50 p-3 text-xs text-slate-700">
+                                    <p class="font-medium">Al pedir correcciones, al mail y al panel del alumno se le agrega:</p>
+                                    <ul class="mt-1 list-disc space-y-0.5 pl-4">
+                                        @foreach ($rechazados as $rechazado)
+                                            <li>{{ $rechazado->tipo->name }}@if ($rechazado->sujeto !== \App\Enums\DocumentSubject::Alumno && $rechazado->persona?->full_name) de {{ $rechazado->persona->full_name }}@endif: {{ $rechazado->documento->rejection_reason ?: 'sin motivo' }}</li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+                            @endif
                             @if ($esteFormulario)
                                 @error('observation')
                                     <p role="alert" class="mt-1 text-xs text-red-700">{{ $message }}</p>
@@ -352,13 +382,18 @@
                         </div>
 
                         <div class="flex flex-wrap gap-2">
+                            {{-- Con documentos rechazados no se aprueba (el servidor también lo impide): primero hay que pedir correcciones. --}}
                             <button type="submit" name="decision" value="{{ ScholarshipStatus::Aprobada->value }}"
-                                    class="rounded-lg bg-brand-strong px-4 py-2 text-sm font-semibold text-white hover:opacity-90">Aprobar</button>
+                                    @if ($rechazados->isNotEmpty()) disabled title="Hay documentos rechazados: pedí correcciones al alumno antes de aprobar" @endif
+                                    class="rounded-lg bg-brand-strong px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">Aprobar</button>
                             <button type="submit" name="decision" value="{{ ScholarshipStatus::Incompleta->value }}"
                                     class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Pedir correcciones</button>
                             <button type="submit" name="decision" value="{{ ScholarshipStatus::Rechazada->value }}"
                                     class="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700">Rechazar</button>
                         </div>
+                        @if ($rechazados->isNotEmpty())
+                            <p class="text-xs text-amber-800">No se puede aprobar mientras haya documentos rechazados.</p>
+                        @endif
                     </form>
                 @else
                     <p class="text-sm text-slate-600">Esta beca todavía no fue enviada: no se puede decidir.</p>

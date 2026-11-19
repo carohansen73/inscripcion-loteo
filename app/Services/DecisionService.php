@@ -2,14 +2,18 @@
 
 namespace App\Services;
 
+use App\Enums\DocumentSubject;
 use App\Enums\InscriptionEventType;
 use App\Enums\ScholarshipStatus;
 use App\Mail\EstadoDeInscripcionCambiado;
 use App\Models\InscriptionEvent;
 use App\Models\InscriptionScholarship;
 use App\Models\User;
+use App\Support\PedidoDeDocumento;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
@@ -24,6 +28,13 @@ use Throwable;
  * Si el administrador guarda de nuevo sin cambiar el estado ni la observación (solo la nota interna), no se
  * repite el evento ni el mail: el alumno no se entera de algo que no le cambia nada.
  *
+ * Documentos rechazados: rechazar un documento no avisa ni habilita nada. Al **pedir correcciones**, el sistema agrega solo
+ * a la observación la lista de documentos rechazados con su motivo (un único mail con todo, y el alumno recién entonces
+ * puede reemplazarlos); el administrador puede sumar su propio comentario. Y **no se puede aprobar** una beca mientras haya
+ * documentos rechazados. En cambio, documentos sin revisar no impiden nada.
+ *
+ * Al decidir se borra la marca "corregida" (`corrected_at`): ya se atendió lo que el alumno corrigió.
+ *
  * Dónde tocar:
  *  - Qué estados se pueden decidir y cuáles piden observación: `ScholarshipStatus::decisiones()` y `pideObservacion()`.
  *  - Quién puede decidir: permiso `decidir_becas` y `InscriptionScholarshipPolicy::decidir`.
@@ -31,6 +42,14 @@ use Throwable;
  */
 class DecisionService
 {
+    /** Cómo empieza la lista de documentos rechazados que se agrega a la observación. */
+    public const ENCABEZADO_DE_DOCUMENTOS = 'Documentos para corregir:';
+
+    public function __construct(private readonly DocumentosService $documentos) {}
+
+    /**
+     * @throws ValidationException si se quiere aprobar con documentos rechazados
+     */
     public function decidir(
         InscriptionScholarship $becaPedida,
         User $administrador,
@@ -38,7 +57,16 @@ class DecisionService
         ?string $observacion,
         ?string $notaInterna,
     ): void {
-        $observacion = filled($observacion) ? trim($observacion) : null;
+        $rechazados = $this->documentos->rechazados($becaPedida->inscription);
+
+        if ($nuevoEstado === ScholarshipStatus::Aprobada && $rechazados->isNotEmpty()) {
+            throw ValidationException::withMessages(['decision' => sprintf(
+                'No se puede aprobar: hay %s. Pedí correcciones al alumno, o aprobá esos documentos si ya están bien.',
+                $rechazados->count() === 1 ? '1 documento rechazado' : $rechazados->count().' documentos rechazados',
+            )]);
+        }
+
+        $observacion = $this->conLaListaDeRechazados(self::sinListaDeDocumentos($observacion), $nuevoEstado, $rechazados);
         $notaInterna = filled($notaInterna) ? trim($notaInterna) : null;
 
         $cambiaParaElAlumno = $becaPedida->status !== $nuevoEstado || $becaPedida->decision_reason !== $observacion;
@@ -56,6 +84,7 @@ class DecisionService
                 'status' => $nuevoEstado,
                 'decided_by' => $administrador->id,
                 'decided_at' => now(),
+                'corrected_at' => null,
                 'decision_reason' => $observacion,
                 'admin_note' => $notaInterna,
             ])->save();
@@ -78,6 +107,41 @@ class DecisionService
         if ($cambiaParaElAlumno) {
             $this->avisarAlAlumno($becaPedida, $observacion);
         }
+    }
+
+    /**
+     * Al pedir correcciones, suma a lo que escribió el administrador la lista de documentos rechazados con su motivo.
+     *
+     * @param  Collection<int, PedidoDeDocumento>  $rechazados
+     */
+    private function conLaListaDeRechazados(?string $comentario, ScholarshipStatus $estado, Collection $rechazados): ?string
+    {
+        if ($estado !== ScholarshipStatus::Incompleta || $rechazados->isEmpty()) {
+            return $comentario;
+        }
+
+        $lineas = $rechazados->map(function (PedidoDeDocumento $pedido) {
+            // El nombre de la persona solo cuando aclara de quién es (un hijo, la madre o el padre), no el del propio alumno.
+            $deQuien = $pedido->sujeto !== DocumentSubject::Alumno && $pedido->persona?->full_name ? ' de '.$pedido->persona->full_name : '';
+
+            return '- '.$pedido->tipo->name.$deQuien.': '.($pedido->documento->rejection_reason ?: 'sin motivo');
+        })->implode("\n");
+
+        return trim(($comentario ? $comentario."\n\n" : '').self::ENCABEZADO_DE_DOCUMENTOS."\n".$lineas);
+    }
+
+    /**
+     * La observación sin la lista de documentos que agrega el sistema (para que, al volver a guardar, no se duplique).
+     */
+    public static function sinListaDeDocumentos(?string $observacion): ?string
+    {
+        if (blank($observacion)) {
+            return null;
+        }
+
+        $comentario = trim(explode(self::ENCABEZADO_DE_DOCUMENTOS, $observacion)[0]);
+
+        return $comentario === '' ? null : $comentario;
     }
 
     /**

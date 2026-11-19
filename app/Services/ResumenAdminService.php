@@ -17,7 +17,7 @@ use App\Models\Scholarship;
 class ResumenAdminService
 {
     /**
-     * @return array{convocatoria: ?Call, becas: list<array{nombre: string, total: int, estados: list<array{etiqueta: string, tono: string, cantidad: int}>}>}
+     * @return array{convocatoria: ?Call, becas: list<array{nombre: string, total: int, estados: list<array{etiqueta: string, tono: string, cantidad: int}>, corregidas: int, ruta: ?string}>}
      */
     public function inicio(): array
     {
@@ -35,7 +35,16 @@ class ResumenAdminService
             ->get()
             ->groupBy('scholarship_id');
 
-        $becas = Scholarship::query()->orderBy('sort')->get()->map(function (Scholarship $beca) use ($cantidades) {
+        // Las que el alumno corrigió y están esperando que alguien las vuelva a revisar.
+        $corregidas = InscriptionScholarship::query()
+            ->whereHas('inscription', fn ($consulta) => $consulta->where('call_id', $convocatoria->id))
+            ->where('status', ScholarshipStatus::EnRevision)
+            ->whereNotNull('corrected_at')
+            ->selectRaw('scholarship_id, count(*) as cantidad')
+            ->groupBy('scholarship_id')
+            ->pluck('cantidad', 'scholarship_id');
+
+        $becas = Scholarship::query()->orderBy('sort')->get()->map(function (Scholarship $beca) use ($cantidades, $corregidas) {
             $deEstaBeca = $cantidades->get($beca->id, collect());
 
             $estados = array_map(fn (ScholarshipStatus $estado) => [
@@ -48,6 +57,13 @@ class ResumenAdminService
                 'nombre' => $beca->name,
                 'total' => array_sum(array_column($estados, 'cantidad')),
                 'estados' => $estados,
+                'corregidas' => (int) $corregidas->get($beca->id, 0),
+                // El listado de esa beca (para el enlace "corregidas"); null si es una beca sin listado.
+                'ruta' => match ($beca->code) {
+                    'study' => 'admin.inscripciones.estudio',
+                    'transport' => 'admin.inscripciones.transporte',
+                    default => null,
+                },
             ];
         })->all();
 

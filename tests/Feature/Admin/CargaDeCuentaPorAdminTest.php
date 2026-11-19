@@ -184,12 +184,13 @@ class CargaDeCuentaPorAdminTest extends TestCase
 
     /* ------------------------------- La pantalla ------------------------------- */
 
-    public function test_la_pantalla_ofrece_los_titulares_y_aclara_que_es_una_sola_cuenta(): void
+    public function test_la_pantalla_ofrece_los_titulares(): void
     {
         $this->actingAs($this->superadmin())->get(route('admin.cuentas.cargar', $this->inscripcion))
             ->assertOk()
             ->assertSee('en nombre del alumno')
-            ->assertSee('una sola cuenta')
+            ->assertDontSee('una sola cuenta')
+            ->assertSee('Banco Provincia')
             ->assertSee('Yo, el alumno')
             ->assertSee('data-faltan', false);
     }

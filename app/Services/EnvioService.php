@@ -119,7 +119,11 @@ class EnvioService
             foreach ($editables as $becaPedida) {
                 $desde = $becaPedida->status;
 
-                $becaPedida->forceFill(['status' => ScholarshipStatus::EnRevision])->save();
+                // Si venía de "incompleta" es una corrección: se marca para que la administración la vea.
+                $becaPedida->forceFill([
+                    'status' => ScholarshipStatus::EnRevision,
+                    'corrected_at' => $desde === ScholarshipStatus::Incompleta ? now() : null,
+                ])->save();
 
                 InscriptionEvent::create([
                     'inscription_id' => $inscripcion->id,

@@ -86,6 +86,18 @@ class DocumentosService
     }
 
     /**
+     * Los documentos que la administración rechazó y siguen sin reemplazarse (el alumno todavía no los corrigió).
+     *
+     * @return Collection<int, PedidoDeDocumento>
+     */
+    public function rechazados(Inscription $inscripcion): Collection
+    {
+        return $this->pedidos($inscripcion)
+            ->filter(fn (PedidoDeDocumento $pedido) => $pedido->documento?->status === DocumentStatus::Rechazado)
+            ->values();
+    }
+
+    /**
      * Qué documentos se le piden a CADA hijo (sin ser un hijo en particular): la pantalla los dibuja en la tarjeta de
      * cada hijo, también antes de guardarlo. La clave termina en `:0` porque todavía no hay persona; al guardar al hijo,
      * la pantalla sube cada archivo con la clave real (`tipo:hijo:id`).
@@ -119,14 +131,17 @@ class DocumentosService
     }
 
     /**
-     * Los pedidos obligatorios que todavía no tienen documento (lo que falta para poder enviar).
+     * Lo que impide enviar: los pedidos obligatorios que todavía no tienen documento y los documentos que la
+     * administración rechazó (obligatorios o no) y siguen sin reemplazarse. Un documento rechazado no cuenta como subido:
+     * hay que cambiarlo (o sacarlo, si era opcional) antes de volver a enviar.
      *
      * @return Collection<int, PedidoDeDocumento>
      */
     public function faltantes(Inscription $inscripcion): Collection
     {
         return $this->pedidos($inscripcion)
-            ->filter(fn (PedidoDeDocumento $pedido) => $pedido->obligatorio && ! $pedido->estaCompleto())
+            ->filter(fn (PedidoDeDocumento $pedido) => ($pedido->obligatorio && ! $pedido->estaCompleto())
+                || $pedido->documento?->status === DocumentStatus::Rechazado)
             ->values();
     }
 

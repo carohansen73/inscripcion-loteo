@@ -28,8 +28,8 @@
         <p class="mt-1 text-sm text-slate-600">{{ $inscripcion->reference }} · DNI {{ $alumno->document_number }}</p>
 
         <p class="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800" role="note">
-            Estás cargando la cuenta <strong>en nombre del alumno</strong>. Queda registrado a tu nombre en el historial de la inscripción.
-            Es <strong>una sola cuenta</strong> para todas sus becas aprobadas, de una cuenta del Banco Provincia (el CBU empieza con {{ $prefijoCbu }}).
+            Estás cargando la cuenta <strong>en nombre del alumno</strong>.
+            Tiene que ser una cuenta del Banco Provincia (el CBU empieza con {{ $prefijoCbu }}).
         </p>
 
         @if ($cuentaActual)
