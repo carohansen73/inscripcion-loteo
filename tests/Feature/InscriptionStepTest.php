@@ -7,6 +7,9 @@ use App\Models\Institution;
 use App\Models\Scholarship;
 use App\Models\User;
 use App\Services\InscriptionService;
+use Database\Seeders\DocumentRequirementSeeder;
+use Database\Seeders\DocumentTypeSeeder;
+use Database\Seeders\ScholarshipSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -66,6 +69,8 @@ class InscriptionStepTest extends TestCase
             $this->actingAs($this->user)->get(route('inscripcion.'.$paso))
                 ->assertOk()
                 ->assertSee('data-documentos', false)
+                // Cada documento tiene su etiqueta de estado (Aprobado verde, Rechazado rojo) a la derecha de la tarjeta.
+                ->assertSee('data-etiqueta-estado', false)
                 ->assertSee('data-paso="'.$paso.'"', false)
                 ->assertSee('data-url-api="'.route('api.documents.index').'"', false);
         }
@@ -78,6 +83,21 @@ class InscriptionStepTest extends TestCase
         $this->actingAs($this->user)->get(route('inscripcion.identidad'))
             ->assertSee('Tus hijos')
             ->assertSee('data-url-api="'.route('api.children.show').'"', false);
+    }
+
+    public function test_la_tarjeta_de_cada_hijo_trae_sus_documentos_en_el_mismo_lugar_donde_se_lo_carga(): void
+    {
+        $this->seed([ScholarshipSeeder::class, DocumentTypeSeeder::class, DocumentRequirementSeeder::class]);
+        app(InscriptionService::class)->enroll($this->user, Scholarship::firstWhere('code', 'study'));
+
+        $this->actingAs($this->user)->get(route('inscripcion.identidad'))
+            ->assertOk()
+            // Los documentos del hijo están dentro de la tarjeta del hijo y el servidor dice cuáles se piden.
+            ->assertSee('data-documentos-hijo', false)
+            ->assertSee('data-plantilla-documento-hijo', false)
+            ->assertSee('data-url-documentos="'.route('api.documents.index').'"', false)
+            ->assertSee('DNI (frente)')
+            ->assertSee('DNI (dorso)');
     }
 
     public function test_con_solo_transporte_no_aparece_la_seccion_de_hijos(): void

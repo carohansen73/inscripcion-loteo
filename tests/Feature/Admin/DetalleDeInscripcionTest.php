@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Enums\DocumentStage;
+use App\Enums\DocumentStatus;
 use App\Enums\HouseholdRelationship;
 use App\Enums\InscriptionEventType;
 use App\Enums\ScholarshipStatus;
@@ -18,6 +20,7 @@ use App\Models\Institution;
 use App\Models\Person;
 use App\Models\Scholarship;
 use App\Models\User;
+use App\Services\DetalleAdminService;
 use Database\Seeders\DocumentRequirementSeeder;
 use Database\Seeders\DocumentTypeSeeder;
 use Database\Seeders\RoleSeeder;
@@ -316,6 +319,148 @@ class DetalleDeInscripcionTest extends TestCase
             ->assertSee('DNI (frente)')
             ->assertSee(route('documentos.mostrar', $frente), false)
             ->assertSee('Falta (obligatorio)');
+    }
+
+    /** Un documento anual (de la inscripción) del alumno, en el estado indicado. */
+    private function subirAnual(Inscription $inscripcion, string $codigo, DocumentStatus $estado = DocumentStatus::Pendiente, bool $anual = true): Document
+    {
+        $documento = Document::factory()->create([
+            'document_type_id' => DocumentType::firstWhere('code', $codigo)->id,
+            'person_id' => $inscripcion->applicant_person_id,
+            'inscription_id' => $anual ? $inscripcion->id : null,
+            'stage' => $anual ? DocumentStage::Inscripcion : null,
+            'subject' => 'alumno',
+        ]);
+        $documento->forceFill(['status' => $estado])->save();
+        Storage::disk('local')->put($documento->path, '%PDF-1.4 contenido');
+
+        return $documento;
+    }
+
+    public function test_el_dni_de_cada_persona_va_con_sus_datos_y_no_en_la_lista_de_documentos(): void
+    {
+        $inscripcion = $this->inscripcion(persona: ['document_number' => '30111222']);
+        $madre = $this->familiar($inscripcion, HouseholdRelationship::Madre, Person::factory()->complete()->create(['first_name' => 'Marta', 'last_name' => 'Díaz']))->person;
+        $hijo = $this->familiar($inscripcion, HouseholdRelationship::Hijo, Person::factory()->complete()->create(['first_name' => 'Lucas', 'last_name' => 'Pérez']))->person;
+
+        $dni = app(DetalleAdminService::class)->armar($inscripcion)['dniPorPersona'];
+
+        // Frente y dorso para el alumno, la madre y el hijo.
+        $this->assertSame(['DNI (frente)', 'DNI (dorso)'], $dni[$inscripcion->applicant_person_id]->map(fn ($pedido) => $pedido->tipo->name)->all());
+        $this->assertCount(2, $dni[$madre->id]);
+        $this->assertCount(2, $dni[$hijo->id]);
+
+        // En la pantalla salen dentro de la sección del alumno, de la familia y de cada hijo, antes de la lista de documentos...
+        $html = $this->ver($inscripcion)->assertOk()->getContent();
+        $this->assertSame(6, substr_count($html, '<figcaption'), 'seis fotos de DNI (alumno, madre, hijo)');
+        $this->assertGreaterThan(strpos($html, 'DNI (frente)'), strpos($html, 'id="estudios"'));
+        $this->assertLessThan(strpos($html, 'id="documentos"'), strrpos($html, '<figcaption'));
+
+        // ...y la lista de documentos ya no los repite ni arma un grupo por hijo.
+        $this->ver($inscripcion)->assertDontSee('Hijo o hija: Lucas Pérez');
+    }
+
+    public function test_en_madre_y_padre_las_fotos_del_dni_van_al_final_de_la_tarjeta_despues_de_todos_los_datos(): void
+    {
+        $inscripcion = $this->inscripcion();
+        $this->familiar($inscripcion, HouseholdRelationship::Madre, Person::factory()->complete()->create(['first_name' => 'Marta', 'last_name' => 'Díaz']), ['occupation' => 'Docente']);
+
+        $html = $this->ver($inscripcion)->assertOk()->getContent();
+        $familia = substr($html, strpos($html, 'id="familia"'), strpos($html, 'id="documentos"') - strpos($html, 'id="familia"'));
+
+        $this->assertLessThan(strpos($familia, '<figcaption'), strpos($familia, 'Docente'));
+        $this->assertLessThan(strpos($familia, '<figcaption'), strpos($familia, 'Ocupación'));
+    }
+
+    public function test_los_hijos_van_en_una_tarjeta_aparte_y_cada_uno_numerado(): void
+    {
+        $inscripcion = $this->inscripcion();
+        $this->familiar($inscripcion, HouseholdRelationship::Madre);
+        $this->familiar($inscripcion, HouseholdRelationship::Hijo, Person::factory()->complete()->create(['first_name' => 'Lucas', 'last_name' => 'Pérez']));
+        $this->familiar($inscripcion, HouseholdRelationship::Hijo, Person::factory()->complete()->create(['first_name' => 'Mía', 'last_name' => 'Pérez']));
+
+        $this->ver($inscripcion)->assertOk()
+            ->assertSee('id="familia"', false)
+            ->assertSee('id="hijos"', false)
+            ->assertSeeInOrder(['id="familia"', 'Total declarado', 'id="hijos"', 'Hijos del alumno (2)', 'Hijo 1 de 2', 'Lucas Pérez', 'Hijo 2 de 2', 'Mía Pérez']);
+    }
+
+    public function test_la_lista_de_documentos_sale_en_grupos_en_orden_y_con_el_nombre_de_la_madre_y_el_padre(): void
+    {
+        $inscripcion = $this->inscripcion();
+        $this->familiar($inscripcion, HouseholdRelationship::Madre, Person::factory()->complete()->create(['first_name' => 'Marta', 'last_name' => 'Díaz']));
+
+        $this->ver($inscripcion)->assertOk()
+            ->assertSeeInOrder(['Estudios', 'Madre o tutora', 'Marta Díaz', 'Padre o tutor', 'Información extra']);
+    }
+
+    public function test_cada_grupo_cuenta_lo_aprobado_lo_que_falta_revisar_y_lo_que_falta_subir(): void
+    {
+        $inscripcion = $this->inscripcion();
+        $this->subirAnual($inscripcion, 'enrollment_certificate', DocumentStatus::Aprobado);
+        $this->subirAnual($inscripcion, 'academic_record');
+
+        $grupo = collect(app(DetalleAdminService::class)->armar($inscripcion)['gruposDeDocumentos'])->firstWhere('titulo', 'Estudios');
+
+        // Estudios pide tres: el plan de estudios (no se subió), la constancia (aprobada) y el analítico (sin revisar).
+        $this->assertSame(3, $grupo['total']);
+        $this->assertSame(1, $grupo['aprobados']);
+        $this->assertSame(1, $grupo['sinRevisar']);
+        $this->assertSame(0, $grupo['rechazados']);
+        $this->assertSame(1, $grupo['faltan']);
+
+        $this->ver($inscripcion)->assertSee('1 de 3 aprobados')->assertSee('1 sin revisar')->assertSee('Faltan 1');
+    }
+
+    public function test_un_grupo_con_todo_aprobado_viene_cerrado_y_uno_con_pendientes_abierto(): void
+    {
+        $inscripcion = $this->inscripcion();
+        $this->subirAnual($inscripcion, 'enrollment_certificate', DocumentStatus::Aprobado);
+        $this->subirAnual($inscripcion, 'academic_record', DocumentStatus::Aprobado);
+        $this->subirAnual($inscripcion, 'study_plan', DocumentStatus::Aprobado, anual: false);
+
+        $html = $this->ver($inscripcion)->assertOk()->getContent();
+
+        // Estudios (todo aprobado) está cerrado; información extra (con algo por subir) está abierto.
+        $this->assertMatchesRegularExpression('/<details class="group[^"]*"\s*>\s*<summary[^>]*>\s*<span>\s*<span class="font-medium text-slate-800">Estudios</', $html);
+        $this->assertMatchesRegularExpression('/<details class="group[^"]*"\s+open\s*>\s*<summary[^>]*>\s*<span>\s*<span class="font-medium text-slate-800">Información extra</', $html);
+    }
+
+    public function test_una_imagen_se_ve_directo_en_la_ficha_y_un_pdf_dentro_de_un_recuadro(): void
+    {
+        $inscripcion = $this->inscripcion();
+        $frente = $this->subirDni($inscripcion, 'dni_front');
+        $frente->forceFill(['mime' => 'image/jpeg'])->save();
+        $dorso = $this->subirDni($inscripcion, 'dni_back');
+        $dorso->forceFill(['mime' => 'application/pdf'])->save();
+
+        $this->ver($inscripcion)->assertOk()
+            // La imagen: miniatura que se agranda al tocarla, sin salir de la página.
+            ->assertSee('<img src="'.route('documentos.mostrar', $frente).'"', false)
+            ->assertSee('@click="ampliada = ', false)
+            // El PDF: dentro de un recuadro.
+            ->assertSee('<iframe src="'.route('documentos.mostrar', $dorso).'"', false)
+            // Y siempre queda el enlace para abrirlo aparte.
+            ->assertSee('Abrir en otra pestaña');
+    }
+
+    public function test_los_documentos_de_la_lista_tienen_el_enlace_ver_y_no_miniatura(): void
+    {
+        $inscripcion = $this->inscripcion();
+        $constancia = $this->subirAnual($inscripcion, 'enrollment_certificate');
+        $constancia->forceFill(['mime' => 'image/jpeg'])->save();
+
+        $html = $this->ver($inscripcion)->assertOk()->getContent();
+
+        $this->assertStringContainsString('href="'.route('documentos.mostrar', $constancia).'" target="_blank"', $html);
+        $this->assertStringNotContainsString('<img src="'.route('documentos.mostrar', $constancia).'"', $html);
+    }
+
+    public function test_un_documento_sin_subir_no_tiene_vista_previa(): void
+    {
+        $this->ver($this->inscripcion())->assertOk()
+            ->assertDontSee('<iframe', false)
+            ->assertDontSee('Abrir en otra pestaña');
     }
 
     public function test_un_admin_descarga_un_documento_de_una_inscripcion_enviada(): void

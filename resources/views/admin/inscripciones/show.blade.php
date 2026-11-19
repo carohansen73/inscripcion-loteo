@@ -19,6 +19,8 @@
 @endphp
 
 <x-admin-layout :titulo="'Inscripción '.$inscripcion->reference">
+    {{-- Raíz de la ficha: `ampliada` es la foto del DNI que se está viendo agrandada. --}}
+    <div x-data="{ ampliada: null }" @keydown.escape.window="ampliada = null">
     <a href="{{ route($rutaDelListado) }}" class="mb-4 inline-block text-sm font-medium text-brand-strong hover:underline">← Volver al listado</a>
 
     {{-- Resumen --}}
@@ -46,6 +48,8 @@
     <section class="mb-6 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="alumno">
         <h2 id="alumno" class="mb-4 text-base font-semibold text-slate-800">Alumno</h2>
         <x-admin.persona :persona="$alumno" />
+        {{-- Las fotos del DNI van junto a los datos, para compararlas de una vez. --}}
+        <x-admin.dni :pedidos="$dniPorPersona->get($alumno->id, collect())" :inscripcion="$inscripcion" />
     </section>
 
     {{-- Estudios y datos extra: se muestran solo los que corresponden a lo que pidió --}}
@@ -81,8 +85,8 @@
         @endif
     </section>
 
-    {{-- Familia --}}
-    @if ($familiares->isNotEmpty() || $hijos->isNotEmpty())
+    {{-- Familia: madre y padre (con la suma de ingresos). Los hijos van en su propia tarjeta, más abajo. --}}
+    @if ($familiares->isNotEmpty())
         <section class="mb-6 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="familia">
             <h2 id="familia" class="mb-4 text-base font-semibold text-slate-800">Familia</h2>
 
@@ -98,41 +102,56 @@
                                 <x-admin.dato etiqueta="Ocupación">{{ $miembro->occupation }}</x-admin.dato>
                                 <x-admin.dato etiqueta="Ingresos declarados">{{ $miembro->declared_income !== null ? $dinero($miembro->declared_income) : '' }}</x-admin.dato>
                             </dl>
+                            {{-- Las fotos del DNI van al final de la tarjeta, después de todos los datos. --}}
+                            <x-admin.dni :pedidos="$dniPorPersona->get($miembro->person->id, collect())" :inscripcion="$inscripcion" />
                         @endif
                     </div>
                 @endforeach
             </div>
 
-            @if ($familiares->isNotEmpty())
-                <dl class="mt-6 grid gap-3 rounded-xl bg-slate-50 p-4 sm:grid-cols-3" aria-label="Suma de ingresos declarados">
-                    <x-admin.dato etiqueta="Ingresos de la familia">{{ $dinero($ingresos['familia']) }}</x-admin.dato>
-                    <x-admin.dato etiqueta="Ingresos del alumno">{{ $dinero($ingresos['alumno']) }}</x-admin.dato>
-                    <x-admin.dato etiqueta="Total declarado">{{ $dinero($ingresos['total']) }}</x-admin.dato>
-                </dl>
-            @endif
-
-            @if ($hijos->isNotEmpty())
-                <h3 class="mb-3 mt-6 text-sm font-semibold text-slate-700">Hijos del alumno ({{ $hijos->count() }})</h3>
-                <ul class="space-y-2 text-sm text-slate-700">
-                    @foreach ($hijos as $hijo)
-                        <li class="rounded-xl bg-slate-50 px-4 py-2">
-                            {{ $hijo->person?->full_name ?? 'Sin nombre cargado' }} · DNI {{ $hijo->person?->document_number ?? '—' }}
-                            @if ($hijo->person?->birth_date)
-                                · {{ $hijo->person->birth_date->format('d/m/Y') }}
-                            @endif
-                        </li>
-                    @endforeach
-                </ul>
-            @endif
+            <dl class="mt-6 grid gap-3 rounded-xl bg-slate-50 p-4 sm:grid-cols-3" aria-label="Suma de ingresos declarados">
+                <x-admin.dato etiqueta="Ingresos de la familia">{{ $dinero($ingresos['familia']) }}</x-admin.dato>
+                <x-admin.dato etiqueta="Ingresos del alumno">{{ $dinero($ingresos['alumno']) }}</x-admin.dato>
+                <x-admin.dato etiqueta="Total declarado">{{ $dinero($ingresos['total']) }}</x-admin.dato>
+            </dl>
         </section>
     @endif
 
-    {{-- Documentos: lo que se pide, de quién, y el archivo si ya se subió (se abre en otra pestaña) --}}
+    {{-- Hijos: una tarjeta aparte, y dentro una por hijo, numeradas ("Hijo 2 de 3") para ver cuántos son --}}
+    @if ($hijos->isNotEmpty())
+        <section class="mb-6 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="hijos">
+            <h2 id="hijos" class="mb-4 text-base font-semibold text-slate-800">Hijos del alumno ({{ $hijos->count() }})</h2>
+
+            <div class="space-y-6">
+                @foreach ($hijos as $hijo)
+                    <article class="overflow-hidden rounded-xl border border-slate-200" aria-label="Hijo {{ $loop->iteration }} de {{ $hijos->count() }}">
+                        <h3 class="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-700">
+                            <span class="rounded-full bg-white px-2.5 py-0.5 text-xs text-brand-strong">Hijo {{ $loop->iteration }} de {{ $hijos->count() }}</span>
+                            {{ $hijo->person?->full_name ?? 'Sin nombre cargado' }}
+                        </h3>
+                        <div class="p-4">
+                            <dl class="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+                                <x-admin.dato etiqueta="Nombre">{{ $hijo->person?->full_name }}</x-admin.dato>
+                                <x-admin.dato etiqueta="DNI">{{ $hijo->person?->document_number }}</x-admin.dato>
+                                <x-admin.dato etiqueta="Nacimiento">{{ $hijo->person?->birth_date ? $hijo->person->birth_date->format('d/m/Y').' ('.$hijo->person->birth_date->age.' años)' : '' }}</x-admin.dato>
+                            </dl>
+                            @if ($hijo->person !== null)
+                                <x-admin.dni :pedidos="$dniPorPersona->get($hijo->person->id, collect())" :inscripcion="$inscripcion" />
+                            @endif
+                        </div>
+                    </article>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
+    {{-- Documentos: lo que se pide, separado en grupos (alumno, estudios, madre, padre, cada hijo, extra) para revisarlos de corrido --}}
     <section class="mb-6 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="documentos">
         <h2 id="documentos" class="mb-1 text-base font-semibold text-slate-800">Documentos</h2>
         @php($sinRevisar = $documentos->filter(fn ($pedido) => $pedido->documento?->status === DocumentStatus::Pendiente)->count())
         <p class="mb-4 text-sm text-slate-600">
             {{ $sinRevisar === 0 ? 'No hay documentos sin revisar.' : ($sinRevisar === 1 ? '1 documento sin revisar.' : $sinRevisar.' documentos sin revisar.') }}
+            (Cuenta también las fotos del DNI, que se revisan arriba junto a los datos de cada persona.)
         </p>
 
         @if ($errors->has('reason'))
@@ -141,85 +160,54 @@
 
         @if ($documentos->isEmpty())
             <p class="text-sm text-slate-600">Esta inscripción no pide documentos.</p>
+        @elseif ($gruposDeDocumentos === [])
+            <p class="text-sm text-slate-600">Los únicos documentos que se piden son las fotos del DNI: se revisan arriba, junto a los datos de cada persona.</p>
         @else
-            <div class="overflow-x-auto">
-                <table class="min-w-full text-left text-sm">
-                    <caption class="sr-only">Documentos de la inscripción</caption>
-                    <thead class="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
-                        <tr>
-                            <th scope="col" class="py-2 pr-4 font-medium">Documento</th>
-                            <th scope="col" class="py-2 pr-4 font-medium">De quién</th>
-                            <th scope="col" class="py-2 pr-4 font-medium">Estado</th>
-                            <th scope="col" class="py-2 pr-4 font-medium">Archivo</th>
-                            <th scope="col" class="py-2 font-medium">Revisión</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100">
-                        @foreach ($documentos as $pedido)
-                            <tr>
-                                <td class="py-2 pr-4 text-slate-800">{{ $pedido->tipo->name }}</td>
-                                <td class="py-2 pr-4 text-slate-600">
-                                    {{ $pedido->sujeto->label() }}@if ($pedido->persona?->full_name) · {{ $pedido->persona->full_name }}@endif
-                                </td>
-                                <td class="whitespace-nowrap py-2 pr-4">
-                                    @if ($pedido->documento !== null)
-                                        <x-ui.badge tone="brand">Subido</x-ui.badge>
-                                    @elseif ($pedido->obligatorio)
-                                        <x-ui.badge tone="accent">Falta (obligatorio)</x-ui.badge>
-                                    @else
-                                        <x-ui.badge tone="neutral">No subido (opcional)</x-ui.badge>
-                                    @endif
-                                </td>
-                                <td class="py-2">
-                                    @if ($pedido->documento !== null)
-                                        <a href="{{ route('documentos.mostrar', $pedido->documento) }}" target="_blank" rel="noopener"
-                                           class="font-medium text-brand-strong hover:underline">Ver<span class="sr-only"> {{ $pedido->tipo->name }}</span></a>
-                                    @else
-                                        —
-                                    @endif
-                                </td>
-                                <td class="py-2 align-top">
-                                    @if ($pedido->documento !== null)
-                                        @php($documento = $pedido->documento)
-                                        <x-ui.badge :tone="$documento->status->tone()">{{ $documento->status->label() }}</x-ui.badge>
+            {{-- Un grupo por persona o tema. Se abre solo si falta algo por aprobar; el que está todo aprobado queda cerrado. --}}
+            <div class="space-y-3">
+                @foreach ($gruposDeDocumentos as $grupo)
+                    <details class="group rounded-xl border border-slate-200" @if ($grupo['aprobados'] < $grupo['total']) open @endif>
+                        <summary class="flex cursor-pointer flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-4 py-3">
+                            <span>
+                                <span class="font-medium text-slate-800">{{ $grupo['titulo'] }}</span>
+                                @if ($grupo['detalle'])
+                                    <span class="ml-2 text-sm text-slate-600">{{ $grupo['detalle'] }}</span>
+                                @endif
+                            </span>
+                            <span class="flex flex-wrap items-center gap-2 text-xs">
+                                <span class="text-slate-600">{{ $grupo['aprobados'] }} de {{ $grupo['total'] }} aprobados</span>
+                                @if ($grupo['sinRevisar'] > 0)
+                                    <x-ui.badge tone="brand">{{ $grupo['sinRevisar'] }} sin revisar</x-ui.badge>
+                                @endif
+                                @if ($grupo['rechazados'] > 0)
+                                    <x-ui.badge tone="accent">{{ $grupo['rechazados'] }} rechazado{{ $grupo['rechazados'] === 1 ? '' : 's' }}</x-ui.badge>
+                                @endif
+                                @if ($grupo['faltan'] > 0)
+                                    <x-ui.badge tone="accent">Faltan {{ $grupo['faltan'] }}</x-ui.badge>
+                                @endif
+                            </span>
+                        </summary>
 
-                                        @if ($documento->status === DocumentStatus::Rechazado && $documento->rejection_reason)
-                                            <p class="mt-1 max-w-xs text-xs text-slate-700">Motivo: {{ $documento->rejection_reason }}</p>
-                                        @endif
-
-                                        @can(UserPermission::RevisarDocumentos->value)
-                                            <div class="mt-2 space-y-2">
-                                                @if ($documento->status !== DocumentStatus::Aprobado)
-                                                    <form method="POST" action="{{ route('admin.documentos.aprobar', [$inscripcion, $documento]) }}">
-                                                        @csrf
-                                                        <button type="submit" class="rounded-lg bg-brand-strong px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">
-                                                            Aprobar<span class="sr-only"> {{ $pedido->tipo->name }}</span>
-                                                        </button>
-                                                    </form>
-                                                @endif
-
-                                                @if ($documento->status !== DocumentStatus::Rechazado)
-                                                    <details class="text-xs">
-                                                        <summary class="cursor-pointer font-semibold text-red-700 hover:underline">Rechazar<span class="sr-only"> {{ $pedido->tipo->name }}</span></summary>
-                                                        <form method="POST" action="{{ route('admin.documentos.rechazar', [$inscripcion, $documento]) }}" class="mt-2 space-y-2">
-                                                            @csrf
-                                                            <label for="motivo-{{ $documento->id }}" class="block font-medium text-slate-600">Motivo (lo lee el alumno)</label>
-                                                            <textarea id="motivo-{{ $documento->id }}" name="reason" rows="3" required minlength="5" maxlength="500"
-                                                                      class="w-56 rounded-lg border border-slate-300 p-2 text-sm"></textarea>
-                                                            <button type="submit" class="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700">Rechazar documento</button>
-                                                        </form>
-                                                    </details>
-                                                @endif
-                                            </div>
-                                        @endcan
-                                    @else
-                                        —
-                                    @endif
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+                        <div class="overflow-x-auto px-4 pb-2">
+                            <table class="min-w-full text-left text-sm">
+                                <caption class="sr-only">Documentos: {{ $grupo['titulo'] }}</caption>
+                                <thead class="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+                                    <tr>
+                                        <th scope="col" class="py-2 pr-4 font-medium">Documento</th>
+                                        <th scope="col" class="py-2 pr-4 font-medium">Estado</th>
+                                        <th scope="col" class="py-2 pr-4 font-medium">Archivo</th>
+                                        <th scope="col" class="py-2 font-medium">Revisión</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    @foreach ($grupo['pedidos'] as $pedido)
+                                        @include('admin.inscripciones._documento', ['pedido' => $pedido, 'inscripcion' => $inscripcion])
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </details>
+                @endforeach
             </div>
         @endif
     </section>
@@ -385,4 +373,12 @@
             @endcan
         </section>
     @endforeach
+
+    {{-- Una imagen agrandada sobre la página (se cierra tocando afuera o con Esc), para mirar el detalle sin salir. --}}
+    <div x-show="ampliada" x-cloak x-transition.opacity @click="ampliada = null"
+         class="fixed inset-0 z-[60] flex cursor-zoom-out items-center justify-center bg-slate-900/80 p-4 backdrop-blur-sm"
+         role="dialog" aria-modal="true" aria-label="Documento ampliado">
+        <img x-bind:src="ampliada" alt="Documento ampliado" class="max-h-full max-w-full rounded-lg bg-white object-contain shadow-xl">
+    </div>
+    </div>
 </x-admin-layout>

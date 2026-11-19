@@ -3,6 +3,8 @@
 namespace App\Http\Resources;
 
 use App\Enums\DocumentStatus;
+use App\Enums\DocumentSubject;
+use App\Services\DocumentosService;
 use App\Support\PedidoDeDocumento;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -25,7 +27,11 @@ class DocumentRequestResource extends JsonResource
             'step' => $this->paso->value,
             'subject' => $this->sujeto->value,
             'name' => $this->tipo->name,
-            'person' => $this->persona?->full_name,
+            // El nombre solo se muestra cuando aclara de quién es el documento (un hijo, la madre o el padre). El del propio
+            // alumno, y el comprobante de ausencia (que queda a su nombre), no lo llevan: es obvio que son suyos.
+            'person' => $this->sujeto === DocumentSubject::Alumno || $this->tipo->code === DocumentosService::COMPROBANTE_DE_AUSENCIA
+                ? null
+                : $this->persona?->full_name,
             'required' => $this->obligatorio,
             'enabled' => $this->habilitado,
             'help' => $this->ayuda,

@@ -190,6 +190,11 @@ Viven dentro de la pantalla de Identidad, pero con su propia API. Cada hijo son 
 | Las rutas | `routes/api.php` (`/api/inscription/children`, GET y PUT) |
 | La lista en pantalla (campos, textos) | la sección "Tus hijos" de `resources/views/student/inscription/identity.blade.php` |
 | El comportamiento de agregar y quitar | `resources/js/pages/paso-hijos.js` |
+| Qué documentos se le piden a cada hijo (el DNI, etc.) | no está acá: es `document_requirements` con `subject = hijo` (se dibujan solos); el servidor arma la lista con `DocumentosService::plantillaDeHijo` |
+
+**Estado de cada documento:** la etiqueta de la derecha de cada tarjeta (verde "Aprobado", rojo "Rechazado", ámbar "En revisión", con icono) la pinta `pintarEtiquetaDeEstado` en `resources/js/lib/documentos.js` (ahí se cambian textos y colores); sirve igual para los documentos del alumno, de madre y padre y de cada hijo. El motivo del rechazo sigue en el texto de abajo.
+
+**Los documentos de cada hijo se eligen en la propia tarjeta del hijo**, en el momento en que se lo carga (no abajo, en la sección "Documentos" del paso, que solo muestra los del alumno: `iniciarDocumentos(..., { ignorarSujetos: ['hijo'] })`). Como el hijo todavía no existe, la pantalla recibe de antemano qué se le pide (`data-requisitos-hijo`, de `plantillaDeHijo`); elegir un archivo no lo sube, y al guardar se guardan primero los hijos y después se sube cada archivo con su clave real (`tipo:hijo:id`). La respuesta de la API de hijos trae el `id` de la persona y sus `documentos` (lo pedido y el archivo si ya se subió). Para pedir otro documento por hijo basta una fila en `document_requirements` (paso identidad, sujeto hijo).
 
 Cómo funciona: el JavaScript manda **la lista completa** y el servidor deja guardado exactamente eso. Si un hijo ya no está en la lista, se borra su vínculo (la persona queda en `people`). Si el DNI ya existía en `people`, se reutiliza esa persona (solo si la fecha de nacimiento escrita es la que figura: `IdentificacionDePersonasService`; si no, aviso genérico) y no se le pisan los datos, solo se completan los que faltaban. Las fotos del DNI de cada hijo se conectan en el sprint 5.
 
@@ -264,10 +269,15 @@ Cualquier acción del panel avisa en una **ventana al centro** (con el fondo bor
 |---|---|
 | Qué datos trae cada bloque (becas, familia, ingresos, hermanos, otros años, historial) | `app/Services/DetalleAdminService.php` (un método por bloque) |
 | Cómo se ve la pantalla | `resources/views/admin/inscripciones/show.blade.php` (una `<section>` por bloque) |
+| **Los grupos de documentos** (estudios, madre, padre, información extra; sin el DNI, que va con cada persona): a cuál va cada uno, el orden y los contadores | `DetalleAdminService::agruparDocumentos` y `grupoDe` |
+| Una fila de documento (estado, archivo, botones de aprobar y rechazar) | `resources/views/admin/inscripciones/_documento.blade.php` |
 | Qué datos de una persona se muestran | `resources/views/components/admin/persona.blade.php` (`<x-admin.dato>` por dato) |
 | Quién puede ver una inscripción | `InscriptionPolicy::verComoAdministrador` + permiso `ver_inscripciones` en la ruta |
 | Qué cuenta como "enviada" (lo único que ven los admins) | `Inscription::scopeEnviada` (usa `ScholarshipStatus::enviadas()`) |
 
+- Los documentos se ven **en grupos plegables** (así no son una lista larga de archivos, sobre todo con varios hijos): cada grupo muestra cuántos van aprobados, sin revisar, rechazados o faltan; se abre solo el que tiene algo pendiente y queda cerrado el que está todo aprobado. Un documento nuevo va a un grupo según su sujeto y su paso (`grupoDe`).
+- **Familia e hijos son dos tarjetas separadas** en la ficha (`id="familia"`: madre, padre y la suma de ingresos; `id="hijos"`: "Hijos del alumno (N)", con una subtarjeta por hijo numerada "Hijo 2 de 3"). En cada persona las fotos del DNI van **al final** de su tarjeta, después de todos los datos.
+- **Las fotos del DNI van con la persona**, no en la lista de documentos: el DNI del alumno junto a sus datos, el de la madre y el padre en su tarjeta de familia y el de cada hijo en su fila de hijos (`<x-admin.dni>`, de `DetalleAdminService::dniPorPersona`). Se ven directo (la imagen, grande y al tocarla se agranda sobre la página; si fuera un PDF, dentro de un recuadro) y se aprueban o rechazan ahí mismo. El resto de los documentos sale en la lista, con el enlace **Ver** que abre el archivo en otra pestaña (sin miniaturas: se probaron y quedaban peor). El estado y los botones de revisión están en un solo lugar: `admin/inscripciones/_revision.blade.php`. Todo carga con `loading="lazy"` y por la misma ruta autenticada `/documentos/{id}`; los DNI aceptan imagen o PDF (`DocumentTypeSeeder`) y las imágenes se guardan siempre como JPG.
 - El detalle es de solo lectura. Los documentos salen del mismo checklist que ve el alumno (`DocumentosService::pedidos`); "Ver" abre el archivo en otra pestaña por `/documentos/{id}`.
 - Los hermanos se detectan por madre o padre compartidos (misma persona, que se reutiliza por DNI) en la misma convocatoria. Los hijos no cuentan.
 - Los ingresos son los declarados a mano: suman la familia presente (un ausente no suma) y el alumno.

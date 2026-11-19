@@ -179,6 +179,26 @@ class DocumentsApiTest extends TestCase
         $this->subir($pedidos[0]['key'])->assertUnprocessable()->assertJsonValidationErrors('clave');
     }
 
+    public function test_el_nombre_de_la_persona_solo_sale_cuando_aclara_de_quien_es_el_documento(): void
+    {
+        $this->pedirBeca('study');
+        $hijo = Person::factory()->complete()->create(['first_name' => 'Lucas', 'last_name' => 'Pérez']);
+        $this->agregarFamiliar(HouseholdRelationship::Hijo, $hijo);
+        HouseholdMember::factory()->absent()->create([
+            'inscription_id' => $this->inscripcion()->id,
+            'relationship' => HouseholdRelationship::Madre,
+        ]);
+
+        $identidad = collect($this->pedidosDe('identidad'));
+
+        // El DNI del propio alumno no lleva nombre (es obvio); el de un hijo, sí.
+        $this->assertNull($identidad->firstWhere('subject', 'alumno')['person']);
+        $this->assertSame('Lucas Pérez', $identidad->firstWhere('subject', 'hijo')['person']);
+
+        // El comprobante de ausencia queda a nombre del alumno, pero tampoco lo muestra.
+        $this->assertNull(collect($this->pedidosDe('madre'))->first()['person']);
+    }
+
     public function test_madre_ausente_pide_el_comprobante_en_lugar_de_sus_documentos(): void
     {
         $this->pedirBeca('study');

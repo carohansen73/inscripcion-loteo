@@ -33,8 +33,8 @@ function initIdentityStep(form) {
     const seccionHijos = form.querySelector('[data-hijos]');
     const hijos = seccionHijos ? iniciarHijos(seccionHijos) : null;
 
-    // Documentos de este paso (DNI del alumno y de sus hijos). Los de los hijos se habilitan al guardar.
-    const documentos = iniciarDocumentos(form.querySelector('[data-documentos]'));
+    // Documentos de este paso: el DNI del alumno. Los de cada hijo no van acá: se eligen dentro de la tarjeta de cada hijo.
+    const documentos = iniciarDocumentos(form.querySelector('[data-documentos]'), { ignorarSujetos: ['hijo'] });
 
     activarConfirmaciones();
     loadData();
@@ -79,11 +79,13 @@ function initIdentityStep(form) {
 
         setBusy(form, true);
 
+        let veredictoHijos = { continuar: true };
+
         try {
             await http.put(apiUrl, values);
 
             if (hijos) {
-                await hijos.guardarHijos();
+                veredictoHijos = await hijos.guardarHijos();
             }
         } catch (error) {
             setBusy(form, false);
@@ -97,7 +99,10 @@ function initIdentityStep(form) {
             return;
         }
 
-        const veredicto = await documentos.despuesDeGuardar(clavesAntes);
+        const veredictoAlumno = await documentos.despuesDeGuardar(clavesAntes);
+
+        // Si algo de los hijos no salió bien, se avisa eso primero.
+        const veredicto = veredictoHijos.continuar ? veredictoAlumno : veredictoHijos;
 
         if (!veredicto.continuar) {
             setBusy(form, false);

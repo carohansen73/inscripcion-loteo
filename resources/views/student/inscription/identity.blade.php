@@ -99,10 +99,14 @@
                 clona la plantilla por cada hijo y le pone nombres hijos.0.dni, hijos.1.dni, etc.
                 `data-no-enviar` evita que estos campos viajen con los datos personales: los hijos
                 se guardan aparte, en /api/inscription/children.
+                Los documentos de cada hijo (por ejemplo el DNI) se eligen dentro de la tarjeta de cada hijo, en el mismo
+                momento en que se lo carga; cuáles se piden lo decide el servidor (`$documentosDelHijo`).
             --}}
             @if ($pideHijos)
                 <fieldset class="space-y-4" disabled data-form-body data-no-enviar data-hijos
-                          data-url-api="{{ route('api.children.show') }}">
+                          data-url-api="{{ route('api.children.show') }}"
+                          data-url-documentos="{{ route('api.documents.index') }}"
+                          data-requisitos-hijo="{{ json_encode($documentosDelHijo) }}">
                     <legend class="text-lg font-semibold text-slate-800 mb-2">Tus hijos</legend>
                     <p class="text-sm text-slate-600">Si tenés hijos, cargalos acá. Podés agregar todos los que tengas.</p>
 
@@ -138,11 +142,50 @@
                                 <p data-error hidden class="mt-1 text-xs text-red-600"></p>
                             </div>
 
+                            {{-- Los documentos de este hijo: los dibuja paso-hijos.js (no se muestra si no se pide ninguno). --}}
+                            <div data-documentos-hijo hidden class="space-y-3 border-t border-slate-100 pt-4 sm:col-span-2">
+                                <p class="text-sm font-medium text-slate-700">Documentos de este hijo</p>
+                                <ul data-lista-documentos-hijo class="space-y-3"></ul>
+                            </div>
+
                             <div class="sm:col-span-2">
                                 <button type="button" data-accion="quitar-hijo"
                                         class="text-sm text-slate-500 underline hover:text-red-600 cursor-pointer">Quitar este hijo</button>
                             </div>
                         </div>
+                    </template>
+
+                    {{-- Un documento de un hijo (se repite en cada tarjeta). Elegir el archivo no lo sube: se sube al guardar. --}}
+                    <template data-plantilla-documento-hijo>
+                        <li class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                            <div class="flex items-start justify-between gap-3">
+                                <p class="font-medium text-slate-800">
+                                    <span data-nombre></span>
+                                    <span data-obligatorio class="text-brand" aria-label="obligatorio">*</span>
+                                    <span data-opcional class="text-sm font-normal text-slate-500">(opcional)</span>
+                                </p>
+                                <span data-etiqueta-estado hidden></span>
+                            </div>
+                            <p data-ayuda class="text-xs text-slate-500"></p>
+                            <p data-formatos class="text-xs text-slate-500"></p>
+
+                            <p data-estado class="mt-2 text-sm text-slate-600"></p>
+
+                            <div class="mt-3 flex flex-wrap items-center gap-4">
+                                <label data-etiqueta-subir
+                                       class="inline-flex cursor-pointer items-center rounded-lg border border-brand px-4 py-2 text-sm font-medium text-brand hover:bg-white focus-within:ring-2 focus-within:ring-brand">
+                                    <span data-texto-subir>Elegir archivo</span>
+                                    <input type="file" class="sr-only">
+                                </label>
+
+                                <a data-ver target="_blank" rel="noopener" class="text-sm text-brand underline">Ver</a>
+
+                                <button type="button" data-quitar
+                                        class="text-sm text-slate-500 underline hover:text-red-600 cursor-pointer">Quitar</button>
+                            </div>
+
+                            <p data-error role="alert" class="mt-2 text-xs text-red-600" hidden></p>
+                        </li>
                     </template>
 
                     <x-ui.button type="button" variant="outline" data-accion="agregar-hijo">Agregar hijo</x-ui.button>

@@ -11,7 +11,12 @@ use App\Models\Scholarship;
 use App\Models\User;
 use App\Services\IdentificacionDePersonasService;
 use App\Services\InscriptionService;
+use Database\Seeders\DocumentRequirementSeeder;
+use Database\Seeders\DocumentTypeSeeder;
+use Database\Seeders\ScholarshipSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
@@ -128,20 +133,52 @@ class ChildrenApiTest extends TestCase
 
     /* ------------------------------- Guardar ------------------------------- */
 
+    public function test_cada_hijo_vuelve_con_los_documentos_que_se_le_piden_y_el_archivo_si_ya_se_subio(): void
+    {
+        $this->seed([ScholarshipSeeder::class, DocumentTypeSeeder::class, DocumentRequirementSeeder::class]);
+        Storage::fake('local');
+        $this->pedirBeca('study');
+
+        $respuesta = $this->guardar([$this->hijo('50111222'), $this->hijo('50111333', ['nombre' => 'Mía'])])->assertOk();
+
+        $hijo = $respuesta->json('data.0');
+        $otro = $respuesta->json('data.1');
+
+        // A cada hijo se le piden el frente y el dorso del DNI, todavía sin archivo.
+        $this->assertSame(['DNI (frente)', 'DNI (dorso)'], array_column($hijo['documentos'], 'name'));
+        $this->assertSame([null, null], array_column($hijo['documentos'], 'document'));
+        $this->assertSame($hijo['id'], (int) explode(':', $hijo['documentos'][0]['key'])[2]);
+
+        // Se sube el frente del primer hijo: vuelve en su lista y no en la del otro.
+        $archivo = UploadedFile::fake()->createWithContent('frente.pdf', "%PDF-1.4\n".str_repeat('a', 1024)."\n%%EOF");
+        $this->actingAs($this->alumno)->postJson('/api/inscription/documents', ['key' => $hijo['documentos'][0]['key'], 'archivo' => $archivo])->assertCreated();
+
+        $lista = $this->actingAs($this->alumno)->getJson(self::URL)->assertOk()->json('data');
+
+        $this->assertSame('frente.pdf', $lista[0]['documentos'][0]['document']['original_name']);
+        $this->assertNull($lista[0]['documentos'][1]['document']);
+        $this->assertNull($lista[1]['documentos'][0]['document']);
+        $this->assertSame($otro['id'], $lista[1]['id']);
+    }
+
     public function test_guarda_un_hijo_y_lo_devuelve(): void
     {
         $this->pedirBeca('study');
 
-        $this->guardar([$this->hijo('50.111.222')])
-            ->assertOk()
+        $respuesta = $this->guardar([$this->hijo('50.111.222')]);
+
+        $persona = Person::where('document_number', '50111222')->firstOrFail();
+
+        $respuesta->assertOk()
             ->assertExactJson(['data' => [[
+                'id' => $persona->id,
                 'dni' => '50111222',
                 'nombre' => 'Lucas',
                 'apellido' => 'Pérez',
                 'fecha_nacimiento' => '2015-03-20',
+                'documentos' => [],
             ]]]);
 
-        $persona = Person::where('document_number', '50111222')->firstOrFail();
         $this->assertSame('Lucas', $persona->first_name);
 
         $vinculo = $this->inscripcionDelAlumno()->householdMembers()->sole();

@@ -32,8 +32,16 @@
  */
 import { http } from './http.js';
 
-/** Prepara la sección y devuelve las funciones para usar desde el paso. */
-export function iniciarDocumentos(seccion) {
+/**
+ * Prepara la sección y devuelve las funciones para usar desde el paso.
+ *
+ * Opciones: `ignorarSujetos` (por ejemplo ['hijo']) saca de esta lista los documentos de esas personas, porque se
+ * piden en otro lado de la pantalla (los de cada hijo van dentro de la tarjeta del hijo: ver paso-hijos.js).
+ */
+export function iniciarDocumentos(seccion, opciones = {}) {
+    const ignorarSujetos = opciones.ignorarSujetos ?? [];
+    const sinIgnorados = (pedidos) => pedidos.filter((pedido) => !ignorarSujetos.includes(pedido.subject));
+
     const urlApi = seccion.dataset.urlApi;
     const paso = seccion.dataset.paso;
     const lista = seccion.querySelector('[data-lista-documentos]');
@@ -61,9 +69,9 @@ export function iniciarDocumentos(seccion) {
      * Trae lo que se pide en este paso y lo dibuja. Con `{ ausente }` (madre/padre) pide lo que corresponde según el
      * desplegable, aunque todavía no se haya guardado; esa elección se recuerda para las próximas cargas.
      */
-    async function cargar(opciones) {
-        if (opciones && 'ausente' in opciones) {
-            ausente = opciones.ausente;
+    async function cargar(cambios) {
+        if (cambios && 'ausente' in cambios) {
+            ausente = cambios.ausente;
         }
 
         const consulta = ausente === null ? '' : `&ausente=${ausente ? 1 : 0}`;
@@ -76,7 +84,7 @@ export function iniciarDocumentos(seccion) {
                 return;
             }
 
-            pedidosActuales = data;
+            pedidosActuales = sinIgnorados(data);
             dibujar();
         } catch (error) {
             mensajeVacio.textContent = error.message;
@@ -114,6 +122,8 @@ export function iniciarDocumentos(seccion) {
 
         fila.querySelector('[data-formatos]').textContent = `Formatos: ${formatosLegibles(pedido.formats)}.`;
 
+        pintarEtiquetaDeEstado(fila.querySelector('[data-etiqueta-estado]'), subida, Boolean(elegido));
+
         const estado = fila.querySelector('[data-estado]');
         const enlaceVer = fila.querySelector('[data-ver]');
         const botonQuitar = fila.querySelector('[data-quitar]');
@@ -123,14 +133,11 @@ export function iniciarDocumentos(seccion) {
         } else if (elegido) {
             estado.textContent = `Listo para subir: «${elegido.file.name}» (${tamanio(elegido.file.size / 1024)}). Se sube al guardar.`;
         } else if (aprobado) {
-            estado.textContent = `Aprobado: ${subida.original_name} (${tamanio(subida.size_kb)})`;
-            estado.classList.add('text-green-700');
+            estado.textContent = `${subida.original_name} (${tamanio(subida.size_kb)})`;
         } else if (subida?.status === 'rechazado') {
-            estado.textContent = `Rechazado: ${subida.rejection_reason ?? 'sin motivo'}. Subí uno nuevo.`;
-            estado.classList.add('text-red-700');
+            escribirRechazo(estado, subida);
         } else if (subida) {
-            estado.textContent = `Subido: ${subida.original_name} (${tamanio(subida.size_kb)})`;
-            estado.classList.add('text-green-700');
+            estado.textContent = `${subida.original_name} (${tamanio(subida.size_kb)})`;
         } else {
             estado.textContent = pedido.required ? 'Falta subirlo.' : 'No subido.';
         }
@@ -210,6 +217,7 @@ export function iniciarDocumentos(seccion) {
 
         try {
             ({ data: frescos } = await http.get(`${urlApi}?step=${paso}`));
+            frescos = sinIgnorados(frescos);
         } catch (error) {
             return { continuar: false, mensaje: error.message, tono: 'error' };
         }
@@ -301,13 +309,64 @@ export function iniciarDocumentos(seccion) {
     }
 }
 
+/** Los iconos de la etiqueta de estado (tilde y cruz). Son fijos, no llevan texto de nadie. */
+const ICONOS_DE_ESTADO = {
+    aprobado: '<svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>',
+    rechazado: '<svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>',
+    revision: '<svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2"/></svg>',
+};
+
+/** Cómo se ve cada estado: texto y colores de la etiqueta. Acá se cambian los colores o los textos. */
+const ETIQUETAS_DE_ESTADO = {
+    aprobado: { texto: 'Aprobado', colores: 'bg-green-100 text-green-800' },
+    rechazado: { texto: 'Rechazado', colores: 'bg-red-100 text-red-800' },
+    revision: { texto: 'En revisión', colores: 'bg-amber-100 text-amber-800' },
+};
+
+/**
+ * Pinta la etiqueta de estado de un documento (a la derecha de la tarjeta): verde "Aprobado", rojo "Rechazado" o
+ * "En revisión" si ya se subió y todavía nadie lo revisó. Sin documento, o con un archivo nuevo elegido (que va a
+ * reemplazar al anterior), no se muestra. `subida` es el documento que viene de la API.
+ */
+export function pintarEtiquetaDeEstado(elemento, subida, hayArchivoNuevo = false) {
+    const estado = subida?.status === 'aprobado' || subida?.status === 'rechazado' ? subida.status : subida ? 'revision' : null;
+
+    elemento.hidden = estado === null || hayArchivoNuevo;
+
+    if (elemento.hidden) {
+        return;
+    }
+
+    const { texto, colores } = ETIQUETAS_DE_ESTADO[estado];
+
+    elemento.className = `inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${colores}`;
+    elemento.innerHTML = `${ICONOS_DE_ESTADO[estado]}<span>${texto}</span>`;
+}
+
+/**
+ * El texto de un documento rechazado: el nombre del archivo que se subió y, debajo, "Motivo del rechazo: ..." y qué
+ * hacer. Se arma con nodos de texto (el motivo lo escribe la administración: nunca se inserta como HTML).
+ */
+export function escribirRechazo(elemento, subida) {
+    const motivo = document.createElement('span');
+    motivo.className = 'font-medium text-red-700';
+    motivo.textContent = `Motivo del rechazo: ${subida.rejection_reason ?? 'no se indicó'}`;
+
+    elemento.replaceChildren(
+        document.createTextNode(`${subida.original_name} (${tamanio(subida.size_kb)})`),
+        document.createElement('br'),
+        motivo,
+        document.createTextNode('. Subí uno nuevo.'),
+    );
+}
+
 /** "PDF,JPG,PNG" => "PDF, JPG, PNG" */
-function formatosLegibles(formatos) {
+export function formatosLegibles(formatos) {
     return formatos.split(',').join(', ');
 }
 
 /** "PDF,JPG,PNG" => ".pdf,.jpg,.jpeg,.png" (lo que acepta el selector de archivos; el servidor igual revisa el contenido). */
-function aceptar(formatos) {
+export function aceptar(formatos) {
     return formatos
         .toLowerCase()
         .split(',')
@@ -315,6 +374,6 @@ function aceptar(formatos) {
         .join(',');
 }
 
-function tamanio(kb) {
+export function tamanio(kb) {
     return kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${Math.round(kb)} KB`;
 }

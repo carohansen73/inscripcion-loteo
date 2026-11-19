@@ -46,6 +46,9 @@ use Throwable;
  * El comprobante de ausencia queda a nombre del alumno (el ausente no tiene persona cargada) y por eso
  * `documents.subject` distingue el de la madre del del padre.
  *
+ * Los documentos de cada hijo se piden en la misma tarjeta donde se carga al hijo (paso "Identidad"): como el hijo
+ * todavía no existe, `plantillaDeHijo()` dice qué se le va a pedir (sin persona) para dibujar los campos de antemano.
+ *
  * Dónde tocar:
  *  - Qué documento se pide, a quién y en qué paso: tabla `document_requirements` (DocumentRequirementSeeder).
  *  - Qué formatos y tamaños se aceptan, y cómo se guarda el archivo: ArchivoSeguroService.
@@ -80,6 +83,39 @@ class DocumentosService
         return $pedidos
             ->map(fn (PedidoDeDocumento $pedido) => $pedido->conDocumento($this->vigenteDe($pedido, $inscripcion, $vigentes)))
             ->values();
+    }
+
+    /**
+     * Qué documentos se le piden a CADA hijo (sin ser un hijo en particular): la pantalla los dibuja en la tarjeta de
+     * cada hijo, también antes de guardarlo. La clave termina en `:0` porque todavía no hay persona; al guardar al hijo,
+     * la pantalla sube cada archivo con la clave real (`tipo:hijo:id`).
+     *
+     * @return Collection<int, PedidoDeDocumento>
+     */
+    public function plantillaDeHijo(Inscription $inscripcion): Collection
+    {
+        $pedidos = [];
+
+        foreach ($this->requisitos($inscripcion, FormStep::Identidad) as $requisito) {
+            if ($requisito->subject !== DocumentSubject::Hijo) {
+                continue;
+            }
+
+            $clave = $requisito->document_type_id.':'.DocumentSubject::Hijo->value.':0';
+
+            if (isset($pedidos[$clave])) {
+                $pedidos[$clave] = $requisito->is_required ? $pedidos[$clave]->comoObligatorio() : $pedidos[$clave];
+
+                continue;
+            }
+
+            $pedidos[$clave] = new PedidoDeDocumento(
+                $clave, $requisito->documentType, DocumentSubject::Hijo, $requisito->step, null,
+                $requisito->is_required, false, $requisito->help_text, null,
+            );
+        }
+
+        return collect(array_values($pedidos));
     }
 
     /**
@@ -241,26 +277,9 @@ class DocumentosService
         // Solo tiene sentido en el paso de madre o de padre (en el de Transporte no se puede estar ausente).
         $ausente = in_array($paso, [FormStep::Madre, FormStep::Padre], true) ? $ausente : null;
 
-        $becas = $inscripcion->scholarships
-            ->filter(fn ($pedida) => $pedida->status->isRequested())
-            ->pluck('scholarship_id');
-
-        $familiares = $this->familia->casillerosAPedir($inscripcion);
-        $esRenovacion = $this->esRenovacion($inscripcion);
-
-        $requisitos = DocumentRequirement::query()
-            ->with('documentType')
-            ->whereIn('scholarship_id', $becas)
-            ->where('stage', DocumentStage::Inscripcion)
-            ->whereNotNull('step')
-            ->when($paso, fn ($consulta) => $consulta->where('step', $paso))
-            ->orderBy('sort')
-            ->get()
-            ->filter(fn (DocumentRequirement $requisito) => $this->corresponde($requisito, $familiares, $esRenovacion));
-
         $pedidos = [];
 
-        foreach ($requisitos as $requisito) {
+        foreach ($this->requisitos($inscripcion, $paso) as $requisito) {
             foreach ($this->destinatarios($inscripcion, $requisito, $ausente) as [$persona, $sujeto, $habilitado]) {
                 $clave = $requisito->document_type_id.':'.$sujeto->value.':'.($persona?->id ?? 0);
 
@@ -281,6 +300,33 @@ class DocumentosService
         }
 
         return collect(array_values($pedidos));
+    }
+
+    /**
+     * Los requisitos que corresponden a esta inscripción (opcionalmente solo los de un paso): de las becas que sigue
+     * pidiendo, de los pasos que su formulario tiene y de renovación solo si ya tuvo una beca aprobada.
+     *
+     * @return Collection<int, DocumentRequirement>
+     */
+    private function requisitos(Inscription $inscripcion, ?FormStep $paso): Collection
+    {
+        $becas = $inscripcion->scholarships
+            ->filter(fn ($pedida) => $pedida->status->isRequested())
+            ->pluck('scholarship_id');
+
+        $familiares = $this->familia->casillerosAPedir($inscripcion);
+        $esRenovacion = $this->esRenovacion($inscripcion);
+
+        return DocumentRequirement::query()
+            ->with('documentType')
+            ->whereIn('scholarship_id', $becas)
+            ->where('stage', DocumentStage::Inscripcion)
+            ->whereNotNull('step')
+            ->when($paso, fn ($consulta) => $consulta->where('step', $paso))
+            ->orderBy('sort')
+            ->get()
+            ->filter(fn (DocumentRequirement $requisito) => $this->corresponde($requisito, $familiares, $esRenovacion))
+            ->values();
     }
 
     /**

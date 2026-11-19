@@ -23,11 +23,15 @@
 
     <template data-plantilla-documento>
         <li class="rounded-xl border border-slate-200 bg-white p-4">
-            <p class="font-medium text-slate-800">
-                <span data-nombre></span>
-                <span data-obligatorio class="text-brand" aria-label="obligatorio">*</span>
-                <span data-opcional class="text-sm font-normal text-slate-500">(opcional)</span>
-            </p>
+            <div class="flex items-start justify-between gap-3">
+                <p class="font-medium text-slate-800">
+                    <span data-nombre></span>
+                    <span data-obligatorio class="text-brand" aria-label="obligatorio">*</span>
+                    <span data-opcional class="text-sm font-normal text-slate-500">(opcional)</span>
+                </p>
+                {{-- Aprobado (verde), Rechazado (rojo) o En revisión: lo pinta pintarEtiquetaDeEstado (lib/documentos.js). --}}
+                <span data-etiqueta-estado hidden></span>
+            </div>
             <p data-persona class="text-sm text-slate-600"></p>
             <p data-ayuda class="text-xs text-slate-500"></p>
             <p data-formatos class="text-xs text-slate-500"></p>
