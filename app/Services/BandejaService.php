@@ -45,7 +45,7 @@ class BandejaService
         }
 
         $consulta = $this->enviadasDeLaConvocatoria($beca)
-            ->with(['inscription.applicant', 'inscription.institution', 'decidedBy']);
+            ->with(['inscription.applicant', 'inscription.institution', 'decidedBy', 'scholarship']);
 
         $this->aplicarFiltros($consulta, $filtros);
 
@@ -58,7 +58,7 @@ class BandejaService
 
         $pagina->getCollection()->each(fn (InscriptionScholarship $fila) => $fila->setAttribute(
             'hay_rechazados',
-            $fila->status === ScholarshipStatus::EnRevision && $this->documentos->rechazados($fila->inscription)->isNotEmpty(),
+            $fila->status === ScholarshipStatus::EnRevision && $this->documentos->rechazados($fila->inscription, $fila->scholarship->type())->isNotEmpty(),
         ));
 
         return $pagina;

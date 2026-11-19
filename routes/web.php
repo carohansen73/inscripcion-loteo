@@ -50,6 +50,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/documentos/{document}', [DocumentController::class, 'show'])->name('documentos.mostrar');
 
     /* Pantallas del formulario por pasos (los datos viajan por la API, ver routes/api.php) */
+    // Elige el formulario de una beca (Estudio o Transporte) y va a su primer paso.
+    Route::get('/inscripcion/beca/{beca}', [InscriptionController::class, 'continuar'])->whereIn('beca', ['study', 'transport'])->name('inscripcion.comenzar');
     Route::get('/inscripcion/identidad', [InscriptionStepController::class, 'identity'])->name('inscripcion.identidad');
     Route::get('/inscripcion/estudios', [InscriptionStepController::class, 'studies'])->name('inscripcion.estudios');
     Route::get('/inscripcion/madre', [InscriptionStepController::class, 'mother'])->name('inscripcion.madre');

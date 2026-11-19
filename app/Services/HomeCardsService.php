@@ -133,8 +133,8 @@ class HomeCardsService
             $this->period($call),
             $status,
             $status->actionLabel(),
-            // Mientras se pueda completar, el botón lleva al primer paso del formulario.
-            $status->canEdit($call?->isOpen() ?? false) ? route('inscripcion.identidad') : null,
+            // Mientras se pueda completar, el botón lleva al formulario de ESA beca (cada beca tiene el suyo).
+            $status->canEdit($call?->isOpen() ?? false) ? route('inscripcion.comenzar', $code) : null,
             withdrawUrl: $status->canWithdraw() ? route('inscripciones.destroy', $code) : null,
             observation: $requested->observacionVisible(),
         );

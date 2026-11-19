@@ -296,6 +296,22 @@ class RevisionDeDocumentosTest extends TestCase
         }
     }
 
+    public function test_al_revisar_vuelve_a_la_ficha_de_la_beca_desde_la_que_se_reviso(): void
+    {
+        $inscripcion = $this->inscripcion();
+        $documento = $this->documento($inscripcion);
+
+        $this->actingAs($this->admin())
+            ->post(route('admin.documentos.aprobar', [$inscripcion, $documento]), ['beca' => 'transport'])
+            ->assertRedirect(route('admin.inscripciones.ver', [$inscripcion, 'beca' => 'transport']).'#documentos');
+
+        // Sin indicar, vuelve a la ficha de siempre.
+        $otro = $this->documento($inscripcion, 'dni_back');
+        $this->actingAs($this->admin())
+            ->post(route('admin.documentos.aprobar', [$inscripcion, $otro]))
+            ->assertRedirect(route('admin.inscripciones.ver', $inscripcion).'#documentos');
+    }
+
     public function test_el_motivo_sale_escapado(): void
     {
         $inscripcion = $this->inscripcion();

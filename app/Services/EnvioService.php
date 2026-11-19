@@ -112,9 +112,9 @@ class EnvioService
         }
 
         DB::transaction(function () use ($actor, $inscripcion) {
-            $editables = $inscripcion->scholarships()
-                ->whereIn('status', [ScholarshipStatus::Borrador, ScholarshipStatus::Incompleta])
-                ->get();
+            // Se envía de a una beca: la que el alumno está completando (la otra tiene su propio formulario y su propio envío).
+            $editables = collect([$this->inscripciones->becaActiva($inscripcion)])
+                ->filter(fn ($becaPedida) => $becaPedida !== null && in_array($becaPedida->status, [ScholarshipStatus::Borrador, ScholarshipStatus::Incompleta], true));
 
             foreach ($editables as $becaPedida) {
                 $desde = $becaPedida->status;
@@ -267,7 +267,7 @@ class EnvioService
                     'persona' => $miembro->person?->only($datosDePersona),
                 ])
                 ->all(),
-            'documentos' => $this->documentos->pedidos($inscripcion)
+            'documentos' => $this->documentos->pedidos($inscripcion, todasLasPedidas: true)
                 ->filter(fn ($pedido) => $pedido->documento !== null)
                 ->map(fn ($pedido) => [
                     'documento_id' => $pedido->documento->id,

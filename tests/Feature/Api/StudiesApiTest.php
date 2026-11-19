@@ -222,18 +222,26 @@ class StudiesApiTest extends TestCase
         ]);
     }
 
-    public function test_si_pidio_las_dos_becas_tambien_se_pide_el_pasaje(): void
+    public function test_con_las_dos_becas_cada_formulario_pide_solo_lo_suyo(): void
     {
         $this->pedirBeca('study');
         $this->pedirBeca('transport');
 
-        $this->actingAs($this->usuario)->putJson(self::URL, $this->datos())
+        // El formulario de Transporte pide el pasaje y no el año ni la ciudad (que son de Estudio).
+        $this->withSession(['beca_activa' => 'transport'])->actingAs($this->usuario)->putJson(self::URL, $this->datos())
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['ticket_price']);
 
-        $this->actingAs($this->usuario)->putJson(self::URL, $this->datos(['ticket_price' => '1500']))->assertOk();
+        $this->withSession(['beca_activa' => 'transport'])->actingAs($this->usuario)->putJson(self::URL, $this->datos(['ticket_price' => '1500']))->assertOk();
 
-        $this->assertDatabaseHas('inscriptions', ['id' => $this->inscripcion()->id, 'ticket_price' => '1500.00', 'career_year' => '2do año']);
+        $this->assertSame('1500.00', (string) $this->inscripcion()->ticket_price);
+        $this->assertNull($this->inscripcion()->career_year, 'el año es de Estudio: Transporte no lo guarda');
+
+        // El de Estudio no pide el pasaje, no lo cambia, y guarda el año y la ciudad.
+        $this->withSession(['beca_activa' => 'study'])->actingAs($this->usuario)->putJson(self::URL, $this->datos(['ticket_price' => '9999']))->assertOk();
+
+        $this->assertSame('1500.00', (string) $this->inscripcion()->ticket_price);
+        $this->assertSame('2do año', $this->inscripcion()->career_year);
     }
 
     public function test_estudio_solo_no_pide_ni_guarda_el_pasaje(): void

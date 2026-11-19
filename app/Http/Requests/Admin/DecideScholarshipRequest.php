@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Enums\ScholarshipStatus;
+use App\Services\DetalleAdminService;
 use App\Services\DocumentosService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -65,13 +66,13 @@ class DecideScholarshipRequest extends FormRequest
     private function alcanzaConLosDocumentos(): bool
     {
         return $this->input('decision') === ScholarshipStatus::Incompleta->value
-            && app(DocumentosService::class)->rechazados($this->route('inscription'))->isNotEmpty();
+            && app(DocumentosService::class)->rechazados($this->route('inscription'), $this->route('scholarship')->scholarship->type())->isNotEmpty();
     }
 
     /** Si algo falla, vuelve a la decisión de esa beca (al final de la ficha) y no al principio de la página. */
     protected function getRedirectUrl(): string
     {
-        return route('admin.inscripciones.ver', $this->route('inscription')).'#beca-'.$this->route('scholarship')->id;
+        return DetalleAdminService::url($this->route('inscription'), $this->route('scholarship')->scholarship->type(), 'beca-'.$this->route('scholarship')->id);
     }
 
     public function decision(): ScholarshipStatus

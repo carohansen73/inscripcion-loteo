@@ -50,9 +50,9 @@ class FamiliaService
      *
      * @return list<FamilySlot>
      */
-    public function casillerosAPedir(Inscription $inscripcion): array
+    public function casillerosAPedir(Inscription $inscripcion, bool $todasLasPedidas = false): array
     {
-        $tipo = $this->inscripciones->tipoQueRige($inscripcion);
+        $tipo = $this->inscripciones->tipoQueRige($inscripcion, $todasLasPedidas);
 
         return $tipo?->casillerosAPedir($inscripcion->applicant->isMinor()) ?? [];
     }
@@ -100,8 +100,10 @@ class FamiliaService
                     'person_id' => $persona->id,
                     'is_absent' => false,
                     'absence_reason' => null,
-                    'occupation' => $datos['occupation'] ?? null,
-                    'declared_income' => $datos['declared_income'] ?? null,
+                    // Ocupación e ingresos los pide solo Estudio: si esta carga no los trae (por ejemplo, se completa
+                    // Transporte con Estudio ya enviada), se conservan los que ya estaban.
+                    'occupation' => array_key_exists('occupation', $datos) ? $datos['occupation'] : $miembro->occupation,
+                    'declared_income' => array_key_exists('declared_income', $datos) ? $datos['declared_income'] : $miembro->declared_income,
                 ]);
             }
 

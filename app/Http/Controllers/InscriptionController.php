@@ -23,7 +23,30 @@ class InscriptionController extends Controller
             return redirect()->route('panel')->with('error', $e->getMessage());
         }
 
-        // Va directo al primer paso del formulario (Identidad), no de vuelta al panel.
+        // Va directo al primer paso del formulario de esa beca (Identidad), no de vuelta al panel.
+        $service->activar($scholarship->code);
+
+        return redirect()->route('inscripcion.identidad');
+    }
+
+    /**
+     * "Continuar" desde una tarjeta de Mi panel: elige el formulario de esa beca (Estudio o Transporte) y va a su
+     * primer paso. Cada beca tiene su formulario, con solo lo que ella pide.
+     */
+    public function continuar(Request $request, string $beca, InscriptionService $service): RedirectResponse
+    {
+        $inscripcion = $service->currentFor($request->user());
+
+        $becaPedida = $inscripcion?->scholarships->first(
+            fn ($pedida) => $pedida->scholarship->code === $beca && $pedida->status->isRequested(),
+        );
+
+        if ($becaPedida === null || ! $becaPedida->status->canEdit($inscripcion->call->isOpen())) {
+            return redirect()->route('panel')->with('error', 'No tenés esa inscripción abierta para completar.');
+        }
+
+        $service->activar($beca);
+
         return redirect()->route('inscripcion.identidad');
     }
 

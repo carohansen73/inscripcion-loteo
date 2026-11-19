@@ -33,7 +33,7 @@ class RevisionDocumentosService
      */
     public function esDeLaInscripcion(Inscription $inscripcion, Document $documento): bool
     {
-        return $this->documentos->pedidos($inscripcion)
+        return $this->documentos->pedidos($inscripcion, todasLasPedidas: true)
             ->contains(fn (PedidoDeDocumento $pedido) => $pedido->documento?->id === $documento->id);
     }
 

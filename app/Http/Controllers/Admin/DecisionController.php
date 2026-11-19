@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\DecideScholarshipRequest;
 use App\Models\Inscription;
 use App\Models\InscriptionScholarship;
 use App\Services\DecisionService;
+use App\Services\DetalleAdminService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -34,12 +35,12 @@ class DecisionController extends Controller
         } catch (ValidationException $error) {
             // Por ejemplo, aprobar con documentos rechazados: se avisa en la ventana del panel, no en el pie de la página.
             return redirect()
-                ->to(route('admin.inscripciones.ver', $inscription).'#beca-'.$scholarship->id)
+                ->to(DetalleAdminService::url($inscription, $scholarship->scholarship->type(), 'beca-'.$scholarship->id))
                 ->with('error', $error->validator->errors()->first());
         }
 
         return redirect()
-            ->to(route('admin.inscripciones.ver', $inscription).'#beca-'.$scholarship->id)
+            ->to(DetalleAdminService::url($inscription, $scholarship->scholarship->type(), 'beca-'.$scholarship->id))
             ->with('status', 'Decisión guardada.');
     }
 }

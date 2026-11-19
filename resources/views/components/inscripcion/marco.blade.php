@@ -20,6 +20,9 @@
     <a href="{{ $marco['urlSalida'] }}" class="text-sm text-slate-500 hover:text-brand">← Volver a Mi panel</a>
 
     <nav aria-label="Progreso de la inscripción" class="mt-4">
+        @if ($marco['beca'])
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Inscripción a la {{ $marco['beca'] }}</p>
+        @endif
         <p class="text-sm font-medium text-brand">Paso {{ $marco['numero'] }} de {{ $total }}</p>
 
         <div class="mt-2 h-2 rounded-full bg-slate-200" role="progressbar"

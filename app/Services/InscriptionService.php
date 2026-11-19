@@ -39,35 +39,75 @@ class InscriptionService
             : null;
     }
 
+    /** Dónde se recuerda, en la sesión del alumno, la beca cuyo formulario está completando. */
+    public const SESION_BECA_ACTIVA = 'beca_activa';
+
     /**
-     * La beca cuyas reglas rigen el formulario: Estudio si la sigue pidiendo (aunque también pida
-     * Transporte), si no la que quede. Las becas retiradas no cuentan.
+     * Elige la beca cuyo formulario va a completar el alumno (Estudio o Transporte). Cada beca tiene su propio
+     * formulario, con solo lo que ella pide; para la administración también son dos inscripciones separadas.
      */
-    public function tipoQueRige(Inscription $inscripcion): ?ScholarshipType
+    public function activar(string $codigoDeBeca): void
     {
-        return ScholarshipType::governing($this->tiposPedidos($inscripcion));
+        session()->put(self::SESION_BECA_ACTIVA, $codigoDeBeca);
     }
 
     /**
-     * ¿Hay que pedirle el valor del pasaje? Es un dato de Transporte, así que se pide aunque también
-     * haya pedido Estudio y sea esa la beca que rige el resto del formulario.
+     * La beca cuyo formulario está completando el alumno ahora: la que eligió en su panel (se recuerda en la sesión) si
+     * todavía se puede completar; si no, la primera que se pueda completar (Estudio antes que Transporte); y si no hay
+     * ninguna, la que eligió o la primera que sigue pidiendo. Las retiradas no cuentan.
+     */
+    public function becaActiva(Inscription $inscripcion): ?InscriptionScholarship
+    {
+        $abierta = $inscripcion->call?->isOpen() ?? false;
+
+        $pedidas = $inscripcion->scholarships
+            ->filter(fn ($becaPedida) => $becaPedida->status->isRequested())
+            ->sortBy(fn ($becaPedida) => $becaPedida->scholarship->type() === ScholarshipType::Estudio ? 0 : 1)
+            ->values();
+
+        $elegida = $pedidas->first(fn ($becaPedida) => $becaPedida->scholarship->code === session(self::SESION_BECA_ACTIVA));
+        $editables = $pedidas->filter(fn ($becaPedida) => $becaPedida->status->canEdit($abierta));
+
+        if ($elegida !== null && $editables->contains($elegida)) {
+            return $elegida;
+        }
+
+        return $editables->first() ?? $elegida ?? $pedidas->first();
+    }
+
+    /**
+     * Las reglas del formulario del alumno: las de la beca que está completando (ver `becaActiva`). Estudio y Transporte
+     * no se mezclan: quien completa Transporte no ve ni cambia lo que es solo de Estudio (hijos, ingresos, datos extra...).
+     *
+     * Con `$todasLasPedidas` se miran todas las becas que sigue pidiendo, aunque ya estén enviadas (lo usa la
+     * administración, para ver cada inscripción con las reglas de todo lo pedido).
+     */
+    public function tipoQueRige(Inscription $inscripcion, bool $todasLasPedidas = false): ?ScholarshipType
+    {
+        return ScholarshipType::governing($this->becasDelFormulario($inscripcion, $todasLasPedidas)->map(fn ($becaPedida) => $becaPedida->scholarship->type()));
+    }
+
+    /**
+     * ¿Hay que pedirle el valor del pasaje? Es un dato de Transporte: se pide solo en el formulario de esa beca.
      */
     public function pideValorDelPasaje(Inscription $inscripcion): bool
     {
-        return $this->tiposPedidos($inscripcion)->contains(fn (ScholarshipType $tipo) => $tipo->pideValorDelPasaje());
+        return $this->becasDelFormulario($inscripcion)->contains(fn ($becaPedida) => $becaPedida->scholarship->type()->pideValorDelPasaje());
     }
 
     /**
-     * Los tipos de beca que el alumno sigue pidiendo (las retiradas no cuentan).
+     * Las becas pedidas que tiene en cuenta el formulario del alumno: solo la activa. Con `$todasLasPedidas`, todas las
+     * que sigue pidiendo.
      *
-     * @return Collection<int, ScholarshipType>
+     * @return Collection<int, InscriptionScholarship>
      */
-    private function tiposPedidos(Inscription $inscripcion): Collection
+    public function becasDelFormulario(Inscription $inscripcion, bool $todasLasPedidas = false): Collection
     {
-        return $inscripcion->scholarships
-            ->filter(fn ($becaPedida) => $becaPedida->status->isRequested())
-            ->map(fn ($becaPedida) => $becaPedida->scholarship->type())
-            ->values();
+        if ($todasLasPedidas) {
+            return $inscripcion->scholarships->filter(fn ($becaPedida) => $becaPedida->status->isRequested())->values();
+        }
+
+        return collect([$this->becaActiva($inscripcion)])->filter()->values();
     }
 
     /**

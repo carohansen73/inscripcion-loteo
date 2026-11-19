@@ -177,7 +177,7 @@ class DecisionDeBecaTest extends TestCase
         $admin = $this->admin();
 
         $this->decidir($this->estudio, 'aprobada', usuario: $admin)
-            ->assertRedirect(route('admin.inscripciones.ver', $this->inscripcion).'#beca-'.$this->estudio->id)
+            ->assertRedirect(route('admin.inscripciones.ver', [$this->inscripcion, 'beca' => 'study']).'#beca-'.$this->estudio->id)
             ->assertSessionHas('status', 'Decisión guardada.');
 
         $beca = $this->estudio->fresh();
@@ -350,7 +350,7 @@ class DecisionDeBecaTest extends TestCase
     {
         $this->pedir('transport', ScholarshipStatus::Borrador);
 
-        $this->actingAs($this->admin())->get(route('admin.inscripciones.ver', $this->inscripcion))
+        $this->actingAs($this->admin())->get(route('admin.inscripciones.ver', [$this->inscripcion, 'beca' => 'transport']))
             ->assertOk()
             ->assertSee('todavía no fue enviada');
     }
@@ -377,7 +377,7 @@ class DecisionDeBecaTest extends TestCase
 
         $this->actingAs($admin)->from($detalle)
             ->post(route('admin.becas.decidir', [$this->inscripcion, $this->estudio]), ['beca' => $this->estudio->id, 'decision' => 'rechazada'])
-            ->assertRedirect($detalle.'#beca-'.$this->estudio->id);
+            ->assertRedirect($detalle.'?beca=study#beca-'.$this->estudio->id);
 
         $html = $this->actingAs($admin)->get($detalle)->getContent();
 
@@ -449,7 +449,7 @@ class DecisionDeBecaTest extends TestCase
         $this->documento('dni_front', DocumentStatus::Rechazado, 'Está borroso');
 
         $this->decidir($this->estudio, 'aprobada')
-            ->assertRedirect(route('admin.inscripciones.ver', $this->inscripcion).'#beca-'.$this->estudio->id)
+            ->assertRedirect(route('admin.inscripciones.ver', [$this->inscripcion, 'beca' => 'study']).'#beca-'.$this->estudio->id)
             ->assertSessionHas('error');
 
         $this->assertStringContainsString('No se puede aprobar: hay 1 documento rechazado', session('error'));
@@ -624,5 +624,61 @@ class DecisionDeBecaTest extends TestCase
             ->assertOk()
             ->assertSee('1 corregida por el alumno, esperando revisión')
             ->assertSee(e(route('admin.inscripciones.estudio', ['estado' => 'en_revision', 'corregida' => 'si'])), false);
+    }
+
+    public function test_un_documento_rechazado_que_solo_pide_estudio_no_frena_la_aprobacion_de_transporte(): void
+    {
+        $transporte = $this->pedir('transport', ScholarshipStatus::EnRevision);
+        // El plan de estudios lo pide Estudio, no Transporte.
+        $this->documento('study_plan', DocumentStatus::Rechazado, 'Falta firma');
+
+        $this->decidir($transporte, 'aprobada')->assertSessionMissing('error');
+        $this->assertSame(ScholarshipStatus::Aprobada, $transporte->fresh()->status);
+
+        // En cambio a Estudio sí le frena.
+        $this->decidir($this->estudio, 'aprobada')->assertSessionHas('error');
+        $this->assertSame(ScholarshipStatus::EnRevision, $this->estudio->fresh()->status);
+    }
+
+    public function test_un_documento_rechazado_que_piden_las_dos_becas_frena_a_las_dos(): void
+    {
+        $transporte = $this->pedir('transport', ScholarshipStatus::EnRevision);
+        $this->documento('dni_front', DocumentStatus::Rechazado, 'Está borroso');
+
+        $this->decidir($transporte, 'aprobada')->assertSessionHas('error');
+        $this->decidir($this->estudio, 'aprobada')->assertSessionHas('error');
+    }
+
+    public function test_al_pedir_correcciones_de_transporte_la_lista_no_incluye_lo_de_estudio(): void
+    {
+        $transporte = $this->pedir('transport', ScholarshipStatus::EnRevision);
+        $this->documento('study_plan', DocumentStatus::Rechazado, 'Falta firma');
+        $this->documento('dni_back', DocumentStatus::Rechazado, 'Está cortado');
+
+        $this->decidir($transporte, 'incompleta');
+
+        $razon = $transporte->fresh()->decision_reason;
+        $this->assertStringContainsString('- DNI (dorso): Está cortado', $razon);
+        $this->assertStringNotContainsString('Plan de estudios', $razon);
+    }
+
+    public function test_despues_de_decidir_vuelve_a_la_ficha_de_esa_beca(): void
+    {
+        $transporte = $this->pedir('transport', ScholarshipStatus::EnRevision);
+
+        $this->decidir($transporte, 'aprobada')
+            ->assertRedirect(route('admin.inscripciones.ver', [$this->inscripcion, 'beca' => 'transport']).'#beca-'.$transporte->id);
+    }
+
+    public function test_el_listado_abre_la_ficha_de_la_beca_del_listado(): void
+    {
+        $this->pedir('transport', ScholarshipStatus::EnRevision);
+
+        $this->actingAs($this->elAdmin())->get(route('admin.inscripciones.transporte'))
+            ->assertOk()
+            ->assertSee(route('admin.inscripciones.ver', [$this->inscripcion, 'beca' => 'transport']), false);
+        $this->actingAs($this->elAdmin())->get(route('admin.inscripciones.estudio'))
+            ->assertOk()
+            ->assertSee(route('admin.inscripciones.ver', [$this->inscripcion, 'beca' => 'study']), false);
     }
 }

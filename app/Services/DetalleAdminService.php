@@ -6,6 +6,7 @@ use App\Enums\DocumentStatus;
 use App\Enums\DocumentSubject;
 use App\Enums\FormStep;
 use App\Enums\HouseholdRelationship;
+use App\Enums\ScholarshipType;
 use App\Models\HouseholdMember;
 use App\Models\Inscription;
 use App\Models\InscriptionScholarship;
@@ -16,6 +17,10 @@ use Illuminate\Support\Collection;
  * Arma todo lo que muestra la pantalla de detalle de una inscripción en el panel de administración:
  * las becas pedidas, los datos del alumno, la familia con sus ingresos y la suma, los documentos,
  * la cuenta de cobro (sin el CBU entero), el historial año a año, y los hermanos. El historial de cambios (quién hizo qué) no va acá: está en la auditoría.
+ *
+ * La ficha es de UNA beca (Estudio o Transporte), aunque el alumno haya pedido las dos: para la administración son dos
+ * inscripciones separadas, aunque por dentro compartan los datos para no duplicarlos. Cada ficha muestra solo lo que esa
+ * beca pide (Transporte no muestra hijos, ingresos ni datos extra) y solo sus documentos y su decisión.
  *
  * Los documentos salen en dos lugares: las fotos del DNI van con la persona a la que pertenecen (el alumno, la madre, el
  * padre, cada hijo: `dniPorPersona`) y el resto, agrupado (estudios, madre, padre, información extra:
@@ -35,7 +40,19 @@ class DetalleAdminService
     ) {}
 
     /**
+     * La dirección de la ficha de una inscripción, de la beca que se quiere ver (`?beca=study`) y, si se pasa, con el ancla
+     * de la sección. Sin beca, la ficha abre la de Estudio si la pidió, o la que tenga.
+     */
+    public static function url(Inscription $inscripcion, ?ScholarshipType $tipo = null, ?string $ancla = null): string
+    {
+        return route('admin.inscripciones.ver', array_filter([$inscripcion, 'beca' => $tipo?->value])).($ancla ? '#'.$ancla : '');
+    }
+
+    /**
      * @return array{
+     *     tipo: ScholarshipType,
+     *     tiposPedidos: list<ScholarshipType>,
+     *     todasLasBecas: Collection<int, InscriptionScholarship>,
      *     becas: Collection<int, InscriptionScholarship>,
      *     familiares: Collection<int, HouseholdMember>,
      *     hijos: Collection<int, HouseholdMember>,
@@ -49,17 +66,27 @@ class DetalleAdminService
      *     hermanos: Collection<int, array{inscripcion: Inscription, comparten: list<string>}>,
      * }
      */
-    public function armar(Inscription $inscripcion): array
+    public function armar(Inscription $inscripcion, ?ScholarshipType $tipo = null): array
     {
         $inscripcion->load(['call', 'applicant.user', 'institution', 'scholarships.scholarship', 'scholarships.decidedBy', 'householdMembers.person.user']);
 
+        $todasLasBecas = $inscripcion->scholarships->filter(fn ($beca) => $beca->status->isRequested())->values();
+        $tiposPedidos = $todasLasBecas->map(fn ($beca) => $beca->scholarship->type())->unique()->sortBy(fn (ScholarshipType $tipoPedido) => $tipoPedido === ScholarshipType::Estudio ? 0 : 1)->values();
+
+        // La beca que se mira: la que se pidió por la dirección, o Estudio (si la pidió) o la que tenga.
+        $tipo = $tipo !== null && $tiposPedidos->contains($tipo) ? $tipo : ($tiposPedidos->first() ?? ScholarshipType::Estudio);
+
         $familiares = $this->miembros($inscripcion, HouseholdRelationship::progenitores());
-        $documentos = $this->documentos->pedidos($inscripcion);
+        $documentos = $this->documentos->pedidosDeLaBeca($inscripcion, $tipo);
 
         return [
-            'becas' => $inscripcion->scholarships->filter(fn ($beca) => $beca->status->isRequested())->values(),
+            'tipo' => $tipo,
+            'tiposPedidos' => $tiposPedidos->all(),
+            'todasLasBecas' => $todasLasBecas,
+            'becas' => $todasLasBecas->filter(fn ($beca) => $beca->scholarship->type() === $tipo)->values(),
             'familiares' => $familiares,
-            'hijos' => $this->miembros($inscripcion, [HouseholdRelationship::Hijo]),
+            // Los hijos solo los pide Estudio: en la ficha de Transporte no se muestran.
+            'hijos' => $tipo->pideHijos() ? $this->miembros($inscripcion, [HouseholdRelationship::Hijo]) : collect(),
             'ingresos' => $this->ingresos($inscripcion, $familiares),
             'documentos' => $documentos,
             'rechazados' => $documentos->filter(fn (PedidoDeDocumento $pedido) => $pedido->documento?->status === DocumentStatus::Rechazado)->values(),

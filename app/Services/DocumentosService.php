@@ -9,12 +9,14 @@ use App\Enums\DocumentStatus;
 use App\Enums\DocumentSubject;
 use App\Enums\FamilySlot;
 use App\Enums\FormStep;
+use App\Enums\ScholarshipType;
 use App\Enums\UserPermission;
 use App\Models\Document;
 use App\Models\DocumentRequirement;
 use App\Models\HouseholdMember;
 use App\Models\Inscription;
 use App\Models\Person;
+use App\Models\Scholarship;
 use App\Models\User;
 use App\Support\PedidoDeDocumento;
 use Illuminate\Http\UploadedFile;
@@ -72,11 +74,14 @@ class DocumentosService
      * `$ausente` solo se usa en el paso de madre o de padre: pide los documentos como si esa persona estuviera
      * ausente (true) o presente (false), aunque todavía no se haya guardado. Con null, lo que está guardado.
      *
+     * Para el alumno salen solo los de las becas que está completando ahora (ver `InscriptionService::tipoQueRige`);
+     * con `$todasLasPedidas`, los de todas las becas que sigue pidiendo (lo usa la administración).
+     *
      * @return Collection<int, PedidoDeDocumento>
      */
-    public function pedidos(Inscription $inscripcion, ?FormStep $paso = null, ?bool $ausente = null): Collection
+    public function pedidos(Inscription $inscripcion, ?FormStep $paso = null, ?bool $ausente = null, bool $todasLasPedidas = false): Collection
     {
-        $pedidos = $this->pedidosSinDocumento($inscripcion, $paso, $ausente);
+        $pedidos = $this->pedidosSinDocumento($inscripcion, $paso, $ausente, $todasLasPedidas);
 
         $vigentes = $this->documentosVigentes($inscripcion, $pedidos);
 
@@ -86,13 +91,35 @@ class DocumentosService
     }
 
     /**
-     * Los documentos que la administración rechazó y siguen sin reemplazarse (el alumno todavía no los corrigió).
+     * Los documentos que se piden para UNA beca (la administración revisa Estudio y Transporte por separado): los
+     * pedidos de la inscripción que esa beca pide (mismo tipo de documento y misma persona: un DNI que piden las dos
+     * aparece en las dos; la constancia de ingresos, solo en Estudio).
      *
      * @return Collection<int, PedidoDeDocumento>
      */
-    public function rechazados(Inscription $inscripcion): Collection
+    public function pedidosDeLaBeca(Inscription $inscripcion, ScholarshipType $tipo): Collection
     {
-        return $this->pedidos($inscripcion)
+        $permitidos = DocumentRequirement::query()
+            ->where('scholarship_id', Scholarship::where('code', $tipo->value)->value('id'))
+            ->where('stage', DocumentStage::Inscripcion)
+            ->whereNotNull('step')
+            ->get()
+            ->mapWithKeys(fn (DocumentRequirement $requisito) => [$requisito->document_type_id.':'.$requisito->subject->value => true]);
+
+        return $this->pedidos($inscripcion, todasLasPedidas: true)
+            ->filter(fn (PedidoDeDocumento $pedido) => $permitidos->has($pedido->tipo->id.':'.$pedido->sujeto->value))
+            ->values();
+    }
+
+    /**
+     * Los documentos que la administración rechazó y siguen sin reemplazarse (el alumno todavía no los corrigió). Con
+     * `$tipo`, solo los de esa beca (ver `pedidosDeLaBeca`).
+     *
+     * @return Collection<int, PedidoDeDocumento>
+     */
+    public function rechazados(Inscription $inscripcion, ?ScholarshipType $tipo = null): Collection
+    {
+        return ($tipo === null ? $this->pedidos($inscripcion) : $this->pedidosDeLaBeca($inscripcion, $tipo))
             ->filter(fn (PedidoDeDocumento $pedido) => $pedido->documento?->status === DocumentStatus::Rechazado)
             ->values();
     }
@@ -287,14 +314,14 @@ class DocumentosService
      *
      * @return Collection<int, PedidoDeDocumento>
      */
-    private function pedidosSinDocumento(Inscription $inscripcion, ?FormStep $paso, ?bool $ausente = null): Collection
+    private function pedidosSinDocumento(Inscription $inscripcion, ?FormStep $paso, ?bool $ausente = null, bool $todasLasPedidas = false): Collection
     {
         // Solo tiene sentido en el paso de madre o de padre (en el de Transporte no se puede estar ausente).
         $ausente = in_array($paso, [FormStep::Madre, FormStep::Padre], true) ? $ausente : null;
 
         $pedidos = [];
 
-        foreach ($this->requisitos($inscripcion, $paso) as $requisito) {
+        foreach ($this->requisitos($inscripcion, $paso, $todasLasPedidas) as $requisito) {
             foreach ($this->destinatarios($inscripcion, $requisito, $ausente) as [$persona, $sujeto, $habilitado]) {
                 $clave = $requisito->document_type_id.':'.$sujeto->value.':'.($persona?->id ?? 0);
 
@@ -318,18 +345,16 @@ class DocumentosService
     }
 
     /**
-     * Los requisitos que corresponden a esta inscripción (opcionalmente solo los de un paso): de las becas que sigue
-     * pidiendo, de los pasos que su formulario tiene y de renovación solo si ya tuvo una beca aprobada.
+     * Los requisitos que corresponden a esta inscripción (opcionalmente solo los de un paso): de las becas que está
+     * completando (o de todas las pedidas, con `$todasLasPedidas`), de los pasos que su formulario tiene y de renovación solo si ya tuvo una beca aprobada.
      *
      * @return Collection<int, DocumentRequirement>
      */
-    private function requisitos(Inscription $inscripcion, ?FormStep $paso): Collection
+    private function requisitos(Inscription $inscripcion, ?FormStep $paso, bool $todasLasPedidas = false): Collection
     {
-        $becas = $inscripcion->scholarships
-            ->filter(fn ($pedida) => $pedida->status->isRequested())
-            ->pluck('scholarship_id');
+        $becas = $this->inscripciones->becasDelFormulario($inscripcion, $todasLasPedidas)->pluck('scholarship_id');
 
-        $familiares = $this->familia->casillerosAPedir($inscripcion);
+        $familiares = $this->familia->casillerosAPedir($inscripcion, $todasLasPedidas);
         $esRenovacion = $this->esRenovacion($inscripcion);
 
         return DocumentRequirement::query()

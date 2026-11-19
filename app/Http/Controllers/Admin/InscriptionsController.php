@@ -11,6 +11,7 @@ use App\Models\Institution;
 use App\Models\Scholarship;
 use App\Services\BandejaService;
 use App\Services\DetalleAdminService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
@@ -31,11 +32,16 @@ class InscriptionsController extends Controller
         return $this->listado($request, $bandeja, ScholarshipType::Transporte, 'admin.inscripciones.transporte');
     }
 
-    public function show(Inscription $inscription, DetalleAdminService $detalle): View
+    /**
+     * La ficha de una inscripción, de UNA beca: `?beca=study` o `?beca=transport` (sin eso, la de Estudio si la pidió).
+     */
+    public function show(Request $request, Inscription $inscription, DetalleAdminService $detalle): View
     {
         Gate::authorize('verComoAdministrador', $inscription);
 
-        return view('admin.inscripciones.show', ['inscripcion' => $inscription] + $detalle->armar($inscription));
+        $tipo = ScholarshipType::tryFrom((string) $request->query('beca'));
+
+        return view('admin.inscripciones.show', ['inscripcion' => $inscription] + $detalle->armar($inscription, $tipo));
     }
 
     private function listado(InscriptionListRequest $request, BandejaService $bandeja, ScholarshipType $tipo, string $ruta): View

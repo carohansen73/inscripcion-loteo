@@ -57,7 +57,8 @@ class DecisionService
         ?string $observacion,
         ?string $notaInterna,
     ): void {
-        $rechazados = $this->documentos->rechazados($becaPedida->inscription);
+        // Solo los documentos de ESTA beca: Estudio y Transporte se revisan por separado.
+        $rechazados = $this->documentos->rechazados($becaPedida->inscription, $becaPedida->scholarship->type());
 
         if ($nuevoEstado === ScholarshipStatus::Aprobada && $rechazados->isNotEmpty()) {
             throw ValidationException::withMessages(['decision' => sprintf(

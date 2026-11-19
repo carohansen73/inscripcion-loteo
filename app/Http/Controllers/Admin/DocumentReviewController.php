@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\ScholarshipType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\RejectDocumentRequest;
 use App\Models\Document;
 use App\Models\Inscription;
+use App\Services\DetalleAdminService;
 use App\Services\RevisionDocumentosService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,7 +26,7 @@ class DocumentReviewController extends Controller
 
         $revision->aprobar($inscription, $document, $request->user());
 
-        return $this->volver($inscription, 'Documento aprobado.');
+        return $this->volver($request, $inscription, 'Documento aprobado.');
     }
 
     public function reject(RejectDocumentRequest $request, Inscription $inscription, Document $document, RevisionDocumentosService $revision): RedirectResponse
@@ -33,7 +35,7 @@ class DocumentReviewController extends Controller
 
         $revision->rechazar($inscription, $document, $request->user(), $request->validated('reason'));
 
-        return $this->volver($inscription, 'Documento rechazado.');
+        return $this->volver($request, $inscription, 'Documento rechazado.');
     }
 
     private function autorizar(Inscription $inscription, Document $document, RevisionDocumentosService $revision): void
@@ -44,8 +46,11 @@ class DocumentReviewController extends Controller
         abort_unless($revision->esDeLaInscripcion($inscription, $document), 404);
     }
 
-    private function volver(Inscription $inscription, string $mensaje): RedirectResponse
+    /** Vuelve a la ficha de la beca desde la que se revisó (el formulario manda `beca`). */
+    private function volver(Request $request, Inscription $inscription, string $mensaje): RedirectResponse
     {
-        return redirect()->to(route('admin.inscripciones.ver', $inscription).'#documentos')->with('status', $mensaje);
+        $tipo = ScholarshipType::tryFrom((string) $request->input('beca'));
+
+        return redirect()->to(DetalleAdminService::url($inscription, $tipo, 'documentos'))->with('status', $mensaje);
     }
 }

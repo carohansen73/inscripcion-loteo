@@ -238,10 +238,14 @@ class InscriptionStepTest extends TestCase
 
         app(InscriptionService::class)->enroll($this->user, Scholarship::factory()->transport()->create());
 
-        // Rige Estudio, pero igual hay que pedir el pasaje.
-        $this->actingAs($this->user)->get(route('inscripcion.estudios'))
+        // Cada beca tiene su formulario: el de Estudio no pide el pasaje y el de Transporte no pide el año.
+        $this->withSession(['beca_activa' => 'study'])->actingAs($this->user)->get(route('inscripcion.estudios'))
             ->assertSee('Año que cursás')
-            ->assertSee('Valor del pasaje');
+            ->assertDontSee('Valor del pasaje');
+
+        $this->withSession(['beca_activa' => 'transport'])->actingAs($this->user)->get(route('inscripcion.estudios'))
+            ->assertSee('Valor del pasaje')
+            ->assertDontSee('Año que cursás');
     }
 
     public function test_estudios_de_transporte_pide_el_pasaje(): void
@@ -305,6 +309,6 @@ class InscriptionStepTest extends TestCase
         $this->startInscription();
 
         $this->actingAs($this->user)->get(route('panel'))
-            ->assertSee('href="'.route('inscripcion.identidad').'"', false);
+            ->assertSee('href="'.route('inscripcion.comenzar', 'study').'"', false);
     }
 }

@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Enums\DocumentStatus;
+use App\Enums\FamilySlot;
 use App\Enums\HouseholdRelationship;
 use App\Enums\InscriptionEventType;
 use App\Enums\ScholarshipStatus;
+use App\Enums\ScholarshipType;
 use App\Mail\InscripcionEnviada;
 use App\Models\Call;
 use App\Models\Document;
@@ -19,11 +21,13 @@ use App\Models\User;
 use App\Rules\Cuil;
 use App\Services\DocumentosService;
 use App\Services\EnvioService;
+use App\Services\FamiliaService;
 use App\Services\InscriptionService;
 use Database\Seeders\DocumentRequirementSeeder;
 use Database\Seeders\DocumentTypeSeeder;
 use Database\Seeders\ScholarshipSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -403,15 +407,53 @@ class EnvioTest extends TestCase
         $this->assertTrue($evento->visible_to_applicant);
     }
 
-    public function test_con_las_dos_becas_se_envian_las_dos(): void
+    public function test_con_las_dos_becas_se_envia_de_a_una_cada_una_con_su_formulario(): void
     {
         $this->pedirBeca('transport');
         $this->completarEstudio();
         $this->inscripcion()->update(['ticket_price' => 1500]);
 
+        // Sin elegir otra, se completa Estudio (primero): se envía solo esa y Transporte sigue en borrador.
         $this->actingAs($this->usuario)->post(route('inscripcion.enviar'))->assertRedirect(route('panel'));
+        $this->assertEqualsCanonicalizing(['en_revision', 'borrador'], $this->estados());
 
+        // Después envía el formulario de Transporte.
+        $this->withSession(['beca_activa' => 'transport'])->actingAs($this->usuario)->post(route('inscripcion.enviar'))->assertRedirect(route('panel'));
         $this->assertSame(['en_revision', 'en_revision'], $this->estados());
+    }
+
+    public function test_el_boton_de_cada_tarjeta_elige_el_formulario_de_esa_beca(): void
+    {
+        $this->pedirBeca('study');
+        $this->pedirBeca('transport');
+
+        $this->actingAs($this->usuario)->get(route('inscripcion.comenzar', 'transport'))
+            ->assertRedirect(route('inscripcion.identidad'))
+            ->assertSessionHas('beca_activa', 'transport');
+
+        $this->actingAs($this->usuario)->get(route('inscripcion.comenzar', 'study'))->assertSessionHas('beca_activa', 'study');
+
+        // Una beca que no pidió, o que ya no se puede completar, no se abre.
+        $this->inscripcion()->scholarships()->whereHas('scholarship', fn ($q) => $q->where('code', 'transport'))->update(['status' => ScholarshipStatus::EnRevision]);
+        $this->actingAs($this->usuario)->get(route('inscripcion.comenzar', 'transport'))->assertRedirect(route('panel'))->assertSessionHas('error');
+        $this->actingAs($this->usuario)->get(route('inscripcion.comenzar', 'otra'))->assertNotFound();
+    }
+
+    public function test_con_las_dos_becas_en_borrador_cada_formulario_muestra_solo_lo_suyo(): void
+    {
+        $this->pedirBeca('study');
+        $this->pedirBeca('transport');
+
+        // Estudio: hijos, datos extra y madre y padre.
+        $this->withSession(['beca_activa' => 'study'])->actingAs($this->usuario)->get(route('inscripcion.identidad'))->assertOk()->assertSee('Tus hijos');
+        $this->withSession(['beca_activa' => 'study'])->actingAs($this->usuario)->get(route('inscripcion.extra'))->assertOk();
+        $this->withSession(['beca_activa' => 'study'])->actingAs($this->usuario)->get(route('inscripcion.madre'))->assertOk();
+
+        // Transporte: nada de eso.
+        $this->withSession(['beca_activa' => 'transport'])->actingAs($this->usuario)->get(route('inscripcion.identidad'))->assertOk()->assertDontSee('Tus hijos');
+        $this->withSession(['beca_activa' => 'transport'])->actingAs($this->usuario)->get(route('inscripcion.extra'))->assertRedirect(route('panel'));
+        $this->withSession(['beca_activa' => 'transport'])->actingAs($this->usuario)->get(route('inscripcion.madre'))->assertRedirect(route('panel'));
+        $this->withSession(['beca_activa' => 'transport'])->actingAs($this->usuario)->getJson('/api/inscription/children')->assertForbidden();
     }
 
     public function test_una_beca_retirada_no_se_envia(): void
@@ -513,5 +555,128 @@ class EnvioTest extends TestCase
         $otro->forceFill(['status' => DocumentStatus::Rechazado, 'rejection_reason' => 'No es lo que se pide'])->save();
 
         $this->assertFalse(app(EnvioService::class)->estaCompleta($this->inscripcion()));
+    }
+
+    public function test_con_estudio_ya_enviada_al_pedir_transporte_solo_falta_el_valor_del_pasaje(): void
+    {
+        $this->completarEstudio();
+        $this->actingAs($this->usuario)->post(route('inscripcion.enviar'))->assertSessionMissing('error');
+
+        // Estudio ya está enviada (y aprobada); ahora pide Transporte.
+        $this->inscripcion()->scholarships()->update(['status' => ScholarshipStatus::Aprobada]);
+        $this->pedirBeca('transport');
+
+        // Los datos y los documentos ya estaban: lo único que se suma es el valor del pasaje (en el paso Estudios).
+        $faltan = collect($this->resumen())->filter(fn ($paso) => ! $paso->estaCompleto());
+        $this->assertSame(['estudios'], $faltan->keys()->all());
+        $this->assertTrue($faltan['estudios']->documentosFaltantes->isEmpty());
+        $this->assertFalse(app(EnvioService::class)->estaCompleta($this->inscripcion()));
+
+        $this->inscripcion()->update(['ticket_price' => 1500]);
+
+        $this->assertTrue(app(EnvioService::class)->estaCompleta($this->inscripcion()));
+        $this->actingAs($this->usuario)->post(route('inscripcion.enviar'))->assertSessionMissing('error');
+
+        // Transporte pasa a revisión y Estudio no se toca.
+        $estados = $this->inscripcion()->scholarships()->with('scholarship')->get()->mapWithKeys(fn ($beca) => [$beca->scholarship->code => $beca->status]);
+        $this->assertSame(ScholarshipStatus::Aprobada, $estados['study']);
+        $this->assertSame(ScholarshipStatus::EnRevision, $estados['transport']);
+    }
+
+    /** El alumno envía Estudio (queda aprobada) y recién después empieza Transporte. */
+    private function estudioEnviadaYTransporteEnBorrador(): void
+    {
+        $this->completarEstudio();
+        $this->actingAs($this->usuario)->post(route('inscripcion.enviar'))->assertSessionMissing('error');
+        $this->inscripcion()->scholarships()->update(['status' => ScholarshipStatus::Aprobada]);
+        $this->pedirBeca('transport');
+    }
+
+    public function test_con_estudio_enviada_el_formulario_de_transporte_no_muestra_ni_deja_cambiar_lo_de_estudio(): void
+    {
+        $this->estudioEnviadaYTransporteEnBorrador();
+
+        // Rigen las reglas de Transporte: solo los pasos de Transporte.
+        $this->assertSame(ScholarshipType::Transporte, app(InscriptionService::class)->tipoQueRige($this->inscripcion()));
+        $this->assertSame(['identidad', 'estudios'], array_keys($this->resumen()));
+
+        // Lo que es solo de Estudio está cerrado: datos extra, madre y padre, hijos.
+        $this->actingAs($this->usuario)->get(route('inscripcion.extra'))->assertRedirect(route('panel'));
+        $this->actingAs($this->usuario)->get(route('inscripcion.madre'))->assertRedirect(route('panel'));
+        $this->actingAs($this->usuario)->get(route('inscripcion.padre'))->assertRedirect(route('panel'));
+        $this->actingAs($this->usuario)->getJson('/api/inscription/children')->assertForbidden();
+        $this->actingAs($this->usuario)->putJson('/api/inscription/children', ['hijos' => []])->assertForbidden();
+        $this->actingAs($this->usuario)->putJson('/api/inscription/extra', ['housing' => 'propia', 'has_vehicle' => true, 'occupation' => 'Otra', 'declared_income' => 1])->assertForbidden();
+        $this->actingAs($this->usuario)->get(route('inscripcion.identidad'))->assertOk()->assertDontSee('Tus hijos');
+
+        // El paso Estudios pide el valor del pasaje y no el año ni la ciudad.
+        $this->actingAs($this->usuario)->get(route('inscripcion.estudios'))->assertOk();
+    }
+
+    public function test_transporte_no_cambia_el_año_ni_la_ciudad_que_cargo_estudio(): void
+    {
+        $this->estudioEnviadaYTransporteEnBorrador();
+
+        $this->actingAs($this->usuario)->putJson('/api/inscription/studies', [
+            'career' => 'Enfermería',
+            'institution_id' => $this->inscripcion()->institution_id,
+            'ticket_price' => 1800,
+            'career_year' => '5to',
+            'establishment_city' => 'Otra ciudad',
+        ])->assertOk();
+
+        $inscripcion = $this->inscripcion();
+        $this->assertSame('2do', $inscripcion->career_year);
+        $this->assertSame('Tres Arroyos', $inscripcion->establishment_city);
+        $this->assertSame('1800.00', (string) $inscripcion->ticket_price);
+    }
+
+    public function test_los_documentos_de_estudio_no_se_piden_ni_se_pueden_subir_al_completar_transporte(): void
+    {
+        $this->estudioEnviadaYTransporteEnBorrador();
+
+        $pedidos = fn (string $paso) => collect($this->actingAs($this->usuario)->getJson('/api/inscription/documents?step='.$paso)->assertOk()->json('data'))->pluck('name')->all();
+
+        // Estudios (Estudio) pide analítico y plan de estudios; Transporte solo la constancia (y "otros", opcional).
+        $this->assertNotContains('Analítico del secundario o historia académica', $pedidos('estudios'));
+        $this->assertNotContains('Plan de estudios', $pedidos('estudios'));
+        $this->assertContains('Constancia de inscripción o de alumno regular', $pedidos('estudios'));
+        $this->assertSame([], $pedidos('extra'));
+
+        // Y lo que no se pide no se puede subir.
+        $claveDelAnalitico = DocumentType::firstWhere('code', 'academic_record')->id.':alumno:'.$this->usuario->person->id;
+        $this->actingAs($this->usuario)->postJson('/api/inscription/documents', [
+            'key' => $claveDelAnalitico,
+            'archivo' => UploadedFile::fake()->createWithContent('a.pdf', "%PDF-1.4\n".str_repeat('a', 1024)."\n%%EOF"),
+        ])->assertUnprocessable();
+    }
+
+    public function test_si_estudio_esta_incompleta_rige_estudio_aunque_transporte_ya_este_enviada(): void
+    {
+        $this->completarEstudio();
+        $this->pedirBeca('transport');
+        $this->inscripcion()->update(['ticket_price' => 1500]);
+        $this->actingAs($this->usuario)->post(route('inscripcion.enviar'))->assertSessionMissing('error');
+
+        // La administración le pide correcciones solo de Estudio.
+        $this->inscripcion()->scholarships()->whereHas('scholarship', fn ($q) => $q->where('code', 'study'))->update(['status' => ScholarshipStatus::Incompleta]);
+
+        $this->assertSame(ScholarshipType::Estudio, app(InscriptionService::class)->tipoQueRige($this->inscripcion()));
+        $this->assertFalse(app(InscriptionService::class)->pideValorDelPasaje($this->inscripcion()), 'el pasaje es de Transporte, que ya se envió');
+        $this->actingAs($this->usuario)->get(route('inscripcion.extra'))->assertOk();
+    }
+
+    public function test_completar_transporte_conserva_la_ocupacion_y_los_ingresos_de_un_familiar_cargado_en_estudio(): void
+    {
+        $this->completarEstudio();
+        $madre = $this->inscripcion()->householdMembers()->where('relationship', HouseholdRelationship::Madre)->firstOrFail();
+        $datos = $madre->person->only(['document_number', 'cuil', 'first_name', 'last_name', 'birth_date', 'sex', 'street', 'street_number', 'city']);
+
+        // Se guarda a la madre con lo que pide Transporte: sin ocupación ni ingresos.
+        app(FamiliaService::class)->guardar($this->inscripcion(), FamilySlot::Madre, $datos + ['is_absent' => false]);
+
+        $madre->refresh();
+        $this->assertSame('Empleado', $madre->occupation);
+        $this->assertSame('200000.00', (string) $madre->declared_income);
     }
 }

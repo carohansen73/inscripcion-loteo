@@ -13,7 +13,8 @@
 @php
     $alumno = $inscripcion->applicant;
     $dinero = fn ($monto) => '$ '.number_format((float) $monto, 2, ',', '.');
-    $rutaDelListado = $becas->first()?->scholarship->type() === ScholarshipType::Transporte
+    // La ficha es de UNA beca ($tipo): Estudio o Transporte se ven como dos inscripciones separadas.
+    $rutaDelListado = $tipo === ScholarshipType::Transporte
         ? 'admin.inscripciones.transporte'
         : 'admin.inscripciones.estudio';
 @endphp
@@ -22,6 +23,19 @@
     {{-- Raíz de la ficha: `ampliada` es la foto del DNI que se está viendo agrandada. --}}
     <div x-data="{ ampliada: null }" @keydown.escape.window="ampliada = null">
     <a href="{{ route($rutaDelListado) }}" class="mb-4 inline-block text-sm font-medium text-brand-strong hover:underline">← Volver al listado</a>
+
+    {{-- Si el alumno pidió las dos becas: dos pestañas, una por beca (cada una se revisa y se decide por separado). --}}
+    @if (count($tiposPedidos) > 1)
+        <nav class="mb-6 flex gap-2 border-b border-slate-200" aria-label="Beca de esta inscripción">
+            @foreach ($tiposPedidos as $otroTipo)
+                <a href="{{ \App\Services\DetalleAdminService::url($inscripcion, $otroTipo) }}"
+                   @if ($otroTipo === $tipo) aria-current="page" @endif
+                   class="-mb-px border-b-2 px-3 py-2 text-sm font-medium {{ $otroTipo === $tipo ? 'border-indigo-600 text-brand-strong' : 'border-transparent text-slate-600 hover:text-slate-800' }}">
+                    {{ $otroTipo->label() }}
+                </a>
+            @endforeach
+        </nav>
+    @endif
 
     {{-- Avisos de lo que hay por hacer en esta inscripción (solo mientras la beca espera una decisión). --}}
     @php($esperaDecision = $becas->contains(fn ($beca) => $beca->status === ScholarshipStatus::EnRevision))
@@ -42,7 +56,7 @@
     <section class="mb-6 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="resumen">
         <div class="flex flex-wrap items-start justify-between gap-4">
             <div>
-                <h2 id="resumen" class="text-lg font-semibold text-slate-800">{{ $alumno->full_name ?? 'Sin nombre cargado' }}</h2>
+                <h2 id="resumen" class="text-lg font-semibold text-slate-800">{{ $alumno->full_name ?? 'Sin nombre cargado' }} <span class="text-sm font-normal text-slate-500">· {{ $tipo->label() }}</span></h2>
                 <p class="mt-1 text-sm text-slate-600">
                     {{ $inscripcion->reference }} · Convocatoria {{ $inscripcion->call->year }} ·
                     Enviada el {{ $inscripcion->submitted_at?->format('d/m/Y H:i') ?? '—' }}
@@ -64,34 +78,34 @@
         <h2 id="alumno" class="mb-4 text-base font-semibold text-slate-800">Alumno</h2>
         <x-admin.persona :persona="$alumno" />
         {{-- Las fotos del DNI van junto a los datos, para compararlas de una vez. --}}
-        <x-admin.dni :pedidos="$dniPorPersona->get($alumno->id, collect())" :inscripcion="$inscripcion" />
+        <x-admin.dni :pedidos="$dniPorPersona->get($alumno->id, collect())" :inscripcion="$inscripcion" :tipo="$tipo" />
     </section>
 
-    {{-- Estudios y datos extra: se muestran solo los que corresponden a lo que pidió --}}
+    {{-- Estudios y datos extra: solo lo que pide esta beca (Transporte: institución, carrera y valor del pasaje) --}}
     <section class="mb-6 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="estudios">
         <h2 id="estudios" class="mb-4 text-base font-semibold text-slate-800">Estudios y datos adicionales</h2>
         <dl class="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
             <x-admin.dato etiqueta="Institución">{{ $inscripcion->institution?->name }}</x-admin.dato>
             <x-admin.dato etiqueta="Carrera o curso">{{ $inscripcion->career }}</x-admin.dato>
-            @if ($inscripcion->career_year !== null)
+            @if ($tipo->pideAnioYCiudad() && $inscripcion->career_year !== null)
                 <x-admin.dato etiqueta="Año que cursa">{{ $inscripcion->career_year }}</x-admin.dato>
             @endif
-            @if ($inscripcion->establishment_city !== null)
+            @if ($tipo->pideAnioYCiudad() && $inscripcion->establishment_city !== null)
                 <x-admin.dato etiqueta="Ciudad donde estudia">{{ $inscripcion->establishment_city }}</x-admin.dato>
             @endif
-            @if ($inscripcion->housing !== null)
+            @if ($tipo->pideDatosExtra() && $inscripcion->housing !== null)
                 <x-admin.dato etiqueta="Vivienda">{{ \App\Enums\Housing::tryFrom($inscripcion->housing)?->label() ?? $inscripcion->housing }}</x-admin.dato>
             @endif
-            @if ($inscripcion->has_vehicle !== null)
+            @if ($tipo->pideDatosExtra() && $inscripcion->has_vehicle !== null)
                 <x-admin.dato etiqueta="Vehículo">{{ $inscripcion->has_vehicle ? 'Sí' : 'No' }}</x-admin.dato>
             @endif
-            @if ($inscripcion->ticket_price !== null)
+            @if ($tipo->pideValorDelPasaje() && $inscripcion->ticket_price !== null)
                 <x-admin.dato etiqueta="Valor del pasaje (por viaje)">{{ $dinero($inscripcion->ticket_price) }}</x-admin.dato>
             @endif
-            @if ($inscripcion->occupation !== null)
+            @if ($tipo->pideDatosExtra() && $inscripcion->occupation !== null)
                 <x-admin.dato etiqueta="Ocupación del alumno">{{ $inscripcion->occupation }}</x-admin.dato>
             @endif
-            @if ($inscripcion->declared_income !== null)
+            @if ($tipo->pideDatosExtra() && $inscripcion->declared_income !== null)
                 <x-admin.dato etiqueta="Ingresos del alumno">{{ $dinero($inscripcion->declared_income) }}</x-admin.dato>
             @endif
         </dl>
@@ -113,22 +127,26 @@
                             <p class="text-sm text-slate-600">Figura como ausente: {{ $miembro->absence_reason?->label() ?? 'sin motivo cargado' }}.</p>
                         @elseif ($miembro->person !== null)
                             <x-admin.persona :persona="$miembro->person" />
-                            <dl class="mt-3 grid gap-x-6 gap-y-3 border-t border-slate-100 pt-3 sm:grid-cols-2 lg:grid-cols-3">
-                                <x-admin.dato etiqueta="Ocupación">{{ $miembro->occupation }}</x-admin.dato>
-                                <x-admin.dato etiqueta="Ingresos declarados">{{ $miembro->declared_income !== null ? $dinero($miembro->declared_income) : '' }}</x-admin.dato>
-                            </dl>
+                            @if ($tipo->asksParentIncome())
+                                <dl class="mt-3 grid gap-x-6 gap-y-3 border-t border-slate-100 pt-3 sm:grid-cols-2 lg:grid-cols-3">
+                                    <x-admin.dato etiqueta="Ocupación">{{ $miembro->occupation }}</x-admin.dato>
+                                    <x-admin.dato etiqueta="Ingresos declarados">{{ $miembro->declared_income !== null ? $dinero($miembro->declared_income) : '' }}</x-admin.dato>
+                                </dl>
+                            @endif
                             {{-- Las fotos del DNI van al final de la tarjeta, después de todos los datos. --}}
-                            <x-admin.dni :pedidos="$dniPorPersona->get($miembro->person->id, collect())" :inscripcion="$inscripcion" />
+                            <x-admin.dni :pedidos="$dniPorPersona->get($miembro->person->id, collect())" :inscripcion="$inscripcion" :tipo="$tipo" />
                         @endif
                     </div>
                 @endforeach
             </div>
 
-            <dl class="mt-6 grid gap-3 rounded-xl bg-slate-50 p-4 sm:grid-cols-3" aria-label="Suma de ingresos declarados">
-                <x-admin.dato etiqueta="Ingresos de la familia">{{ $dinero($ingresos['familia']) }}</x-admin.dato>
-                <x-admin.dato etiqueta="Ingresos del alumno">{{ $dinero($ingresos['alumno']) }}</x-admin.dato>
-                <x-admin.dato etiqueta="Total declarado">{{ $dinero($ingresos['total']) }}</x-admin.dato>
-            </dl>
+            @if ($tipo->asksParentIncome())
+                <dl class="mt-6 grid gap-3 rounded-xl bg-slate-50 p-4 sm:grid-cols-3" aria-label="Suma de ingresos declarados">
+                    <x-admin.dato etiqueta="Ingresos de la familia">{{ $dinero($ingresos['familia']) }}</x-admin.dato>
+                    <x-admin.dato etiqueta="Ingresos del alumno">{{ $dinero($ingresos['alumno']) }}</x-admin.dato>
+                    <x-admin.dato etiqueta="Total declarado">{{ $dinero($ingresos['total']) }}</x-admin.dato>
+                </dl>
+            @endif
         </section>
     @endif
 
@@ -151,7 +169,7 @@
                                 <x-admin.dato etiqueta="Nacimiento">{{ $hijo->person?->birth_date ? $hijo->person->birth_date->format('d/m/Y').' ('.$hijo->person->birth_date->age.' años)' : '' }}</x-admin.dato>
                             </dl>
                             @if ($hijo->person !== null)
-                                <x-admin.dni :pedidos="$dniPorPersona->get($hijo->person->id, collect())" :inscripcion="$inscripcion" />
+                                <x-admin.dni :pedidos="$dniPorPersona->get($hijo->person->id, collect())" :inscripcion="$inscripcion" :tipo="$tipo" />
                             @endif
                         </div>
                     </article>
@@ -228,7 +246,7 @@
     </section>
 
     {{-- Cuenta de cobro: sin el permiso `ver_cuentas` se ve solo cómo va (titular y últimos 4 dígitos); con el permiso, además, se revisa --}}
-    @if ($cuenta !== null || $becas->contains(fn ($beca) => $beca->status === ScholarshipStatus::Aprobada))
+    @if ($cuenta !== null || $todasLasBecas->contains(fn ($beca) => $beca->status === ScholarshipStatus::Aprobada))
         <section id="cuenta" class="mb-6 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="cuenta-cobro">
             <h2 id="cuenta-cobro" class="mb-3 text-base font-semibold text-slate-800">Cuenta de cobro</h2>
 
@@ -286,7 +304,7 @@
                     @php($otra = $hermano['inscripcion'])
                     <li class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-4 py-3">
                         <div>
-                            <a href="{{ route('admin.inscripciones.ver', $otra) }}" class="font-medium text-brand-strong hover:underline">{{ $otra->applicant->full_name ?? $otra->reference }}</a>
+                            <a href="{{ \App\Services\DetalleAdminService::url($otra, $tipo) }}" class="font-medium text-brand-strong hover:underline">{{ $otra->applicant->full_name ?? $otra->reference }}</a>
                             <span class="text-slate-600">· DNI {{ $otra->applicant->document_number }} · comparten: {{ implode(', ', $hermano['comparten']) }}</span>
                         </div>
                         <span class="flex flex-wrap gap-2">
@@ -307,7 +325,7 @@
             <ul class="space-y-2 text-sm">
                 @foreach ($otrosAnios as $otra)
                     <li class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-4 py-3">
-                        <a href="{{ route('admin.inscripciones.ver', $otra) }}" class="font-medium text-brand-strong hover:underline">{{ $otra->call->year }} · {{ $otra->reference }}</a>
+                        <a href="{{ \App\Services\DetalleAdminService::url($otra, $tipo) }}" class="font-medium text-brand-strong hover:underline">{{ $otra->call->year }} · {{ $otra->reference }}</a>
                         <span class="flex flex-wrap gap-2">
                             @foreach ($otra->scholarships as $beca)
                                 <x-ui.badge :tone="$beca->status->tone()">{{ $beca->scholarship->name }}: {{ $beca->status->label() }}</x-ui.badge>

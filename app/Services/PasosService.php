@@ -90,7 +90,7 @@ class PasosService
     /**
      * Todo lo que el marco necesita para dibujar la pantalla del paso `$clave`.
      *
-     * @return array{pasos: list<Paso>, completos: list<string>, numero: int, urlSiguiente: string, urlSalida: string, bajas: list<array{nombre: string, url: string}>}
+     * @return array{pasos: list<Paso>, completos: list<string>, numero: int, urlSiguiente: string, urlSalida: string, bajas: list<array{nombre: string, url: string}>, observaciones: list<array{nombre: string, texto: string}>, beca: ?string}
      */
     public function marcoDe(User $usuario, string $clave): array
     {
@@ -108,6 +108,8 @@ class PasosService
             'urlSalida' => route('panel'),
             'bajas' => $this->bajasPosibles($inscripcion),
             'observaciones' => $this->observacionesDeCorreccion($inscripcion),
+            // El nombre de la beca cuyo formulario se está completando (Estudio y Transporte tienen cada uno el suyo).
+            'beca' => $this->inscripciones->becaActiva($inscripcion)?->scholarship->name,
         ];
     }
 
@@ -148,7 +150,8 @@ class PasosService
     {
         $observaciones = [];
 
-        foreach ($inscripcion->scholarships as $becaPedida) {
+        // Solo de la beca que está completando: cada una tiene su formulario.
+        foreach ($this->inscripciones->becasDelFormulario($inscripcion) as $becaPedida) {
             if ($becaPedida->status === ScholarshipStatus::Incompleta && $becaPedida->observacionVisible() !== null) {
                 $observaciones[] = ['nombre' => $becaPedida->scholarship->name, 'texto' => $becaPedida->observacionVisible()];
             }
@@ -166,7 +169,7 @@ class PasosService
     {
         $bajas = [];
 
-        foreach ($inscripcion->scholarships as $becaPedida) {
+        foreach ($this->inscripciones->becasDelFormulario($inscripcion) as $becaPedida) {
             if ($becaPedida->status->canWithdraw()) {
                 $bajas[] = [
                     'nombre' => $becaPedida->scholarship->name,

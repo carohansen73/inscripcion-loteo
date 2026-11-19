@@ -139,11 +139,16 @@ class MarcoDePasosTest extends TestCase
         $this->pedirBeca('study');
         $this->pedirBeca('transport');
 
-        $respuesta = $this->actingAs($this->usuario)->get(route('inscripcion.identidad'));
-
-        $respuesta->assertSee('action="'.route('inscripciones.destroy', 'study').'"', false)
-            ->assertSee('action="'.route('inscripciones.destroy', 'transport').'"', false)
+        // Cada beca tiene su formulario: en cada uno se ofrece darse de baja de esa beca.
+        $this->withSession(['beca_activa' => 'study'])->actingAs($this->usuario)->get(route('inscripcion.identidad'))
+            ->assertSee('action="'.route('inscripciones.destroy', 'study').'"', false)
+            ->assertDontSee('action="'.route('inscripciones.destroy', 'transport').'"', false)
             ->assertSee('Darme de baja de la');
+
+        $this->withSession(['beca_activa' => 'transport'])->actingAs($this->usuario)->get(route('inscripcion.identidad'))
+            ->assertSee('action="'.route('inscripciones.destroy', 'transport').'"', false)
+            ->assertDontSee('action="'.route('inscripciones.destroy', 'study').'"', false)
+            ->assertSee('Inscripción a la Beca de Transporte');
     }
 
     public function test_darse_de_baja_desde_un_paso_usa_el_mismo_camino_que_el_panel(): void

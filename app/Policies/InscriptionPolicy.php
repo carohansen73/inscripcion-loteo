@@ -64,9 +64,8 @@ class InscriptionPolicy
             return false;
         }
 
-        $callIsOpen = $inscription->call->isOpen();
-
-        return $inscription->scholarships->contains(fn ($requested) => $requested->status->canEdit($callIsOpen));
+        // Se completa de a una beca: la que eligió en su panel (ver `InscriptionService::becaActiva`).
+        return $this->inscriptions->becaActiva($inscription)?->status->canEdit($inscription->call->isOpen()) === true;
     }
 
     /**
@@ -112,7 +111,7 @@ class InscriptionPolicy
     }
 
     /**
-     * ¿Puede cargar sus hijos? Tiene que poder completar el formulario Y haber pedido una beca
+     * ¿Puede cargar sus hijos? Tiene que poder completar el formulario Y estar completando una beca
      * que los pida (hoy, Estudio: ver `ScholarshipType::pideHijos`).
      */
     public function cargarHijos(User $user): bool
@@ -123,12 +122,6 @@ class InscriptionPolicy
 
         $inscripcion = $this->inscriptions->currentFor($user);
 
-        foreach ($inscripcion->scholarships as $becaPedida) {
-            if ($becaPedida->status->isRequested() && $becaPedida->scholarship->type()->pideHijos()) {
-                return true;
-            }
-        }
-
-        return false;
+        return $this->inscriptions->tipoQueRige($inscripcion)?->pideHijos() === true;
     }
 }

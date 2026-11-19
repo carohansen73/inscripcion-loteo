@@ -7,6 +7,7 @@ use App\Enums\DocumentStatus;
 use App\Enums\HouseholdRelationship;
 use App\Enums\InscriptionEventType;
 use App\Enums\ScholarshipStatus;
+use App\Enums\ScholarshipType;
 use App\Enums\UserPermission;
 use App\Enums\UserRole;
 use App\Models\Call;
@@ -335,6 +336,142 @@ class DetalleDeInscripcionTest extends TestCase
         Storage::disk('local')->put($documento->path, '%PDF-1.4 contenido');
 
         return $documento;
+    }
+
+    /**
+     * Una inscripción de un alumno que pidió las dos becas, con datos de Estudio (hijo, ingresos, extra) y la madre cargada.
+     *
+     * @return array{0: Inscription, 1: Person}
+     */
+    private function conLasDosBecas(): array
+    {
+        $inscripcion = $this->inscripcion(datos: [
+            'career' => 'Enfermería',
+            'ticket_price' => 1500,
+            'housing' => 'alquila',
+            'has_vehicle' => true,
+            'occupation' => 'Repositor',
+            'declared_income' => 240000,
+            'career_year' => 2,
+            'establishment_city' => 'Tres Arroyos',
+        ]);
+        InscriptionScholarship::factory()->withStatus(ScholarshipStatus::EnRevision)->create([
+            'inscription_id' => $inscripcion->id,
+            'scholarship_id' => Scholarship::firstWhere('code', 'transport')->id,
+        ]);
+        $madre = Person::factory()->complete()->create(['first_name' => 'Marta', 'last_name' => 'Díaz']);
+        $this->familiar($inscripcion, HouseholdRelationship::Madre, $madre, ['occupation' => 'Docente', 'declared_income' => 300000]);
+        $this->familiar($inscripcion, HouseholdRelationship::Hijo, Person::factory()->complete()->create(['first_name' => 'Lucas', 'last_name' => 'Pérez']));
+
+        return [$inscripcion, $madre];
+    }
+
+    public function test_si_pidio_las_dos_becas_hay_una_ficha_por_beca_con_sus_pestanas(): void
+    {
+        [$inscripcion] = $this->conLasDosBecas();
+
+        // Sin indicar, abre Estudio. Aparecen las dos pestañas.
+        $this->ver($inscripcion)->assertOk()
+            ->assertSee('Beca de Estudio')
+            ->assertSee('Beca de Transporte')
+            ->assertSee(route('admin.inscripciones.ver', [$inscripcion, 'beca' => 'transport']), false);
+
+        // Con una sola beca no hay pestañas.
+        $sola = $this->inscripcion();
+        $this->ver($sola)->assertOk()->assertDontSee('aria-label="Beca de esta inscripción"', false);
+    }
+
+    public function test_la_ficha_de_transporte_no_muestra_lo_que_solo_pide_estudio(): void
+    {
+        [$inscripcion] = $this->conLasDosBecas();
+
+        $this->ver($inscripcion, null)->assertOk(); // la de Estudio, por defecto
+        $transporte = $this->actingAs($this->admin())->get(route('admin.inscripciones.ver', [$inscripcion, 'beca' => 'transport']))->assertOk();
+
+        $transporte
+            // Lo de Transporte.
+            ->assertSee('Valor del pasaje')
+            ->assertSee('Enfermería')
+            ->assertSee('Marta Díaz')
+            // Lo que es de Estudio, no.
+            ->assertDontSee('Hijos del alumno')
+            ->assertDontSee('Lucas Pérez')
+            ->assertDontSee('Ingresos declarados')
+            ->assertDontSee('Total declarado')
+            ->assertDontSee('Año que cursa')
+            ->assertDontSee('Ciudad donde estudia')
+            ->assertDontSee('Vivienda')
+            ->assertDontSee('Vehículo')
+            ->assertDontSee('Ocupación del alumno')
+            ->assertDontSee('Recibo de sueldo');
+    }
+
+    public function test_la_ficha_de_estudio_muestra_lo_suyo_y_no_el_valor_del_pasaje(): void
+    {
+        [$inscripcion] = $this->conLasDosBecas();
+
+        $this->ver($inscripcion)->assertOk()
+            ->assertSee('Hijos del alumno (1)')
+            ->assertSee('Lucas Pérez')
+            ->assertSee('Ingresos declarados')
+            ->assertSee('Año que cursa')
+            ->assertSee('Vivienda')
+            ->assertDontSee('Valor del pasaje');
+    }
+
+    public function test_cada_ficha_muestra_solo_la_decision_de_su_beca(): void
+    {
+        [$inscripcion] = $this->conLasDosBecas();
+
+        $estudio = $this->ver($inscripcion)->assertOk();
+        $estudio->assertSee('Decisión · Beca de Estudio', false)->assertDontSee('Decisión · Beca de Transporte', false);
+
+        $transporte = $this->actingAs($this->admin())->get(route('admin.inscripciones.ver', [$inscripcion, 'beca' => 'transport']))->assertOk();
+        $transporte->assertSee('Decisión · Beca de Transporte', false)->assertDontSee('Decisión · Beca de Estudio', false);
+    }
+
+    public function test_los_documentos_de_estudio_no_aparecen_en_la_ficha_de_transporte(): void
+    {
+        [$inscripcion, $madre] = $this->conLasDosBecas();
+        $dniMadre = Document::factory()->create([
+            'document_type_id' => DocumentType::firstWhere('code', 'dni_front')->id,
+            'person_id' => $madre->id,
+            'inscription_id' => null,
+            'subject' => 'madre',
+        ]);
+        Storage::disk('local')->put($dniMadre->path, '%PDF-1.4 contenido');
+
+        $servicio = app(DetalleAdminService::class);
+        $nombres = fn (ScholarshipType $tipo) => collect($servicio->armar($inscripcion, $tipo)['documentos'])->map(fn ($pedido) => $pedido->tipo->code.':'.$pedido->sujeto->value)->all();
+
+        $transporte = $nombres(ScholarshipType::Transporte);
+        $estudio = $nombres(ScholarshipType::Estudio);
+
+        // Transporte pide el DNI y la constancia: nada de analítico, plan de estudios, recibos ni documentos de hijos.
+        $this->assertContains('dni_front:alumno', $transporte);
+        $this->assertContains('enrollment_certificate:alumno', $transporte);
+        $this->assertContains('dni_front:madre', $transporte);
+        $this->assertNotContains('academic_record:alumno', $transporte);
+        $this->assertNotContains('study_plan:alumno', $transporte);
+        $this->assertNotContains('income_proof:madre', $transporte);
+        $this->assertNotContains('dni_front:hijo', $transporte);
+
+        // Estudio pide todo eso.
+        $this->assertContains('academic_record:alumno', $estudio);
+        $this->assertContains('income_proof:madre', $estudio);
+        $this->assertContains('dni_front:hijo', $estudio);
+    }
+
+    public function test_si_la_beca_pedida_no_esta_en_la_inscripcion_abre_la_que_tiene(): void
+    {
+        $inscripcion = $this->inscripcion(beca: 'transport', datos: ['ticket_price' => 1200]);
+
+        // Pide ver Estudio, que no pidió: abre Transporte, sin error.
+        $this->actingAs($this->admin())->get(route('admin.inscripciones.ver', [$inscripcion, 'beca' => 'study']))
+            ->assertOk()
+            ->assertSee('Beca de Transporte')
+            ->assertSee('Valor del pasaje');
+        $this->actingAs($this->admin())->get(route('admin.inscripciones.ver', [$inscripcion, 'beca' => 'cualquiera']))->assertOk();
     }
 
     public function test_el_dni_de_cada_persona_va_con_sus_datos_y_no_en_la_lista_de_documentos(): void
