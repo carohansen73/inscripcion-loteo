@@ -96,6 +96,9 @@ Route::middleware(['auth', 'verified', 'permission:'.UserPermission::AccederAlPa
         Route::get('/auditoria', [AuditController::class, 'index'])
             ->middleware('permission:'.UserPermission::VerAuditoria->value)
             ->name('auditoria.index');
+        Route::get('/auditoria/inscripciones', [AuditController::class, 'inscripciones'])
+            ->middleware('permission:'.UserPermission::VerAuditoria->value)
+            ->name('auditoria.inscripciones');
 
         /* Instituciones del formulario de Estudios (las trae todo administrador). */
         Route::middleware('permission:'.UserPermission::GestionarInstituciones->value)

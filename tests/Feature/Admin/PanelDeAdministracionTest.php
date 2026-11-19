@@ -154,4 +154,35 @@ class PanelDeAdministracionTest extends TestCase
             ->assertOk()
             ->assertSee('Todavía no hay una convocatoria cargada');
     }
+
+    public function test_un_aviso_de_que_salio_bien_se_muestra_en_una_ventana(): void
+    {
+        $this->actingAs(User::factory()->admin()->create())
+            ->withSession(['status' => 'Quedó guardado.'])
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('role="alertdialog"', false)
+            ->assertSee('Listo')
+            ->assertSee('Quedó guardado.')
+            ->assertDontSee('No se pudo completar');
+    }
+
+    public function test_un_aviso_de_que_salio_mal_se_muestra_en_una_ventana(): void
+    {
+        $this->actingAs(User::factory()->admin()->create())
+            ->withSession(['error' => 'No se pudo guardar.'])
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('role="alertdialog"', false)
+            ->assertSee('No se pudo completar')
+            ->assertSee('No se pudo guardar.');
+    }
+
+    public function test_sin_avisos_no_aparece_la_ventana(): void
+    {
+        $this->actingAs(User::factory()->admin()->create())
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertDontSee('role="alertdialog"', false);
+    }
 }

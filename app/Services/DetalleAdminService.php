@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Enums\HouseholdRelationship;
 use App\Models\HouseholdMember;
 use App\Models\Inscription;
-use App\Models\InscriptionEvent;
 use App\Models\InscriptionScholarship;
 use App\Support\PedidoDeDocumento;
 use Illuminate\Support\Collection;
@@ -13,7 +12,7 @@ use Illuminate\Support\Collection;
 /**
  * Arma todo lo que muestra la pantalla de detalle de una inscripción en el panel de administración:
  * las becas pedidas, los datos del alumno, la familia con sus ingresos y la suma, los documentos,
- * la cuenta de cobro (sin el CBU entero), el historial año a año, los hermanos y el historial de cambios.
+ * la cuenta de cobro (sin el CBU entero), el historial año a año, y los hermanos. El historial de cambios (quién hizo qué) no va acá: está en la auditoría.
  *
  * Dónde tocar: cada bloque es un método privado; la pantalla está en resources/views/admin/inscripciones/show.blade.php.
  * Los documentos salen de `DocumentosService::pedidos`, el mismo checklist que ve el alumno.
@@ -35,7 +34,6 @@ class DetalleAdminService
      *     cuenta: array<string, mixed>|null,
      *     otrosAnios: Collection<int, Inscription>,
      *     hermanos: Collection<int, array{inscripcion: Inscription, comparten: list<string>}>,
-     *     eventos: Collection<int, InscriptionEvent>,
      * }
      */
     public function armar(Inscription $inscripcion): array
@@ -49,12 +47,10 @@ class DetalleAdminService
             'familiares' => $familiares,
             'hijos' => $this->miembros($inscripcion, [HouseholdRelationship::Hijo]),
             'ingresos' => $this->ingresos($inscripcion, $familiares),
-            'documentos' => $this->documentos->pedidos($inscripcion)
-                ->each(fn (PedidoDeDocumento $pedido) => $pedido->documento?->load('reviewedBy')),
+            'documentos' => $this->documentos->pedidos($inscripcion),
             'cuenta' => $this->cuentas->resumenParaAdmin($inscripcion),
             'otrosAnios' => $this->otrosAnios($inscripcion),
             'hermanos' => $this->hermanos($inscripcion, $familiares),
-            'eventos' => $inscripcion->events()->with('actor.person')->orderByDesc('id')->get(),
         ];
     }
 

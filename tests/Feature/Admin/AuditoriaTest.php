@@ -3,10 +3,13 @@
 namespace Tests\Feature\Admin;
 
 use App\Enums\AuditEvent;
+use App\Enums\InscriptionEventType;
 use App\Enums\UserPermission;
 use App\Enums\UserRole;
 use App\Models\AuditLog;
 use App\Models\Call;
+use App\Models\Inscription;
+use App\Models\InscriptionEvent;
 use App\Models\User;
 use App\Services\AuditoriaService;
 use Database\Seeders\RoleSeeder;
@@ -326,5 +329,115 @@ class AuditoriaTest extends TestCase
         $this->actingAs($this->superadmin())->get(route('admin.convocatorias.index'))
             ->assertSee('Marta Fechas')
             ->assertDontSee('Sin registro');
+    }
+
+    /* ------------------------- Historial de inscripciones ------------------------- */
+
+    private function eventoDeInscripcion(InscriptionEventType $tipo, string $emailDeQuien, string $mensaje, ?Inscription $inscripcion = null): InscriptionEvent
+    {
+        $actor = User::factory()->admin()->create(['email' => $emailDeQuien]);
+
+        return InscriptionEvent::factory()->create([
+            'inscription_id' => ($inscripcion ?? Inscription::factory()->create())->id,
+            'type' => $tipo,
+            'message' => $mensaje,
+            'actor_id' => $actor->id,
+        ]);
+    }
+
+    public function test_el_historial_de_inscripciones_lo_ven_el_superadmin_y_un_admin_con_el_permiso(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin)->get(route('admin.auditoria.inscripciones'))->assertForbidden();
+        $this->actingAs(User::factory()->create()->assignRole(UserRole::Member))->get(route('admin.auditoria.inscripciones'))->assertForbidden();
+
+        $admin->givePermissionTo(UserPermission::VerAuditoria->value);
+        $this->actingAs($admin->fresh())->get(route('admin.auditoria.inscripciones'))->assertOk();
+        $this->actingAs($this->superadmin())->get(route('admin.auditoria.inscripciones'))->assertOk();
+    }
+
+    public function test_sin_sesion_el_historial_de_inscripciones_va_al_login(): void
+    {
+        $this->get(route('admin.auditoria.inscripciones'))->assertRedirect(route('login'));
+    }
+
+    public function test_el_historial_de_inscripciones_muestra_quien_que_y_sobre_cual(): void
+    {
+        $inscripcion = Inscription::factory()->create(['reference' => 'BEC-2026-000123']);
+        $this->eventoDeInscripcion(InscriptionEventType::DocumentoRevisado, 'revisora@example.test', 'Rechazó el DNI: falta el dorso', $inscripcion);
+
+        $this->actingAs($this->superadmin())->get(route('admin.auditoria.inscripciones'))
+            ->assertOk()
+            ->assertSee('revisora@example.test')
+            ->assertSee('Documento revisado')
+            ->assertSee('Rechazó el DNI: falta el dorso')
+            ->assertSee('BEC-2026-000123')
+            ->assertSee(route('admin.inscripciones.ver', $inscripcion), false)
+            ->assertSee('Cambios en el panel');
+    }
+
+    public function test_las_dos_pestanas_se_enlazan_entre_si(): void
+    {
+        $this->actingAs($this->superadmin())->get(route('admin.auditoria.index'))
+            ->assertSee(route('admin.auditoria.inscripciones'), false)
+            ->assertSee('Historial de inscripciones');
+    }
+
+    public function test_el_historial_de_inscripciones_sin_registros_lo_dice(): void
+    {
+        $this->actingAs($this->superadmin())->get(route('admin.auditoria.inscripciones'))->assertSee('Todavía no hay registros.');
+    }
+
+    public function test_el_historial_de_inscripciones_filtra_por_tipo_quien_e_inscripcion(): void
+    {
+        $uno = Inscription::factory()->create(['reference' => 'BEC-2026-000111']);
+        $dos = Inscription::factory()->create(['reference' => 'BEC-2026-000222']);
+        $this->eventoDeInscripcion(InscriptionEventType::DocumentoRevisado, 'ana@example.test', 'Aprobó el DNI', $uno);
+        $this->eventoDeInscripcion(InscriptionEventType::CuentaConsultada, 'beto@example.test', 'Miró la cuenta', $dos);
+        $superadmin = $this->superadmin();
+
+        $this->actingAs($superadmin)->get(route('admin.auditoria.inscripciones', ['tipo' => 'cuenta_consultada']))
+            ->assertSee('Miró la cuenta')->assertDontSee('Aprobó el DNI');
+
+        $this->actingAs($superadmin)->get(route('admin.auditoria.inscripciones', ['buscar' => 'ana@']))
+            ->assertSee('Aprobó el DNI')->assertDontSee('Miró la cuenta');
+
+        $this->actingAs($superadmin)->get(route('admin.auditoria.inscripciones', ['inscripcion' => 'BEC-2026-000222']))
+            ->assertSee('Miró la cuenta')->assertDontSee('Aprobó el DNI');
+    }
+
+    public function test_el_historial_de_inscripciones_se_busca_por_dni_del_alumno_y_por_fechas(): void
+    {
+        $alumno = User::factory()->withDni('30999888')->create();
+        $inscripcion = Inscription::factory()->create(['applicant_person_id' => $alumno->person->id]);
+        $this->eventoDeInscripcion(InscriptionEventType::BecaDecidida, 'ana@example.test', 'Aprobó la beca', $inscripcion);
+        $this->eventoDeInscripcion(InscriptionEventType::BecaDecidida, 'beto@example.test', 'Rechazó otra beca');
+        $superadmin = $this->superadmin();
+
+        $this->actingAs($superadmin)->get(route('admin.auditoria.inscripciones', ['inscripcion' => '30999888']))
+            ->assertSee('Aprobó la beca')->assertDontSee('Rechazó otra beca');
+
+        $this->actingAs($superadmin)->get(route('admin.auditoria.inscripciones', ['desde' => now()->addDay()->toDateString()]))
+            ->assertDontSee('Aprobó la beca');
+        $this->actingAs($superadmin)->get(route('admin.auditoria.inscripciones', ['hasta' => now()->toDateString()]))
+            ->assertSee('Aprobó la beca');
+    }
+
+    public function test_el_historial_de_inscripciones_rechaza_filtros_invalidos(): void
+    {
+        $this->actingAs($this->superadmin())->get(route('admin.auditoria.inscripciones', ['tipo' => 'inventado']))
+            ->assertSessionHasErrors('tipo');
+    }
+
+    public function test_una_inscripcion_eliminada_igual_aparece_en_el_historial(): void
+    {
+        $inscripcion = Inscription::factory()->create(['reference' => 'BEC-2026-000999']);
+        $this->eventoDeInscripcion(InscriptionEventType::InscripcionEliminada, 'ana@example.test', 'La borró', $inscripcion);
+        $inscripcion->delete();
+
+        $this->actingAs($this->superadmin())->get(route('admin.auditoria.inscripciones'))
+            ->assertOk()
+            ->assertSee('BEC-2026-000999')
+            ->assertSee('La borró');
     }
 }

@@ -6,6 +6,8 @@
     App\Services\AuditoriaService::describir().
 --}}
 <x-admin-layout titulo="Auditoría">
+    @include('admin.auditoria._pestanas')
+
     <p class="mb-4 max-w-3xl text-sm text-slate-600">
         Quién hizo cada cambio importante: usuarios, roles, permisos, fechas de las convocatorias y descargas de archivos con
         datos. Lo más nuevo primero. Los registros no se pueden modificar ni borrar.

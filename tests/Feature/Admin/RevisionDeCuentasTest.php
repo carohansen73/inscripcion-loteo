@@ -304,6 +304,22 @@ class RevisionDeCuentasTest extends TestCase
         $this->assertStringNotContainsString($this->cbu, (string) $evento->message);
     }
 
+    public function test_la_revision_muestra_el_estado_y_el_motivo_pero_no_quien_reviso(): void
+    {
+        $inscripcion = $this->inscripcionConCuenta();
+        $revisora = User::factory()->admin()->create(['email' => 'revisora@example.test']);
+        $revisora->givePermissionTo(UserPermission::VerCuentas->value);
+
+        $this->actingAs($revisora->fresh())
+            ->post(route('admin.cuentas.rechazar', [$inscripcion, $inscripcion->payment_account_id]), ['reason' => 'No coincide']);
+
+        $this->actingAs($this->superadmin())->get(route('admin.cuentas.ver', $inscripcion))
+            ->assertOk()
+            ->assertSee('Motivo: No coincide')
+            ->assertDontSee('revisora@example.test')
+            ->assertDontSee('Rechazada por');
+    }
+
     public function test_se_puede_cambiar_de_opinion(): void
     {
         $inscripcion = $this->inscripcionConCuenta();

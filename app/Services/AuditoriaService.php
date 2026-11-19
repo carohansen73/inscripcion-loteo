@@ -6,6 +6,7 @@ use App\Enums\AuditEvent;
 use App\Enums\UserPermission;
 use App\Enums\UserRole;
 use App\Models\AuditLog;
+use App\Models\InscriptionEvent;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -23,6 +24,9 @@ use Illuminate\Support\Str;
  *
  * Dónde tocar: qué hechos existen, en `App\Enums\AuditEvent`; cómo se explica cada uno en palabras, en `describir()`;
  * qué filtros tiene la pantalla, en `listar()`.
+ *
+ * El historial de cada inscripción (quién revisó un documento, quién decidió una beca, quién miró una cuenta de cobro...)
+ * se consulta en la misma pantalla de auditoría: `listarHistorialDeInscripciones()`. No se muestra en la ficha de la inscripción.
  */
 class AuditoriaService
 {
@@ -91,6 +95,54 @@ class AuditoriaService
             $consulta->whereHas('actor', fn (Builder $actor) => $actor
                 ->where('email', 'like', $texto)
                 ->orWhereHas('person', fn (Builder $persona) => $persona->buscar($filtros['buscar'])));
+        }
+
+        if (isset($filtros['desde'])) {
+            $consulta->whereDate('created_at', '>=', $filtros['desde']);
+        }
+
+        if (isset($filtros['hasta'])) {
+            $consulta->whereDate('created_at', '<=', $filtros['hasta']);
+        }
+
+        return $consulta->orderByDesc('id')->paginate(self::POR_PAGINA)->withQueryString();
+    }
+
+    /**
+     * El historial de todas las inscripciones (los eventos de `inscription_events`), lo más nuevo primero. Es lo que antes se
+     * veía al pie de cada ficha; ahora vive solo acá.
+     *
+     * @param  array{tipo?: string, buscar?: string, inscripcion?: string, desde?: string, hasta?: string}  $filtros
+     * @return LengthAwarePaginator<int, InscriptionEvent>
+     */
+    public function listarHistorialDeInscripciones(array $filtros): LengthAwarePaginator
+    {
+        $consulta = InscriptionEvent::query()->with([
+            'actor.person',
+            'inscription' => fn ($inscripcion) => $inscripcion->withTrashed()->with('applicant'),
+        ]);
+
+        if (isset($filtros['tipo'])) {
+            $consulta->where('type', $filtros['tipo']);
+        }
+
+        if (isset($filtros['buscar'])) {
+            $texto = '%'.addcslashes($filtros['buscar'], '%_\\').'%';
+
+            $consulta->whereHas('actor', fn (Builder $actor) => $actor
+                ->where('email', 'like', $texto)
+                ->orWhereHas('person', fn (Builder $persona) => $persona->buscar($filtros['buscar'])));
+        }
+
+        // La inscripción se busca por su número (BEC-2026-...) o por el nombre o el DNI del alumno.
+        if (isset($filtros['inscripcion'])) {
+            $texto = '%'.addcslashes($filtros['inscripcion'], '%_\\').'%';
+
+            $consulta->whereHas('inscription', fn (Builder $inscripcion) => $inscripcion
+                ->withTrashed()
+                ->where(fn (Builder $donde) => $donde
+                    ->where('reference', 'like', $texto)
+                    ->orWhereHas('applicant', fn (Builder $persona) => $persona->buscar($filtros['inscripcion']))));
         }
 
         if (isset($filtros['desde'])) {

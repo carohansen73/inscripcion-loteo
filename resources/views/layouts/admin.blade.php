@@ -48,7 +48,7 @@
                     </div>
                 </div>
 
-                <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Menú de administración">
+                <nav class="scroll-discreto flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Menú de administración">
                     {{-- MENÚ: una entrada por pantalla. Cada @can muestra el enlace solo a quien tiene ese permiso. --}}
                     @can(UserPermission::AccederAlPanel->value)
                         <x-admin.enlace :href="route('admin.dashboard')" activa="admin.dashboard">Inicio</x-admin.enlace>
@@ -140,12 +140,9 @@
                 </header>
 
                 <main class="px-4 py-6 sm:px-6">
+                    {{-- Aviso de que algo salió bien (`status`) o mal (`error`): ventana al centro, ver components/admin/aviso.blade.php --}}
                     @if (session('status') || session('error'))
-                        <p role="status" @class([
-                            'mb-6 rounded-xl px-4 py-3 text-sm',
-                            'bg-indigo-50 text-indigo-700' => session('status'),
-                            'bg-red-50 text-red-700' => session('error'),
-                        ])>{{ session('status') ?? session('error') }}</p>
+                        <x-admin.aviso :mensaje="session('status') ?? session('error')" :error="! session('status')" />
                     @endif
 
                     {{ $slot }}

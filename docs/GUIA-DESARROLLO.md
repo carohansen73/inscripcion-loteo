@@ -256,6 +256,9 @@ Seguir los 3 pasos del comentario de `app/Enums/UserRole.php`. Además: su `labe
 4. Un bloque `@can(UserPermission::X->value) ... @endcan` con un `<x-admin.enlace>` en el menú de `resources/views/layouts/admin.blade.php` (busca "MENÚ"); solo lo ven quienes tienen el permiso.
 5. **La ayuda del panel:** sumar (o actualizar) la sección de esa pantalla en `resources/views/admin/ayuda.blade.php` (es el manual para quienes administran, en `/admin/ayuda`, con el enlace al pie del menú). Cada sección va envuelta en el `@can` del mismo permiso, y también tiene que figurar en el índice de arriba. Test: `tests/Feature/Admin/AyudaTest.php`. Cambiar una pantalla sin actualizar su sección deja el manual desactualizado.
 
+### Panel de administración: avisos de "salió bien" o "salió mal"
+Cualquier acción del panel avisa en una **ventana al centro** (con el fondo borroso, botón "Entendido", Esc o tocar afuera para cerrar), así no se pasa por alto aunque el formulario esté abajo de todo. No hay que hacer nada en cada pantalla: el controller redirige con `->with('status', 'Mensaje')` (salió bien: "Listo") o `->with('error', 'Mensaje')` (salió mal: "No se pudo completar"). Lo dibuja `resources/views/components/admin/aviso.blade.php`, llamado desde `layouts/admin.blade.php`; ahí se cambian el diseño y los títulos. Los errores de un campo (validación) siguen apareciendo junto al campo. Tests: `PanelDeAdministracionTest`.
+
 ### Panel de administración: detalle de una inscripción
 | Quiero cambiar... | Dónde |
 |---|---|
@@ -278,6 +281,7 @@ Seguir los 3 pasos del comentario de `app/Enums/UserRole.php`. Además: su `labe
 | Lo que ve el alumno de la revisión | `DocumentRequestResource` (API) y `resources/js/lib/documentos.js` |
 
 - Cada revisión guarda quién y cuándo (`reviewed_by`, `reviewed_at`), el motivo si se rechaza, y deja un evento `documento_revisado` en el historial (no visible para el alumno). Se puede cambiar de opinión.
+- **Quién revisó y cuándo no se muestra en la ficha** (ni el historial de cambios del final): a quien revisa todos los días le sobra. Se consulta en Auditoría → pestaña "Historial de inscripciones" (permiso `ver_auditoria`: el superadmin, o un admin que lo tenga). El listado de inscripciones sí muestra la columna "Revisada por" a todos los admins. Tests: `RevisionDeDocumentosTest`, `RevisionDeCuentasTest`, `DetalleDeInscripcionTest` y `AuditoriaTest`.
 - Un documento **aprobado** el alumno no lo puede reemplazar ni sacar (`DocumentosService::subir` y `quitar`, error 422; la pantalla esconde los botones). Uno **rechazado** sí: al subir el nuevo, el anterior se borra y el nuevo queda "sin revisar".
 - Revisar un documento **no** cambia el estado de la beca ni avisa al alumno: pedirle correcciones es la acción "Incompleta" (sprint 7). Los permanentes (DNI) aprobados siguen valiendo en los años siguientes.
 ### Decidir una beca (aprobar, pedir correcciones, rechazar)
@@ -287,7 +291,7 @@ Seguir los 3 pasos del comentario de `app/Enums/UserRole.php`. Además: su `labe
 | Qué estados se pueden decidir y cuáles piden observación | `ScholarshipStatus::decisiones()` y `pideObservacion()` |
 | Quién puede decidir | permiso `decidir_becas` (`UserPermission`, ruta en `routes/web.php`) + `InscriptionScholarshipPolicy::decidir` |
 | Validación (largo de los textos, observación obligatoria) | `app/Http/Requests/Admin/DecideScholarshipRequest.php` |
-| El formulario y los tres botones | un bloque por beca en `resources/views/admin/inscripciones/show.blade.php` |
+| El formulario y los tres botones | un bloque por beca, **al final** de `resources/views/admin/inscripciones/show.blade.php` (se decide después de revisar todo). Ahí se usa `@php(...)` de una línea: un `@php ... @endphp` en bloque lo confunde Blade con el de "Hermanos" |
 | Lo que ve el alumno de la decisión | `InscriptionScholarship::observacionVisible()`, tarjeta de Mi panel (`HomeCardsService`) y cartel arriba de los pasos (`PasosService::observacionesDeCorreccion`) |
 | El texto del mail | `app/Mail/EstadoDeInscripcionCambiado.php` |
 
@@ -364,9 +368,10 @@ Tabla `audit_logs` (modelo `AuditLog`): un registro por hecho, con quién lo hiz
 | Asentar un hecho | `AuditoriaService::registrar($evento, $actor, $sujeto, $datos)` |
 | Cómo se explica cada hecho en palabras | `AuditoriaService::describir()` |
 | Los filtros y el listado | `AuditoriaService::listar`, `AuditListRequest`, `resources/views/admin/auditoria/index.blade.php`, `Admin\AuditController` |
+| El historial de las inscripciones (pestaña aparte: quién revisó un documento, decidió una beca, miró una cuenta...) | `AuditoriaService::listarHistorialDeInscripciones`, `InscriptionHistoryListRequest`, `resources/views/admin/auditoria/inscripciones.blade.php`; las pestañas, en `auditoria/_pestanas.blade.php` |
 | Los nombres cortos de lo que se audita (`user`, `call`) | `Relation::morphMap` en `AppServiceProvider` |
 
-**Para auditar un hecho nuevo:** agregar el `case` en `AuditEvent` (con su `label()`), llamar a `registrar()` en el servicio donde ocurre (dentro de la misma transacción que el cambio, así queda todo o nada) y sumar su explicación en `describir()`. Si el hecho es sobre un modelo nuevo, agregarlo al `morphMap`. No hace falta migración. **En `data` nunca van datos personales de los alumnos** (ni nombres, ni DNI, ni CBU): solo ids, roles, fechas, cantidades y filtros. Se asienta lo que cambia algo importante o descarga datos; no las consultas comunes. Un cambio que no cambia nada, no se asienta. Tests: `tests/Feature/Admin/AuditoriaTest.php`. La historia de cada inscripción es aparte (`inscription_events`).
+**Para auditar un hecho nuevo:** agregar el `case` en `AuditEvent` (con su `label()`), llamar a `registrar()` en el servicio donde ocurre (dentro de la misma transacción que el cambio, así queda todo o nada) y sumar su explicación en `describir()`. Si el hecho es sobre un modelo nuevo, agregarlo al `morphMap`. No hace falta migración. **En `data` nunca van datos personales de los alumnos** (ni nombres, ni DNI, ni CBU): solo ids, roles, fechas, cantidades y filtros. Se asienta lo que cambia algo importante o descarga datos; no las consultas comunes. Un cambio que no cambia nada, no se asienta. Tests: `tests/Feature/Admin/AuditoriaTest.php`. La historia de cada inscripción es aparte (`inscription_events`): se guarda igual, pero **solo se muestra en la pestaña "Historial de inscripciones"** de esta pantalla, no en la ficha. Para registrar un evento nuevo de una inscripción: `InscriptionEventType` (con su `label()`) y asentarlo donde ocurre; aparece solo en esa pestaña.
 
 ### Panel de administración: exportaciones (Excel y CSV)
 

@@ -299,15 +299,23 @@ class DecisionDeBecaTest extends TestCase
             ->assertSeeInOrder(['Aprobar', 'Pedir correcciones', 'Rechazar']);
     }
 
-    public function test_el_detalle_muestra_quien_decidio_y_el_formulario_viene_con_lo_ultimo_guardado(): void
+    public function test_el_detalle_no_muestra_quien_decidio_y_el_formulario_viene_con_lo_ultimo_guardado(): void
     {
         $this->decidir($this->estudio, 'incompleta', 'Falta el dorso', 'Llamar a la madre', $this->admin('revisora@example.test'));
 
         $this->actingAs($this->admin('otro@example.test'))->get(route('admin.inscripciones.ver', $this->inscripcion))
             ->assertOk()
-            ->assertSee('Última decisión: revisora@example.test')
+            ->assertDontSee('Última decisión')
+            ->assertDontSee('revisora@example.test')
             ->assertSee('Falta el dorso')
             ->assertSee('Llamar a la madre');
+    }
+
+    public function test_la_decision_va_al_final_de_la_ficha_despues_de_revisar_todo(): void
+    {
+        $this->actingAs($this->admin())->get(route('admin.inscripciones.ver', $this->inscripcion))
+            ->assertOk()
+            ->assertSeeInOrder(['id="alumno"', 'id="documentos"', 'Decisión · ']);
     }
 
     public function test_el_detalle_no_ofrece_decidir_un_borrador(): void

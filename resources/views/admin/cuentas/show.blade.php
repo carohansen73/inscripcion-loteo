@@ -74,9 +74,10 @@
         <h2 id="revision" class="mb-1 text-base font-semibold text-slate-800">¿Coinciden?</h2>
         <p class="mb-4 text-sm text-slate-600">Compará número por número. Si no coinciden, rechazala con el motivo: el alumno lo lee en su panel y vuelve a cargarla.</p>
 
+        {{-- Quién revisó y cuándo no se muestra acá: está en Auditoría → Historial de inscripciones. --}}
         @if ($cuenta->status !== AccountStatus::Pendiente && $cuenta->reviewed_at)
             <p class="mb-4 text-xs text-slate-500">
-                {{ $cuenta->status->label() }} por {{ $cuenta->reviewedBy?->email ?? '—' }} · {{ $cuenta->reviewed_at->format('d/m/Y H:i') }}
+                {{ $cuenta->status->label() }}
                 @if ($cuenta->status === AccountStatus::Rechazada && $cuenta->rejection_reason)
                     <br>Motivo: {{ $cuenta->rejection_reason }}
                 @endif

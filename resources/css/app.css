@@ -41,6 +41,37 @@
   display: none !important;
 }
 
+/*
+ * Barra de desplazamiento fina y discreta para fondos oscuros (menú lateral del panel de administración):
+ * está escondida y aparece, en un gris que combina con el menú, al pasar el mouse. Se usa con la clase `scroll-discreto`.
+ * Dónde tocar: el color (`#475569` = slate-600) y el grosor.
+ */
+.scroll-discreto {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.scroll-discreto:hover {
+  scrollbar-color: #475569 transparent;
+}
+
+.scroll-discreto::-webkit-scrollbar {
+  width: 6px;
+}
+
+.scroll-discreto::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scroll-discreto::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 9999px;
+}
+
+.scroll-discreto:hover::-webkit-scrollbar-thumb {
+  background: #475569;
+}
+
 /* Degradé rosa → indigo de los botones destacados. */
 @utility bg-brand-gradient {
   background: linear-gradient(135deg, var(--color-accent), var(--color-brand));

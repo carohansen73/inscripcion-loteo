@@ -264,7 +264,7 @@ class DetalleDeInscripcionTest extends TestCase
             ->assertDontSee($borrador->reference);
     }
 
-    public function test_muestra_el_historial_de_cambios_con_quien_actuo(): void
+    public function test_la_ficha_no_muestra_el_historial_de_cambios_ni_quien_actuo(): void
     {
         $inscripcion = $this->inscripcion();
         InscriptionEvent::factory()->create([
@@ -273,13 +273,14 @@ class DetalleDeInscripcionTest extends TestCase
             'from_value' => 'borrador',
             'to_value' => 'en_revision',
             'message' => 'Enviada por el alumno',
-            'actor_id' => $inscripcion->applicant->user_id ?? User::factory()->create()->id,
+            'actor_id' => User::factory()->create(['email' => 'quien.actuo@example.test'])->id,
         ]);
 
+        // El historial vive en Auditoría (solo con el permiso `ver_auditoria`), no en la ficha.
         $this->ver($inscripcion)->assertOk()
-            ->assertSee('Cambio de estado')
-            ->assertSee('borrador → en_revision')
-            ->assertSee('Enviada por el alumno');
+            ->assertDontSee('Historial de cambios')
+            ->assertDontSee('Enviada por el alumno')
+            ->assertDontSee('quien.actuo@example.test');
     }
 
     public function test_el_texto_del_alumno_sale_escapado(): void

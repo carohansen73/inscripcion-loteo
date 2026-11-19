@@ -278,19 +278,22 @@ class RevisionDeDocumentosTest extends TestCase
             ->assertDontSee(route('admin.documentos.aprobar', [$inscripcion, $documento]), false);
     }
 
-    public function test_el_detalle_muestra_el_estado_quien_reviso_y_el_motivo(): void
+    public function test_el_detalle_muestra_el_estado_y_el_motivo_pero_no_quien_reviso_ni_cuando(): void
     {
-        $revisor = User::factory()->admin()->create(['email' => 'revisora@example.test']);
+        $revisora = User::factory()->admin()->create(['email' => 'revisora@example.test']);
         $inscripcion = $this->inscripcion();
-        $documento = $this->documento($inscripcion);
-        $this->rechazar($inscripcion, $documento, 'Falta el dorso', $revisor);
+        $this->rechazar($inscripcion, $this->documento($inscripcion), 'Falta el dorso', $revisora);
 
-        $this->actingAs($this->admin())->get(route('admin.inscripciones.ver', $inscripcion))
-            ->assertOk()
-            ->assertSee('Rechazado')
-            ->assertSee('revisora@example.test')
-            ->assertSee('Motivo: Falta el dorso')
-            ->assertSee('No hay documentos sin revisar.');
+        // Ni el administrador ni el superadmin lo ven en la ficha: queda en Auditoría.
+        foreach ([$this->admin(), User::factory()->superadmin()->create()] as $usuario) {
+            $this->actingAs($usuario)->get(route('admin.inscripciones.ver', $inscripcion))
+                ->assertOk()
+                ->assertSee('Rechazado')
+                ->assertSee('Motivo: Falta el dorso')
+                ->assertSee('No hay documentos sin revisar.')
+                ->assertDontSee('revisora@example.test')
+                ->assertDontSee('Historial de cambios');
+        }
     }
 
     public function test_el_motivo_sale_escapado(): void
