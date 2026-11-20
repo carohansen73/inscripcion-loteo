@@ -245,7 +245,13 @@ Todos los mails comparten el mismo marco (cabecera, pie y colores); cada uno sol
 ### Cómo funciona pedir y darse de baja de una beca
 Todo está en `app/Services/InscriptionService.php` (`enroll` y `withdraw`); el controller (`InscriptionController`) solo lo llama y la regla de quién puede darse de baja está en `app/Policies/InscriptionScholarshipPolicy.php`.
 - Hay **una inscripción por persona y convocatoria**; las becas pedidas cuelgan de ella.
-- Darse de baja de una beca la deja en estado `retirada` (no se borra la fila). Si era la última, la inscripción se elimina de forma lógica y se borran los archivos y la familia de ese año.
+- Darse de baja de una beca la deja en estado `retirada` (no se borra la fila). Si era la última, la inscripción se elimina de forma lógica y `InscriptionService::close` llama a `app/Services/LimpiezaDeBajaService.php`, que **borra todo lo que no hace falta para la auditoría** (para no ocupar espacio en el servidor; si el alumno se vuelve a inscribir, carga todo de nuevo):
+  - Se borra: documentos y archivos del año, familia cargada, los datos escritos en la inscripción (`COLUMNAS_DE_DATOS`: si se agrega un dato nuevo a `inscriptions`, sumarlo ahí), el motivo de decisión de las becas, los documentos de la persona (DNI, plan de estudios, comprobante de ausencia) y los familiares que quedaron sin uso (se borra la fila de `people`).
+  - Se conserva: la fila de la inscripción (referencia, convocatoria, alumno, `submitted_at`), sus becas en `retirada`, el historial, la cuenta y la persona del alumno.
+  - Una persona **no pierde sus documentos** si todavía se usa (`enUso`): otra inscripción viva suya (otro año, aunque esté aprobada o rechazada), la inscripción de un hermano que comparte madre o padre, o una cuenta de cobro. Si aparece otro lugar que dependa de una persona, sumarlo en `enUso`.
+  - Los archivos se borran del disco después de confirmar la transacción (`DB::afterCommit`).
+  - `php artisan becas:limpiar-bajas` aplica la misma limpieza a las inscripciones ya dadas de baja (se puede repetir). Tests: `tests/Feature/LimpiezaDeBajaTest.php`.
+  - Los textos de confirmación de la baja (`marco.blade.php` y `scholarship-card.blade.php`) avisan que se borran los datos si es la única beca.
 - Todo queda en `inscription_events` con quién lo hizo. **No borrar ese historial**: es la constancia ante un reclamo.
 - Para cambiar qué estados permiten darse de baja: `ScholarshipStatus::canWithdraw()`.
 - Las cuentas de administración no se inscriben: `InscriptionService::enroll` lanza `InscriptionNotAllowedException` y `HomeCardsService` deja la tarjeta sin botón (ver "Usuarios del panel").

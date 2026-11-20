@@ -84,7 +84,7 @@
 
             @if ($withdrawUrl)
                 <form method="POST" action="{{ $withdrawUrl }}" class="mt-3"
-                      onsubmit="return confirm('¿Seguro que querés darte de baja de esta beca?')">
+                      onsubmit="return confirm('¿Seguro que querés darte de baja de esta beca? Si es la única que pediste, se borran todos tus datos y archivos y vas a tener que volver a cargarlos si te inscribís de nuevo.')">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="text-xs text-slate-500 underline hover:text-red-600 cursor-pointer">Darme de baja</button>

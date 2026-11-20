@@ -196,19 +196,6 @@ class InscriptionTest extends TestCase
         $this->assertNotNull(Person::find($this->user->person->id));
     }
 
-    public function test_al_eliminar_la_inscripcion_no_se_tocan_los_documentos_permanentes_de_la_persona(): void
-    {
-        $this->enroll($this->study);
-        $permanent = Document::factory()->create([
-            'person_id' => $this->user->person->id,
-            'inscription_id' => null,
-        ]);
-
-        $this->withdraw($this->study);
-
-        $this->assertNotNull(Document::find($permanent->id));
-    }
-
     public function test_despues_de_eliminarla_el_alumno_puede_volver_a_inscribirse(): void
     {
         $this->enroll($this->study);

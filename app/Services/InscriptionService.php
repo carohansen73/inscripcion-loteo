@@ -16,7 +16,6 @@ use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Alta y baja de becas en la inscripción del alumno.
@@ -220,18 +219,12 @@ class InscriptionService
 
     /**
      * "Elimina" la inscripción sin becas pedidas. SE CONSERVA LA FILA EN LA TABLA INSCRIPTIONS, sus becas
-     * y el historial (constancia de quién la dio de baja); se borra lo que no hace falta guardar:
-     * los archivos y documentos de ese año y la familia cargada. La persona y sus documentos permanentes
-     * (DNI, plan de estudios) no se tocan.
+     * y el historial (constancia de quién la dio de baja); todo lo demás se borra (archivos, familia, datos y
+     * documentos de la persona que ya no se usen): ver LimpiezaDeBajaService.
      */
     private function close(User $user, Inscription $inscription): void
     {
-        foreach ($inscription->documents()->withTrashed()->get() as $document) {
-            Storage::disk($document->disk)->delete($document->path);
-            $document->forceDelete();
-        }
-
-        $inscription->householdMembers()->delete();
+        app(LimpiezaDeBajaService::class)->limpiar($inscription);
 
         $this->record($inscription, InscriptionEventType::InscripcionEliminada, $user);
 

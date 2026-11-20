@@ -63,7 +63,7 @@
         <div class="mt-10 border-t border-slate-200 pt-4 space-y-1">
             @foreach ($marco['bajas'] as $baja)
                 <form method="POST" action="{{ $baja['url'] }}"
-                      data-confirmar="¿Seguro que querés darte de baja de la {{ $baja['nombre'] }}?">
+                      data-confirmar="¿Seguro que querés darte de baja de la {{ $baja['nombre'] }}? Si es la única beca que pediste, se borran todos tus datos y archivos y vas a tener que volver a cargarlos si te inscribís de nuevo.">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="text-xs text-slate-500 underline hover:text-red-600 cursor-pointer">
