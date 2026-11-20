@@ -260,7 +260,7 @@ Seguir los 3 pasos del comentario de `app/Enums/UserRole.php`. Además: su `labe
 1. Un permiso nuevo si hace falta: `app/Enums/UserPermission.php` (seguir los 3 pasos del comentario; el panel se autoriza con permisos, no con roles).
 2. Controller en `app/Http/Controllers/Admin/` y su ruta dentro del grupo `/admin` de `routes/web.php`, con `permission:...` si es distinto de entrar al panel.
 3. Vista en `resources/views/admin/` con `<x-admin-layout titulo="...">`.
-4. Un bloque `@can(UserPermission::X->value) ... @endcan` con un `<x-admin.enlace>` en el menú de `resources/views/layouts/admin.blade.php` (busca "MENÚ"); solo lo ven quienes tienen el permiso.
+4. Un bloque `@can(UserPermission::X->value) ... @endcan` con un `<x-admin.enlace>` en el menú de `resources/views/layouts/admin.blade.php` (busca "MENÚ"); solo lo ven quienes tienen el permiso. Cada enlace lleva un icono (`icono="nombre"`): el nombre y el dibujo se agregan en `resources/views/components/admin/icono.blade.php` (copiar el trazado de la versión "outline" de heroicons.com).
 5. **La ayuda del panel:** sumar (o actualizar) la sección de esa pantalla en `resources/views/admin/ayuda.blade.php` (es el manual para quienes administran, en `/admin/ayuda`, con el enlace al pie del menú). Cada sección va envuelta en el `@can` del mismo permiso, y también tiene que figurar en el índice de arriba. Test: `tests/Feature/Admin/AyudaTest.php`. Cambiar una pantalla sin actualizar su sección deja el manual desactualizado.
 
 ### Panel de administración: avisos de "salió bien" o "salió mal"

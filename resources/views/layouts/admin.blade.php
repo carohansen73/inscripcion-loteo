@@ -51,25 +51,25 @@
                 <nav class="scroll-discreto flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Menú de administración">
                     {{-- MENÚ: una entrada por pantalla. Cada @can muestra el enlace solo a quien tiene ese permiso. --}}
                     @can(UserPermission::AccederAlPanel->value)
-                        <x-admin.enlace :href="route('admin.dashboard')" activa="admin.dashboard">Inicio</x-admin.enlace>
+                        <x-admin.enlace :href="route('admin.dashboard')" activa="admin.dashboard" icono="inicio">Inicio</x-admin.enlace>
                     @endcan
 
                     @can(UserPermission::VerInscripciones->value)
                         <p class="px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-slate-500">Inscripciones</p>
-                        <x-admin.enlace :href="route('admin.inscripciones.estudio')" activa="admin.inscripciones.estudio">Estudio</x-admin.enlace>
-                        <x-admin.enlace :href="route('admin.inscripciones.transporte')" activa="admin.inscripciones.transporte">Transporte</x-admin.enlace>
-                        <x-admin.enlace :href="route('admin.no-inscriptos')" activa="admin.no-inscriptos">No inscriptos</x-admin.enlace>
-                        <x-admin.enlace :href="route('admin.aprobadas-sin-cuenta')" activa="admin.aprobadas-sin-cuenta*">Aprobadas sin cuenta</x-admin.enlace>
-                        <x-admin.enlace :href="route('admin.exportar-inscripciones')" activa="admin.exportar-inscripciones*">Exportar inscripciones</x-admin.enlace>
+                        <x-admin.enlace :href="route('admin.inscripciones.estudio')" activa="admin.inscripciones.estudio" icono="estudio">Estudio</x-admin.enlace>
+                        <x-admin.enlace :href="route('admin.inscripciones.transporte')" activa="admin.inscripciones.transporte" icono="transporte">Transporte</x-admin.enlace>
+                        <x-admin.enlace :href="route('admin.no-inscriptos')" activa="admin.no-inscriptos" icono="no-inscriptos">No inscriptos</x-admin.enlace>
+                        <x-admin.enlace :href="route('admin.aprobadas-sin-cuenta')" activa="admin.aprobadas-sin-cuenta*" icono="sin-cuenta">Aprobadas sin cuenta</x-admin.enlace>
+                        <x-admin.enlace :href="route('admin.exportar-inscripciones')" activa="admin.exportar-inscripciones*" icono="exportar">Exportar inscripciones</x-admin.enlace>
                     @endcan
 
                     @can(UserPermission::ExportarCuentas->value)
                         <p class="px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-slate-500">Pagos</p>
-                        <x-admin.enlace :href="route('admin.exportar-cuentas')" activa="admin.exportar-cuentas*">Exportar cuentas</x-admin.enlace>
+                        <x-admin.enlace :href="route('admin.exportar-cuentas')" activa="admin.exportar-cuentas*" icono="pagos">Exportar cuentas</x-admin.enlace>
                     @endcan
 
                     @can(UserPermission::VerBorradores->value)
-                        <x-admin.enlace :href="route('admin.borradores.index')" activa="admin.borradores.*">Borradores</x-admin.enlace>
+                        <x-admin.enlace :href="route('admin.borradores.index')" activa="admin.borradores.*" icono="borradores">Borradores</x-admin.enlace>
                     @endcan
 
                     @canany([UserPermission::GestionarConvocatorias->value, UserPermission::GestionarInstituciones->value, UserPermission::GestionarRequisitos->value])
@@ -77,15 +77,15 @@
                     @endcanany
 
                     @can(UserPermission::GestionarInstituciones->value)
-                        <x-admin.enlace :href="route('admin.instituciones.index')" activa="admin.instituciones.*">Instituciones</x-admin.enlace>
+                        <x-admin.enlace :href="route('admin.instituciones.index')" activa="admin.instituciones.*" icono="instituciones">Instituciones</x-admin.enlace>
                     @endcan
 
                     @can(UserPermission::GestionarConvocatorias->value)
-                        <x-admin.enlace :href="route('admin.convocatorias.index')" activa="admin.convocatorias.*">Convocatorias</x-admin.enlace>
+                        <x-admin.enlace :href="route('admin.convocatorias.index')" activa="admin.convocatorias.*" icono="convocatorias">Convocatorias</x-admin.enlace>
                     @endcan
 
                     @can(UserPermission::GestionarRequisitos->value)
-                        <x-admin.enlace :href="route('admin.requisitos.index')" activa="admin.requisitos.*">Requisitos de documentos</x-admin.enlace>
+                        <x-admin.enlace :href="route('admin.requisitos.index')" activa="admin.requisitos.*" icono="requisitos">Requisitos de documentos</x-admin.enlace>
                     @endcan
 
                     @canany([UserPermission::GestionarUsuarios->value, UserPermission::GestionarPersonas->value, UserPermission::VerAuditoria->value])
@@ -93,22 +93,23 @@
                     @endcanany
 
                     @can(UserPermission::GestionarUsuarios->value)
-                        <x-admin.enlace :href="route('admin.usuarios.index')" activa="admin.usuarios.*">Usuarios</x-admin.enlace>
+                        <x-admin.enlace :href="route('admin.usuarios.index')" activa="admin.usuarios.*" icono="usuarios">Usuarios</x-admin.enlace>
                     @endcan
 
                     @can(UserPermission::GestionarPersonas->value)
-                        <x-admin.enlace :href="route('admin.personas.index')" activa="admin.personas.*">Personas</x-admin.enlace>
+                        <x-admin.enlace :href="route('admin.personas.index')" activa="admin.personas.*" icono="personas">Personas</x-admin.enlace>
                     @endcan
 
                     @can(UserPermission::VerAuditoria->value)
-                        <x-admin.enlace :href="route('admin.auditoria.index')" activa="admin.auditoria.*">Auditoría</x-admin.enlace>
+                        <x-admin.enlace :href="route('admin.auditoria.index')" activa="admin.auditoria.*" icono="auditoria">Auditoría</x-admin.enlace>
                     @endcan
                 </nav>
 
                 <div class="shrink-0 space-y-1 border-t border-slate-800 p-3">
-                    <x-admin.enlace :href="route('admin.ayuda')" activa="admin.ayuda">Ayuda</x-admin.enlace>
-                    <a href="{{ route('panel') }}" class="flex items-center rounded-lg px-3 py-2 text-sm hover:bg-slate-800 hover:text-white">
-                        Volver al sitio
+                    <x-admin.enlace :href="route('admin.ayuda')" activa="admin.ayuda" icono="ayuda">Ayuda</x-admin.enlace>
+                    <a href="{{ route('panel') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm hover:bg-slate-800 hover:text-white">
+                        <x-admin.icono nombre="volver" />
+                        <span>Volver al sitio</span>
                     </a>
                 </div>
             </aside>
