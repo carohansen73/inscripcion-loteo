@@ -65,7 +65,7 @@ class RegisterRequest extends FormRequest
                 }
 
                 if (! app(UserRegistrationService::class)->fechaCoincide((string) $this->input('dni'), (string) $this->input('birth_date'))) {
-                    $validator->errors()->add('birth_date', 'No pudimos validar tus datos. Revisá el DNI y la fecha de nacimiento, o escribinos a '.config('becas.mails.contacto', 'la Oficina de Becas').'.');
+                    $validator->errors()->add('birth_date', 'No pudimos validar tus datos. Revisá los datos que cargaste o escribinos a '.config('becas.mails.contacto', 'la Oficina de Becas').'.');
                 }
             },
         ];

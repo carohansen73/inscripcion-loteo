@@ -80,7 +80,6 @@ class HijosService
             null,
             $datosDelHijo['fecha_nacimiento'],
             "hijos.{$posicion}.fecha_nacimiento",
-            'el DNI y la fecha de nacimiento',
         );
 
         if ($persona === null) {

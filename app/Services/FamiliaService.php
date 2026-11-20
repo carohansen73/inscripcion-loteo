@@ -246,7 +246,6 @@ class FamiliaService
             $datos['cuil'] ?? null,
             $datos['birth_date'] ?? null,
             'document_number',
-            'el DNI, el CUIL y la fecha de nacimiento',
             exigirFecha: ! $porAdministracion,
         );
 

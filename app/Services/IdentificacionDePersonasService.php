@@ -31,7 +31,6 @@ class IdentificacionDePersonasService
      *
      * @param  string|null  $cuil  null si el formulario no lo pide (los hijos): entonces no se compara
      * @param  string  $campo  el campo del formulario donde se muestra el error
-     * @param  string  $queRevisar  "el DNI, el CUIL y la fecha de nacimiento": lo que se le pide revisar al alumno
      * @param  bool  $exigirFecha  false cuando carga la administración en nombre del alumno (conoce al alumno, no a su familia)
      *
      * @throws ValidationException si es el propio alumno, si lo escrito no coincide o si ya hizo demasiados intentos
@@ -42,7 +41,6 @@ class IdentificacionDePersonasService
         ?string $cuil,
         ?string $fechaDeNacimiento,
         string $campo,
-        string $queRevisar,
         bool $exigirFecha = true,
     ): ?Person {
         $persona = Person::withTrashed()
@@ -68,7 +66,7 @@ class IdentificacionDePersonasService
         if (! $this->coincide($persona, $cuil, $fechaDeNacimiento, $exigirFecha)) {
             RateLimiter::hit($clave, 3600);
 
-            throw ValidationException::withMessages([$campo => "No pudimos validar los datos de esa persona. Revisá {$queRevisar}, o escribinos a {$contacto}."]);
+            throw ValidationException::withMessages([$campo => "No pudimos validar los datos de esa persona. Revisá los datos que cargaste o escribinos a {$contacto}."]);
         }
 
         return $persona;
