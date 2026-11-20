@@ -6,6 +6,7 @@ use App\Enums\FamilySlot;
 use App\Enums\HouseholdRelationship;
 use App\Models\HouseholdMember;
 use App\Models\Inscription;
+use App\Models\InscriptionScholarship;
 use App\Models\Person;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
@@ -22,9 +23,10 @@ use Illuminate\Support\Facades\DB;
  *    (ocupación e ingresos) y si está ausente.
  *
  * El formulario tiene "casilleros" (`FamilySlot`): Estudio, uno para la madre y otro para el padre; Transporte,
- * uno solo (`Progenitor`) donde el alumno menor elige si carga a su madre o a su padre. Se guarda con el vínculo
- * elegido: si primero se inscribe en Transporte y carga a su madre, esos mismos datos aparecen en el paso
- * "Madre" cuando suma Estudio.
+ * uno solo (`Progenitor`) donde el alumno menor elige a su madre o a su padre: si ya los cargó (por Estudio) aparecen
+ * sus datos; si no, los carga ahí. Se guarda con el vínculo elegido y queda anotado cuál es el de Transporte
+ * (`inscription_scholarships.parent_member_id`). Si primero se inscribe en Transporte y carga a su madre, esos mismos
+ * datos aparecen en el paso "Madre" cuando suma Estudio, y solo le falta lo que Estudio pide de más.
  *
  * Dónde tocar:
  *  - Qué datos se piden y cómo se validan: FamilyMemberRequest.
@@ -61,13 +63,60 @@ class FamiliaService
      * Lo que el alumno ya cargó en ese casillero (null si todavía no cargó nada).
      *
      * Madre y padre son casilleros fijos. El de Transporte (`Progenitor`) es UNA sola persona que puede ser
-     * la madre o el padre, así que se busca entre los dos vínculos (primero la madre).
+     * la madre o el padre: la que eligió el alumno (ver `elegidoParaTransporte`).
      */
     public function obtener(Inscription $inscripcion, FamilySlot $casillero): ?HouseholdMember
     {
+        if ($casillero === FamilySlot::Progenitor) {
+            return $this->elegidoParaTransporte($inscripcion);
+        }
+
         return $this->losDelCasillero($inscripcion, $casillero)
             ->sortBy(fn (HouseholdMember $miembro) => array_search($miembro->relationship, $casillero->vinculosPosibles(), true))
             ->first();
+    }
+
+    /**
+     * La madre o el padre de esta inscripción para el vínculo pedido (null si todavía no se cargó). Es lo que muestra
+     * el paso de Transporte al elegir "mi madre" o "mi padre": los datos que ya cargó Estudio (o Transporte antes).
+     */
+    public function delVinculo(Inscription $inscripcion, HouseholdRelationship $vinculo): ?HouseholdMember
+    {
+        return $inscripcion->householdMembers()->where('relationship', $vinculo)->with('person')->first();
+    }
+
+    /**
+     * A quiénes puede elegir el alumno en Transporte: la madre y el padre, menos quien se declaró ausente.
+     *
+     * @return list<HouseholdRelationship>
+     */
+    public function vinculosElegibles(Inscription $inscripcion): array
+    {
+        $ausentes = $this->losDelCasillero($inscripcion, FamilySlot::Progenitor)
+            ->filter(fn (HouseholdMember $miembro) => $miembro->is_absent)
+            ->pluck('relationship')
+            ->all();
+
+        return array_values(array_filter(
+            FamilySlot::Progenitor->vinculosPosibles(),
+            fn (HouseholdRelationship $vinculo) => ! in_array($vinculo, $ausentes, true),
+        ));
+    }
+
+    /**
+     * La madre o el padre que figura en la beca de Transporte: el que eligió el alumno si sigue presente; si no eligió
+     * y hay una sola persona cargada y presente, esa; si no, null. Quien está ausente no se puede elegir.
+     */
+    public function elegidoParaTransporte(Inscription $inscripcion): ?HouseholdMember
+    {
+        $presentes = $this->losDelCasillero($inscripcion, FamilySlot::Progenitor)
+            ->filter(fn (HouseholdMember $miembro) => ! $miembro->is_absent && $miembro->person_id !== null);
+
+        $idElegido = InscriptionScholarship::where('inscription_id', $inscripcion->id)
+            ->whereHas('scholarship', fn ($beca) => $beca->where('code', 'transport'))
+            ->value('parent_member_id');
+
+        return $presentes->firstWhere('id', $idElegido) ?? ($presentes->count() === 1 ? $presentes->first() : null);
     }
 
     /**
@@ -82,7 +131,7 @@ class FamiliaService
         return DB::transaction(function () use ($inscripcion, $casillero, $datos) {
             $vinculo = $casillero->vinculoFijo() ?? HouseholdRelationship::from($datos['relationship']);
 
-            $miembro = $this->miembroParaGuardar($inscripcion, $casillero, $vinculo);
+            $miembro = $this->miembroParaGuardar($inscripcion, $vinculo);
 
             if ($datos['is_absent'] ?? false) {
                 // Solo se desvincula: la persona queda en `people` porque puede estar en otra inscripción.
@@ -109,8 +158,20 @@ class FamiliaService
 
             $miembro->save();
 
+            if ($casillero === FamilySlot::Progenitor) {
+                $this->elegirParaTransporte($inscripcion, $miembro);
+            }
+
             return $miembro->load('person');
         });
+    }
+
+    /** Deja anotado que la beca de Transporte va con esa madre o ese padre. */
+    private function elegirParaTransporte(Inscription $inscripcion, HouseholdMember $miembro): void
+    {
+        InscriptionScholarship::where('inscription_id', $inscripcion->id)
+            ->whereHas('scholarship', fn ($beca) => $beca->where('code', 'transport'))
+            ->update(['parent_member_id' => $miembro->is_absent ? null : $miembro->id]);
     }
 
     /**
@@ -139,30 +200,14 @@ class FamiliaService
     }
 
     /**
-     * La fila de `household_members` que se va a completar.
-     *
-     * Si ya hay una con ese vínculo, se usa esa. En el casillero de Transporte, si el alumno había cargado
-     * a su persona con el otro vínculo (por ejemplo "madre" y ahora dice "padre"), se le cambia el vínculo a
-     * esa misma fila, pero solo si es la única: nunca se pisan una madre y un padre ya cargados (por ejemplo
-     * de Estudio).
+     * La fila de `household_members` que se va a completar: la que ya hay con ese vínculo o una nueva. Nunca se
+     * cambia el vínculo de una fila ya cargada (la madre que cargó Estudio sigue siendo la madre aunque en Transporte
+     * se elija al padre).
      */
-    private function miembroParaGuardar(Inscription $inscripcion, FamilySlot $casillero, HouseholdRelationship $vinculo): HouseholdMember
+    private function miembroParaGuardar(Inscription $inscripcion, HouseholdRelationship $vinculo): HouseholdMember
     {
-        $conEseVinculo = $inscripcion->householdMembers()->where('relationship', $vinculo)->first();
-
-        if ($conEseVinculo !== null) {
-            return $conEseVinculo;
-        }
-
-        if ($casillero === FamilySlot::Progenitor) {
-            $cargados = $this->losDelCasillero($inscripcion, $casillero);
-
-            if ($cargados->count() === 1) {
-                return $cargados->first()->fill(['relationship' => $vinculo]);
-            }
-        }
-
-        return new HouseholdMember(['inscription_id' => $inscripcion->id, 'relationship' => $vinculo]);
+        return $inscripcion->householdMembers()->where('relationship', $vinculo)->first()
+            ?? new HouseholdMember(['inscription_id' => $inscripcion->id, 'relationship' => $vinculo]);
     }
 
     /**

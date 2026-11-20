@@ -406,6 +406,25 @@ class DetalleDeInscripcionTest extends TestCase
             ->assertDontSee('Recibo de sueldo');
     }
 
+    public function test_la_ficha_de_transporte_de_un_menor_muestra_solo_al_progenitor_elegido(): void
+    {
+        [$inscripcion] = $this->conLasDosBecas();
+        $inscripcion->applicant->update(['birth_date' => now()->subYears(16)->format('Y-m-d')]);
+        $padre = $this->familiar($inscripcion, HouseholdRelationship::Padre, Person::factory()->complete()->create(['first_name' => 'Pedro', 'last_name' => 'Rojas']));
+
+        // Estudio cargó a los dos: Estudio los muestra a los dos.
+        $this->ver($inscripcion)->assertSee('Marta Díaz')->assertSee('Pedro Rojas');
+
+        // El alumno eligió al padre para Transporte: esa ficha muestra solo a él.
+        $inscripcion->scholarships()->whereHas('scholarship', fn ($q) => $q->where('code', 'transport'))->update(['parent_member_id' => $padre->id]);
+
+        $this->actingAs($this->admin())->get(route('admin.inscripciones.ver', [$inscripcion, 'beca' => 'transport']))
+            ->assertOk()
+            ->assertSee('Pedro Rojas')
+            ->assertDontSee('Marta Díaz');
+        $this->ver($inscripcion)->assertSee('Marta Díaz')->assertSee('Pedro Rojas');
+    }
+
     public function test_la_ficha_de_estudio_muestra_lo_suyo_y_no_el_valor_del_pasaje(): void
     {
         [$inscripcion] = $this->conLasDosBecas();

@@ -12,6 +12,7 @@ use App\Models\Person;
 use App\Models\Scholarship;
 use App\Models\User;
 use App\Rules\Cuil;
+use App\Services\FamiliaService;
 use App\Services\IdentificacionDePersonasService;
 use App\Services\InscriptionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -580,6 +581,16 @@ class FamilyMemberApiTest extends TestCase
         $this->assertSame(1, HouseholdMember::count());
     }
 
+    public function test_transporte_sin_elegir_a_quien_cargar_da_un_mensaje_entendible(): void
+    {
+        $this->alumnoMenorDeTransporte();
+
+        $this->actingAs($this->usuario)
+            ->putJson($this->url('progenitor'), $this->datosDeProgenitor(''))
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.relationship.0', 'Elegí a quién vas a cargar: a tu madre (o tutora) o a tu padre (o tutor).');
+    }
+
     public function test_transporte_exige_decir_quien_es_y_solo_acepta_madre_o_padre(): void
     {
         $this->alumnoMenorDeTransporte();
@@ -592,17 +603,112 @@ class FamilyMemberApiTest extends TestCase
         }
     }
 
-    public function test_transporte_cambiar_el_vinculo_de_la_misma_persona_no_la_duplica(): void
+    public function test_transporte_no_permite_cargar_al_padre_con_el_dni_de_la_madre(): void
     {
         $this->alumnoMenorDeTransporte();
         $url = $this->url('progenitor');
 
         $this->actingAs($this->usuario)->putJson($url, $this->datosDeProgenitor('madre'))->assertOk();
-        // Mismo DNI, ahora dice que es el padre: no es "otro familiar", es la misma persona.
-        $this->actingAs($this->usuario)->putJson($url, $this->datosDeProgenitor('padre'))->assertOk();
+
+        // Es otra persona (el padre): no puede repetir el DNI de la madre ya cargada.
+        $this->actingAs($this->usuario)->putJson($url, $this->datosDeProgenitor('padre'))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['document_number']);
+
+        // Con otro DNI se guarda como padre, sin tocar a la madre.
+        $this->actingAs($this->usuario)->putJson($url, $this->datosDeProgenitor('padre', '20333444'))->assertOk();
+
+        $this->assertSame(2, HouseholdMember::count());
+        $this->assertSame('padre', app(FamiliaService::class)->elegidoParaTransporte($this->inscripcion())->relationship->value);
+    }
+
+    /** Estudio cargó a la madre y al padre; el alumno, menor, se anota en Transporte. */
+    private function conMadreYPadreDeEstudioYTransporteActiva(): void
+    {
+        $this->usuario->person->update(['birth_date' => now()->subYears(16)->format('Y-m-d')]);
+        $this->pedirBeca('study');
+        $this->pedirBeca('transport');
+
+        $this->actingAs($this->usuario)->putJson($this->url('madre'), $this->datos('20111222'))->assertOk();
+        $this->actingAs($this->usuario)->putJson($this->url('padre'), $this->datos('20333444'))->assertOk();
+    }
+
+    public function test_en_transporte_elige_entre_la_madre_y_el_padre_ya_cargados_y_se_ven_sus_datos(): void
+    {
+        $this->conMadreYPadreDeEstudioYTransporteActiva();
+        $transporte = fn () => $this->withSession(['beca_activa' => 'transport'])->actingAs($this->usuario);
+
+        // Sin haber elegido, con los dos cargados no hay ninguno elegido.
+        $transporte()->getJson($this->url('progenitor'))->assertOk()->assertJsonPath('data.document_number', null);
+
+        // Al elegir al padre se le traen los datos que ya cargó Estudio.
+        $transporte()->getJson($this->url('progenitor').'?relationship=padre')
+            ->assertOk()
+            ->assertJsonPath('data.relationship', 'padre')
+            ->assertJsonPath('data.document_number', '20333444');
+
+        // Lo guarda sin pisar a la madre ni los ingresos que cargó Estudio.
+        $transporte()->putJson($this->url('progenitor'), $this->datosDeProgenitor('padre', '20333444'))->assertOk();
+
+        $this->assertSame(2, HouseholdMember::count());
+        $this->assertSame('20111222', HouseholdMember::firstWhere('relationship', 'madre')->person->document_number);
+        $this->assertSame('padre', app(FamiliaService::class)->elegidoParaTransporte($this->inscripcion())->relationship->value);
+        $transporte()->getJson($this->url('progenitor'))->assertJsonPath('data.relationship', 'padre');
+    }
+
+    public function test_en_transporte_no_se_puede_elegir_a_quien_se_declaro_ausente_en_estudio(): void
+    {
+        $this->usuario->person->update(['birth_date' => now()->subYears(16)->format('Y-m-d')]);
+        $this->pedirBeca('study');
+        $this->pedirBeca('transport');
+
+        $this->actingAs($this->usuario)->putJson($this->url('madre'), $this->datos('20111222'))->assertOk();
+        $this->actingAs($this->usuario)->putJson($this->url('padre'), ['is_absent' => 1, 'absence_reason' => 'fallecido'])->assertOk();
+
+        $transporte = fn () => $this->withSession(['beca_activa' => 'transport'])->actingAs($this->usuario);
+
+        $this->assertSame([HouseholdRelationship::Madre], app(FamiliaService::class)->vinculosElegibles($this->inscripcion()));
+        $transporte()->putJson($this->url('progenitor'), $this->datosDeProgenitor('padre', '20333444'))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['relationship']);
+
+        // Con una sola persona presente, esa es la de Transporte aunque no haya elegido.
+        $this->assertSame('madre', app(FamiliaService::class)->elegidoParaTransporte($this->inscripcion())->relationship->value);
+    }
+
+    public function test_en_la_pantalla_de_transporte_solo_se_ofrece_a_quien_no_esta_ausente(): void
+    {
+        $this->usuario->person->update(['birth_date' => now()->subYears(16)->format('Y-m-d')]);
+        $this->pedirBeca('study');
+        $this->pedirBeca('transport');
+        $this->actingAs($this->usuario)->putJson($this->url('madre'), $this->datos('20111222'))->assertOk();
+        $this->actingAs($this->usuario)->putJson($this->url('padre'), ['is_absent' => 1, 'absence_reason' => 'fallecido'])->assertOk();
+
+        $this->withSession(['beca_activa' => 'transport'])->actingAs($this->usuario)->get(route('inscripcion.progenitor'))
+            ->assertOk()
+            ->assertSee('Mi madre o tutora')
+            ->assertDontSee('Mi padre o tutor');
+    }
+
+    public function test_si_cargo_a_un_progenitor_en_transporte_estudio_lo_tiene_cargado_y_solo_pide_lo_que_falta(): void
+    {
+        $this->alumnoMenorDeTransporte();
+        $this->actingAs($this->usuario)->putJson($this->url('progenitor'), $this->datosDeProgenitor('madre'))->assertOk();
+
+        $this->pedirBeca('study');
+
+        // En Estudio la madre ya viene con lo que cargó en Transporte; faltan solo la ocupación y los ingresos.
+        $this->withSession(['beca_activa' => 'study'])->actingAs($this->usuario)->getJson($this->url('madre'))
+            ->assertOk()
+            ->assertJsonPath('data.document_number', '20111222')
+            ->assertJsonPath('data.first_name', 'Marta')
+            ->assertJsonPath('data.occupation', null)
+            ->assertJsonPath('data.declared_income', null);
+
+        $this->withSession(['beca_activa' => 'study'])->actingAs($this->usuario)
+            ->putJson($this->url('madre'), $this->datos('20111222'))->assertOk();
 
         $this->assertSame(1, HouseholdMember::count());
-        $this->assertDatabaseHas('household_members', ['relationship' => 'padre']);
     }
 
     public function test_transporte_devuelve_lo_ya_cargado_con_su_vinculo(): void

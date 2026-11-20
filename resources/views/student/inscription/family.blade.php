@@ -24,7 +24,8 @@
                     <legend class="sr-only">¿A quién vas a cargar?</legend>
 
                     <p class="text-slate-600">
-                        Como sos menor de edad, tenés que cargar los datos de tu madre o de tu padre.
+                        Como sos menor de edad, tenés que elegir a tu madre o a tu padre.
+                        Si ya los cargaste en otra inscripción, vas a ver sus datos y no hace falta escribirlos de nuevo.
                         Si vivís con una tutora o un tutor, cargala o cargalo en la opción que corresponda.
                     </p>
 

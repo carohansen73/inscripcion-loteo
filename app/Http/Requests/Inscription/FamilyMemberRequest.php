@@ -8,6 +8,7 @@ use App\Enums\HouseholdRelationship;
 use App\Enums\Sex;
 use App\Models\Inscription;
 use App\Rules\Cuil;
+use App\Services\FamiliaService;
 use App\Services\InscriptionService;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
@@ -62,9 +63,12 @@ class FamilyMemberRequest extends FormRequest
 
         $reglas = [];
 
-        // En Transporte el alumno dice quién es esa persona: su madre (o tutora) o su padre (o tutor).
+        // En Transporte el alumno dice quién es esa persona: su madre (o tutora) o su padre (o tutor), salvo la que
+        // se declaró ausente en Estudio (esa no se puede elegir).
         if ($this->route('slot') === FamilySlot::Progenitor) {
-            $reglas['relationship'] = ['required', Rule::enum(HouseholdRelationship::class)->only(FamilySlot::Progenitor->vinculosPosibles())];
+            $reglas['relationship'] = ['required', Rule::enum(HouseholdRelationship::class)->only(
+                app(FamiliaService::class)->vinculosElegibles($this->inscripcion()),
+            )];
         }
 
         $reglas += [
@@ -136,6 +140,7 @@ class FamilyMemberRequest extends FormRequest
     public function attributes(): array
     {
         return [
+            'relationship' => 'persona a cargar',
             'is_absent' => 'ausencia',
             'absence_reason' => 'motivo',
             'document_number' => 'DNI',
@@ -163,6 +168,8 @@ class FamilyMemberRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'relationship.required' => 'Elegí a quién vas a cargar: a tu madre (o tutora) o a tu padre (o tutor).',
+            'relationship.enum' => 'Esa opción no se puede elegir. Elegí a tu madre (o tutora) o a tu padre (o tutor) que figuran como presentes.',
             'document_number.regex' => 'El DNI debe tener 7 u 8 números, sin puntos.',
             'document_number.not_in' => 'Ese DNI ya está cargado en tu inscripción (es el tuyo o el de otro familiar).',
             'phone.digits_between' => 'El teléfono debe tener entre 8 y 15 números, con el código de área y sin 0 ni 15.',
@@ -181,8 +188,10 @@ class FamilyMemberRequest extends FormRequest
         /** @var FamilySlot $casillero */
         $casillero = $this->route('slot');
 
-        // El casillero de Transporte puede ser la madre o el padre: ninguno de los dos cuenta como "otro".
-        $propios = $casillero->vinculosPosibles();
+        // El casillero de Transporte es la madre o el padre, según lo que elija: la otra persona sí cuenta como "otro".
+        $propios = $casillero->vinculoFijo() !== null
+            ? $casillero->vinculosPosibles()
+            : array_filter($casillero->vinculosPosibles(), fn ($vinculo) => $vinculo->value === $this->input('relationship'));
 
         $deLosOtros = $this->inscripcion()->householdMembers()
             ->whereNotIn('relationship', $propios)

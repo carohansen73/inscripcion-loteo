@@ -13,6 +13,7 @@ use App\Models\Institution;
 use App\Services\CambioDeDniService;
 use App\Services\DocumentosService;
 use App\Services\EnvioService;
+use App\Services\FamiliaService;
 use App\Services\InscriptionService;
 use App\Services\PasosService;
 use Illuminate\Http\RedirectResponse;
@@ -48,14 +49,14 @@ class InscriptionStepController extends Controller
         ]);
     }
 
-    public function mother(Request $request, PasosService $pasos, InscriptionService $inscripciones): View|RedirectResponse
+    public function mother(Request $request, PasosService $pasos, InscriptionService $inscripciones, FamiliaService $familia): View|RedirectResponse
     {
-        return $this->familyScreen($request, FamilySlot::Madre, $pasos, $inscripciones);
+        return $this->familyScreen($request, FamilySlot::Madre, $pasos, $inscripciones, $familia);
     }
 
-    public function father(Request $request, PasosService $pasos, InscriptionService $inscripciones): View|RedirectResponse
+    public function father(Request $request, PasosService $pasos, InscriptionService $inscripciones, FamiliaService $familia): View|RedirectResponse
     {
-        return $this->familyScreen($request, FamilySlot::Padre, $pasos, $inscripciones);
+        return $this->familyScreen($request, FamilySlot::Padre, $pasos, $inscripciones, $familia);
     }
 
     public function extra(Request $request, PasosService $pasos): View|RedirectResponse
@@ -96,21 +97,22 @@ class InscriptionStepController extends Controller
     /**
      * El paso de Transporte: el alumno menor carga a su madre o a su padre (o tutora o tutor).
      */
-    public function parent(Request $request, PasosService $pasos, InscriptionService $inscripciones): View|RedirectResponse
+    public function parent(Request $request, PasosService $pasos, InscriptionService $inscripciones, FamiliaService $familia): View|RedirectResponse
     {
-        return $this->familyScreen($request, FamilySlot::Progenitor, $pasos, $inscripciones);
+        return $this->familyScreen($request, FamilySlot::Progenitor, $pasos, $inscripciones, $familia);
     }
 
     /**
      * Pantalla de madre, padre o el casillero de Transporte: es la misma vista para los tres, cambia el casillero.
      */
-    private function familyScreen(Request $request, FamilySlot $casillero, PasosService $pasos, InscriptionService $inscripciones): View|RedirectResponse
+    private function familyScreen(Request $request, FamilySlot $casillero, PasosService $pasos, InscriptionService $inscripciones, FamiliaService $familia): View|RedirectResponse
     {
         if (Gate::denies('cargarFamiliar', [Inscription::class, $casillero])) {
             return redirect()->route('panel')->with('error', 'No tenés una inscripción abierta para completar.');
         }
 
-        $tipo = $inscripciones->tipoQueRige($inscripciones->currentFor($request->user()));
+        $inscripcion = $inscripciones->currentFor($request->user());
+        $tipo = $inscripciones->tipoQueRige($inscripcion);
 
         return view('student.inscription.family', [
             'marco' => $pasos->marcoDe($request->user(), $casillero->value),
@@ -121,7 +123,7 @@ class InscriptionStepController extends Controller
             'sexes' => Sex::cases(),
             'motivos' => AbsenceReason::cases(),
             // En Transporte el alumno elige si carga a su madre (o tutora) o a su padre (o tutor).
-            'vinculosParaElegir' => $casillero === FamilySlot::Progenitor ? $casillero->vinculosPosibles() : [],
+            'vinculosParaElegir' => $casillero === FamilySlot::Progenitor ? $familia->vinculosElegibles($inscripcion) : [],
         ]);
     }
 

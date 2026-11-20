@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\DocumentStatus;
 use App\Enums\DocumentSubject;
+use App\Enums\FamilySlot;
 use App\Enums\FormStep;
 use App\Enums\HouseholdRelationship;
 use App\Enums\ScholarshipType;
@@ -37,6 +38,7 @@ class DetalleAdminService
     public function __construct(
         private readonly DocumentosService $documentos,
         private readonly CuentaDeCobroService $cuentas,
+        private readonly FamiliaService $familia,
     ) {}
 
     /**
@@ -76,7 +78,7 @@ class DetalleAdminService
         // La beca que se mira: la que se pidió por la dirección, o Estudio (si la pidió) o la que tenga.
         $tipo = $tipo !== null && $tiposPedidos->contains($tipo) ? $tipo : ($tiposPedidos->first() ?? ScholarshipType::Estudio);
 
-        $familiares = $this->miembros($inscripcion, HouseholdRelationship::progenitores());
+        $familiares = $this->familiaDeLaBeca($inscripcion, $tipo);
         $documentos = $this->documentos->pedidosDeLaBeca($inscripcion, $tipo);
 
         return [
@@ -97,6 +99,27 @@ class DetalleAdminService
             'otrosAnios' => $this->otrosAnios($inscripcion),
             'hermanos' => $this->hermanos($inscripcion, $familiares),
         ];
+    }
+
+    /**
+     * La madre y el padre que muestra la ficha de esa beca. Transporte pide una sola persona (la que eligió el alumno
+     * entre los que ya cargó): no se muestran los dos aunque Estudio haya cargado a ambos.
+     *
+     * @return Collection<int, HouseholdMember>
+     */
+    private function familiaDeLaBeca(Inscription $inscripcion, ScholarshipType $tipo): Collection
+    {
+        $pideUnSoloProgenitor = in_array(FamilySlot::Progenitor, $tipo->casillerosAPedir($inscripcion->applicant->isMinor()), true);
+
+        if (! $pideUnSoloProgenitor) {
+            return $this->miembros($inscripcion, HouseholdRelationship::progenitores());
+        }
+
+        $elegido = $this->familia->elegidoParaTransporte($inscripcion);
+
+        return $this->miembros($inscripcion, HouseholdRelationship::progenitores())
+            ->filter(fn (HouseholdMember $miembro) => $miembro->id === $elegido?->id)
+            ->values();
     }
 
     /** ¿Es la foto del DNI de una persona ya cargada? (Si todavía no se cargó la persona, queda en su grupo con el aviso de que falta.) */

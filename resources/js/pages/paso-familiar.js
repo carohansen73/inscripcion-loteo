@@ -33,6 +33,9 @@ function iniciarFamiliar(formulario) {
     const seccionAusencia = formulario.querySelector('[data-seccion-ausencia]');
     const seccionDatos = formulario.querySelector('[data-seccion-datos]');
 
+    // Solo existe en Transporte: el alumno elige a su madre o a su padre.
+    const selectorVinculo = formulario.elements.relationship;
+
     // Documentos de esta persona: se habilitan cuando sus datos están guardados.
     const documentos = iniciarDocumentos(formulario.querySelector('[data-documentos]'));
 
@@ -44,6 +47,25 @@ function iniciarFamiliar(formulario) {
     selectorAusencia?.addEventListener('change', () => {
         mostrarSeccionQueCorresponde();
         documentos.cargar({ ausente: selectorAusencia.value === '1' });
+    });
+
+    // Al elegir a la madre o al padre se traen sus datos (los que ya cargó, por ejemplo en Estudio) o el formulario vacío.
+    selectorVinculo?.addEventListener('change', async () => {
+        const vinculo = selectorVinculo.value;
+
+        if (vinculo === '') {
+            return;
+        }
+
+        clearErrors(formulario);
+
+        try {
+            const { data } = await http.get(`${urlApi}?relationship=${encodeURIComponent(vinculo)}`);
+
+            fillForm(formulario, data);
+        } catch (error) {
+            showMessage(formulario, error.message, 'error');
+        }
     });
 
     // El botón es de tipo submit: así Enter dentro de un campo también guarda.

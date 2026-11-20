@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Enums\FamilySlot;
+use App\Enums\HouseholdRelationship;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Inscription\FamilyMemberRequest;
 use App\Http\Resources\FamilyMemberResource;
@@ -28,6 +29,15 @@ class FamilyMemberController extends Controller
         Gate::authorize('cargarFamiliar', [Inscription::class, $slot]);
 
         $inscripcion = $inscripciones->currentFor($peticion->user());
+
+        // En Transporte, `?relationship=madre|padre` trae a esa persona (la que ya cargó Estudio, si hay) o el formulario vacío.
+        $vinculo = $slot === FamilySlot::Progenitor
+            ? HouseholdRelationship::tryFrom((string) $peticion->query('relationship'))
+            : null;
+
+        if ($vinculo !== null && in_array($vinculo, $slot->vinculosPosibles(), true)) {
+            return new FamilyMemberResource($familia->delVinculo($inscripcion, $vinculo) ?? new HouseholdMember(['relationship' => $vinculo]));
+        }
 
         return new FamilyMemberResource($familia->obtener($inscripcion, $slot) ?? new HouseholdMember);
     }
