@@ -17,7 +17,7 @@ use Illuminate\Support\Collection;
 /**
  * Arma todo lo que muestra la pantalla de detalle de una inscripción en el panel de administración:
  * las becas pedidas, los datos del alumno, la familia con sus ingresos y la suma, los documentos,
- * la cuenta de cobro (sin el CBU entero), el historial año a año, y los hermanos. El historial de cambios (quién hizo qué) no va acá: está en la auditoría.
+ * la cuenta de cobro (sin el CBU entero), el historial año a año, y los familiares que también se inscribieron (hermanos, madre o padre). El historial de cambios (quién hizo qué) no va acá: está en la auditoría.
  *
  * La ficha es de UNA beca (Estudio o Transporte), aunque el alumno haya pedido las dos: para la administración son dos
  * inscripciones separadas, aunque por dentro compartan los datos para no duplicarlos. Cada ficha muestra solo lo que esa
@@ -65,7 +65,7 @@ class DetalleAdminService
      *     gruposDeDocumentos: list<array{titulo: string, detalle: ?string, pedidos: Collection<int, PedidoDeDocumento>, total: int, aprobados: int, sinRevisar: int, rechazados: int, faltan: int}>,
      *     cuenta: array<string, mixed>|null,
      *     otrosAnios: Collection<int, Inscription>,
-     *     hermanos: Collection<int, array{inscripcion: Inscription, comparten: list<string>}>,
+     *     familiaresInscriptos: Collection<int, array{inscripcion: Inscription, relaciones: list<string>}>,
      * }
      */
     public function armar(Inscription $inscripcion, ?ScholarshipType $tipo = null): array
@@ -97,7 +97,7 @@ class DetalleAdminService
             'gruposDeDocumentos' => $this->agruparDocumentos($inscripcion, $documentos->reject(fn (PedidoDeDocumento $pedido) => $this->esDniDeUnaPersona($pedido))),
             'cuenta' => $this->cuentas->resumenParaAdmin($inscripcion),
             'otrosAnios' => $this->otrosAnios($inscripcion),
-            'hermanos' => $this->hermanos($inscripcion, $familiares),
+            'familiaresInscriptos' => $this->familiaresInscriptos($inscripcion, $familiares),
         ];
     }
 
@@ -249,37 +249,69 @@ class DetalleAdminService
     }
 
     /**
-     * Los hermanos: otras inscripciones enviadas de la misma convocatoria que comparten madre, padre o
-     * padre con esta (misma persona, que se reutiliza por DNI). Para cada una se dice cuáles comparten.
+     * Los familiares que también se inscribieron: otras inscripciones enviadas de la misma convocatoria que tienen que
+     * ver con esta. Para cada una se dice por qué (`relaciones`):
+     *  - hermano o hermana: comparten madre o padre (la misma persona, que se reutiliza por DNI);
+     *  - la madre o el padre de este alumno se inscribió como alumno;
+     *  - este alumno figura como madre o padre en esa inscripción (es su hijo o hija).
      *
      * @param  Collection<int, HouseholdMember>  $familiares
-     * @return Collection<int, array{inscripcion: Inscription, comparten: list<string>}>
+     * @return Collection<int, array{inscripcion: Inscription, relaciones: list<string>}>
      */
-    private function hermanos(Inscription $inscripcion, Collection $familiares): Collection
+    private function familiaresInscriptos(Inscription $inscripcion, Collection $familiares): Collection
     {
         $personas = $familiares->pluck('person_id')->filter();
-
-        if ($personas->isEmpty()) {
-            return collect();
-        }
-
         $vinculoPorPersona = $familiares->whereNotNull('person_id')->keyBy('person_id');
+        $progenitores = array_map(fn (HouseholdRelationship $vinculo) => $vinculo->value, HouseholdRelationship::progenitores());
 
-        return Inscription::enviada()
+        $enviadasDeLaConvocatoria = fn () => Inscription::enviada()
             ->where('call_id', $inscripcion->call_id)
             ->whereKeyNot($inscripcion->id)
-            ->whereHas('householdMembers', fn ($miembros) => $miembros->whereIn('person_id', $personas))
-            ->with(['applicant', 'scholarships.scholarship', 'householdMembers'])
+            ->with(['applicant', 'scholarships.scholarship', 'householdMembers']);
+
+        /** @var array<int, array{inscripcion: Inscription, relaciones: list<string>}> $encontradas */
+        $encontradas = [];
+        $anotar = function (Inscription $otra, string $relacion) use (&$encontradas) {
+            $encontradas[$otra->id] ??= ['inscripcion' => $otra, 'relaciones' => []];
+            $encontradas[$otra->id]['relaciones'][] = $relacion;
+        };
+
+        if ($personas->isNotEmpty()) {
+            // Hermanos: comparten madre o padre.
+            $enviadasDeLaConvocatoria()
+                ->whereHas('householdMembers', fn ($miembros) => $miembros->whereIn('person_id', $personas))
+                ->get()
+                ->each(function (Inscription $hermano) use ($vinculoPorPersona, $anotar) {
+                    $comparten = $hermano->householdMembers
+                        ->filter(fn (HouseholdMember $miembro) => $miembro->person_id !== null && $vinculoPorPersona->has($miembro->person_id))
+                        ->map(fn (HouseholdMember $miembro) => $vinculoPorPersona[$miembro->person_id]->relationship->titulo())
+                        ->unique()
+                        ->implode(', ');
+
+                    $anotar($hermano, "Hermano o hermana (comparten: {$comparten})");
+                });
+
+            // Su madre o su padre se inscribió como alumno.
+            $enviadasDeLaConvocatoria()
+                ->whereIn('applicant_person_id', $personas)
+                ->get()
+                ->each(fn (Inscription $progenitor) => $anotar(
+                    $progenitor,
+                    'Es su '.($vinculoPorPersona[$progenitor->applicant_person_id]->relationship === HouseholdRelationship::Madre ? 'madre' : 'padre'),
+                ));
+        }
+
+        // Este alumno figura como madre o padre de otro alumno inscripto.
+        $enviadasDeLaConvocatoria()
+            ->whereHas('householdMembers', fn ($miembros) => $miembros
+                ->where('person_id', $inscripcion->applicant_person_id)
+                ->whereIn('relationship', $progenitores))
             ->get()
-            ->map(fn (Inscription $hermano) => [
-                'inscripcion' => $hermano,
-                'comparten' => $hermano->householdMembers
-                    ->filter(fn (HouseholdMember $miembro) => $miembro->person_id !== null && $vinculoPorPersona->has($miembro->person_id))
-                    ->map(fn (HouseholdMember $miembro) => $vinculoPorPersona[$miembro->person_id]->relationship->titulo())
-                    ->unique()
-                    ->values()
-                    ->all(),
-            ])
-            ->values();
+            ->each(fn (Inscription $hijo) => $anotar($hijo, 'Es su hijo o hija'));
+
+        return collect($encontradas)->map(fn (array $datos) => [
+            'inscripcion' => $datos['inscripcion'],
+            'relaciones' => array_values(array_unique($datos['relaciones'])),
+        ])->values();
     }
 }

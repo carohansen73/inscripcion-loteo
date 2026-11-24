@@ -465,7 +465,9 @@ class DocumentosService
     /**
      * El documento vigente de un pedido: el último subido de esa persona y tipo. Los anuales
      * tienen que ser de esta inscripción; los permanentes valen de cualquier año. Si el documento
-     * queda a nombre del alumno (comprobante de ausencia), también tiene que ser del mismo familiar.
+     * queda a nombre del alumno (el comprobante de ausencia), también tiene que ser del mismo familiar. Los demás (el DNI,
+     * por ejemplo) son de la persona y valen sin importar con qué rol se subieron: quien figura como madre o padre en la
+     * inscripción de un hijo y después se inscribe él, no tiene que volver a subir su DNI.
      *
      * @param  Collection<int, Document>  $documentos
      */
@@ -476,7 +478,9 @@ class DocumentosService
         }
 
         $esAnual = $pedido->tipo->owner === DocumentOwner::Inscripcion;
-        $seDistingueElSujeto = $pedido->persona->id === $inscripcion->applicant_person_id;
+        // Solo el comprobante de ausencia queda a nombre del alumno y se distingue por familiar (madre o padre).
+        $seDistingueElSujeto = $pedido->tipo->code === self::COMPROBANTE_DE_AUSENCIA
+            && $pedido->persona->id === $inscripcion->applicant_person_id;
 
         return $documentos->first(function (Document $documento) use ($pedido, $inscripcion, $esAnual, $seDistingueElSujeto) {
             return $documento->person_id === $pedido->persona->id

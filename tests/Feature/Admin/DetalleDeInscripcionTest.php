@@ -233,10 +233,41 @@ class DetalleDeInscripcionTest extends TestCase
         $this->familiar($ajeno, HouseholdRelationship::Madre);
 
         $this->ver($inscripcion)->assertOk()
-            ->assertSee('Hermanos')
+            ->assertSee('Familiares inscriptos')
             ->assertSee('Mateo Pérez')
-            ->assertSee('comparten: Madre o tutora')
+            ->assertSee('Hermano o hermana (comparten: Madre o tutora)')
             ->assertDontSee('Julia Otra');
+    }
+
+    public function test_muestra_a_la_madre_o_al_padre_que_tambien_se_inscribieron(): void
+    {
+        // La madre se inscribió como alumna; su hijo la cargó como madre.
+        $madre = Person::factory()->complete()->create(['first_name' => 'Marta', 'last_name' => 'Gómez']);
+        $inscripcionDeLaMadre = $this->inscripcion(alumno: $madre);
+        $hijo = $this->inscripcion(persona: ['first_name' => 'Tomás', 'last_name' => 'Gómez']);
+        $this->familiar($hijo, HouseholdRelationship::Madre, $madre);
+
+        // Desde la ficha del hijo se ve a la madre inscripta...
+        $this->ver($hijo)->assertOk()
+            ->assertSee('Familiares inscriptos')
+            ->assertSee('Marta Gómez')
+            ->assertSee('Es su madre');
+
+        // ...y desde la de la madre, a su hijo.
+        $this->ver($inscripcionDeLaMadre)->assertOk()
+            ->assertSee('Familiares inscriptos')
+            ->assertSee('Tomás Gómez')
+            ->assertSee('Es su hijo o hija');
+    }
+
+    public function test_el_padre_que_no_envio_su_inscripcion_no_aparece_como_familiar_inscripto(): void
+    {
+        $padre = Person::factory()->complete()->create(['first_name' => 'Pablo', 'last_name' => 'Borrador']);
+        $this->inscripcion(ScholarshipStatus::Borrador, alumno: $padre);
+        $hijo = $this->inscripcion();
+        $this->familiar($hijo, HouseholdRelationship::Padre, $padre);
+
+        $this->ver($hijo)->assertOk()->assertDontSee('Familiares inscriptos');
     }
 
     public function test_no_muestra_como_hermano_a_quien_no_envio_o_es_de_otra_convocatoria(): void
@@ -251,7 +282,7 @@ class DetalleDeInscripcionTest extends TestCase
         $otroAnio = $this->inscripcion(persona: ['first_name' => 'Antiguo', 'last_name' => 'Hermano'], convocatoria: Call::factory()->create());
         $this->familiar($otroAnio, HouseholdRelationship::Madre, $madre);
 
-        $this->ver($inscripcion)->assertOk()->assertDontSee('Hermanos')->assertDontSee('Hermano');
+        $this->ver($inscripcion)->assertOk()->assertDontSee('Familiares inscriptos')->assertDontSee('Hermano');
     }
 
     public function test_muestra_las_otras_convocatorias_del_mismo_alumno(): void

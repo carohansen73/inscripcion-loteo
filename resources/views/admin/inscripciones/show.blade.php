@@ -1,6 +1,6 @@
 {{--
     Detalle de una inscripción en el panel de administración (solo lectura): becas pedidas, datos del alumno,
-    estudios, familia con ingresos y su suma, documentos, historial año a año, hermanos, y la decisión de cada beca.
+    estudios, familia con ingresos y su suma, documentos, historial año a año, familiares inscriptos, y la decisión de cada beca.
     La decisión de cada beca va al final, a propósito (se decide después de revisar todo).
     Dónde tocar: cada bloque es una <section>; qué datos trae cada uno, en App\Services\DetalleAdminService.
     La ficha de una persona está en components/admin/persona.blade.php.
@@ -181,18 +181,41 @@
         </section>
     @endif
 
-    {{-- Hijos: una tarjeta aparte, y dentro una por hijo, numeradas ("Hijo 2 de 3") para ver cuántos son --}}
+    {{-- Hijos: una tarjeta aparte, y dentro un desplegable por hijo, numerados ("Hijo 2 de 3") para ver cuántos son --}}
     @if ($hijos->isNotEmpty())
         <section class="mb-6 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="hijos">
             <h2 id="hijos" class="mb-4 text-base font-semibold text-slate-800">Hijos del alumno ({{ $hijos->count() }})</h2>
 
-            <div class="space-y-6">
+            {{-- Cada hijo es un desplegable (igual que madre y padre): cerrado se ve "Hijo 2 de 3", su nombre y si hay algo por
+                 revisar en su DNI; al tocarlo se abren sus datos y las fotos. Para que arranquen abiertos, agregar `open`. --}}
+            <div class="space-y-3">
                 @foreach ($hijos as $hijo)
-                    <article class="overflow-hidden rounded-xl border border-slate-200" aria-label="Hijo {{ $loop->iteration }} de {{ $hijos->count() }}">
-                        <h3 class="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-700">
-                            <span class="rounded-full bg-white px-2.5 py-0.5 text-xs text-brand-strong">Hijo {{ $loop->iteration }} de {{ $hijos->count() }}</span>
-                            {{ $hijo->person?->full_name ?? 'Sin nombre cargado' }}
-                        </h3>
+                    @php($pedidosDniHijo = $hijo->person !== null ? $dniPorPersona->get($hijo->person->id, collect()) : collect())
+                    @php($hijoSinRevisar = $pedidosDniHijo->filter(fn ($pedido) => $pedido->documento?->status === DocumentStatus::Pendiente)->count())
+                    @php($hijoRechazado = $pedidosDniHijo->filter(fn ($pedido) => $pedido->documento?->status === DocumentStatus::Rechazado)->count())
+                    @php($hijoQueFalta = $pedidosDniHijo->filter(fn ($pedido) => $pedido->documento === null && $pedido->obligatorio)->count())
+                    <details class="group rounded-xl border border-slate-200" aria-label="Hijo {{ $loop->iteration }} de {{ $hijos->count() }}">
+                        <summary class="flex cursor-pointer flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-4 py-3">
+                            <span class="flex flex-wrap items-center gap-2">
+                                <span class="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-brand-strong">Hijo {{ $loop->iteration }} de {{ $hijos->count() }}</span>
+                                <span class="font-medium text-slate-800">{{ $hijo->person?->full_name ?? 'Sin nombre cargado' }}</span>
+                                @if ($hijo->person?->document_number)
+                                    <span class="text-sm text-slate-600">· DNI {{ $hijo->person->document_number }}</span>
+                                @endif
+                            </span>
+                            <span class="flex flex-wrap items-center gap-2 text-xs">
+                                @if ($hijoSinRevisar > 0)
+                                    <x-ui.badge tone="brand">DNI: {{ $hijoSinRevisar }} sin revisar</x-ui.badge>
+                                @endif
+                                @if ($hijoRechazado > 0)
+                                    <x-ui.badge tone="accent">DNI: {{ $hijoRechazado }} rechazado{{ $hijoRechazado === 1 ? '' : 's' }}</x-ui.badge>
+                                @endif
+                                @if ($hijoQueFalta > 0)
+                                    <x-ui.badge tone="accent">DNI: faltan {{ $hijoQueFalta }}</x-ui.badge>
+                                @endif
+                            </span>
+                        </summary>
+
                         <div class="p-4">
                             <dl class="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
                                 <x-admin.dato etiqueta="Nombre">{{ $hijo->person?->full_name }}</x-admin.dato>
@@ -200,10 +223,10 @@
                                 <x-admin.dato etiqueta="Nacimiento">{{ $hijo->person?->birth_date ? $hijo->person->birth_date->format('d/m/Y').' ('.$hijo->person->birth_date->age.' años)' : '' }}</x-admin.dato>
                             </dl>
                             @if ($hijo->person !== null)
-                                <x-admin.dni :pedidos="$dniPorPersona->get($hijo->person->id, collect())" :inscripcion="$inscripcion" :tipo="$tipo" />
+                                <x-admin.dni :pedidos="$pedidosDniHijo" :inscripcion="$inscripcion" :tipo="$tipo" />
                             @endif
                         </div>
-                    </article>
+                    </details>
                 @endforeach
             </div>
         </section>
@@ -326,17 +349,18 @@
         </section>
     @endif
 
-    {{-- Hermanos: otras inscripciones de esta convocatoria con la misma madre o padre --}}
-    @if ($hermanos->isNotEmpty())
-        <section class="mb-6 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="hermanos">
-            <h2 id="hermanos" class="mb-4 text-base font-semibold text-slate-800">Hermanos</h2>
+    {{-- Familiares inscriptos: otras inscripciones de esta convocatoria de hermanos (misma madre o padre), de su madre o
+         padre, o de sus hijos. Cada fila dice cuál es el vínculo. --}}
+    @if ($familiaresInscriptos->isNotEmpty())
+        <section class="mb-6 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="familiares-inscriptos">
+            <h2 id="familiares-inscriptos" class="mb-4 text-base font-semibold text-slate-800">Familiares inscriptos</h2>
             <ul class="space-y-2 text-sm">
-                @foreach ($hermanos as $hermano)
-                    @php($otra = $hermano['inscripcion'])
+                @foreach ($familiaresInscriptos as $familiar)
+                    @php($otra = $familiar['inscripcion'])
                     <li class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-4 py-3">
                         <div>
                             <a href="{{ \App\Services\DetalleAdminService::url($otra, $tipo) }}" class="font-medium text-brand-strong hover:underline">{{ $otra->applicant->full_name ?? $otra->reference }}</a>
-                            <span class="text-slate-600">· DNI {{ $otra->applicant->document_number }} · comparten: {{ implode(', ', $hermano['comparten']) }}</span>
+                            <span class="text-slate-600">· DNI {{ $otra->applicant->document_number }} · {{ implode(' · ', $familiar['relaciones']) }}</span>
                         </div>
                         <span class="flex flex-wrap gap-2">
                             @foreach ($otra->scholarships as $beca)
@@ -371,7 +395,7 @@
     {{-- Decisión de cada beca: va al final, para decidir recién después de controlar todo lo anterior.
          Un solo formulario, un clic. El sistema guarda solo quién decidió y cuándo. --}}
     @foreach ($becas as $beca)
-        {{-- Ojo: acá se usa la forma de una línea de php; si se escribe en bloque, Blade lo confunde con el php de una línea de "Hermanos". --}}
+        {{-- Ojo: acá se usa la forma de una línea de php; si se escribe en bloque, Blade lo confunde con el php de una línea de "Familiares inscriptos". --}}
         @php($sePuedeDecidir = in_array($beca->status, ScholarshipStatus::enviadas(), true))
         {{-- Si la validación falló en el formulario de esta beca, se muestran sus errores y lo que escribió. --}}
         @php($esteFormulario = (int) old('beca') === $beca->id)

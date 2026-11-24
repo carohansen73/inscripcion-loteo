@@ -521,6 +521,25 @@ class DocumentsApiTest extends TestCase
         $this->assertNotNull($this->pedidosDe('identidad')[0]['document']);
     }
 
+    public function test_el_dni_subido_como_madre_o_padre_le_sirve_a_esa_persona_cuando_se_inscribe_ella(): void
+    {
+        // Su hijo la cargó como madre y subió las fotos de su DNI con ese rol; ahora se inscribe ella.
+        foreach (['dni_front', 'dni_back'] as $codigo) {
+            Document::factory()->create([
+                'document_type_id' => DocumentType::firstWhere('code', $codigo)->id,
+                'person_id' => $this->usuario->person->id,
+                'inscription_id' => null,
+                'subject' => 'madre',
+            ]);
+        }
+
+        $this->pedirBeca('study');
+
+        $dni = collect($this->pedidosDe('identidad'))->filter(fn ($pedido) => str_contains($pedido['name'], 'DNI'));
+        $this->assertCount(2, $dni);
+        $this->assertTrue($dni->every(fn ($pedido) => $pedido['document'] !== null), 'no tiene que volver a subir el DNI');
+    }
+
     public function test_un_documento_anual_no_pasa_de_un_ano_al_otro(): void
     {
         $this->pedirBeca('study');
