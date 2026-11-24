@@ -118,6 +118,23 @@ class ListadoDeInscripcionesTest extends TestCase
             ->assertSee('Viajera')->assertDontSee('Estudiosa')->assertDontSee('Carrera');
     }
 
+    public function test_cada_listado_tiene_su_boton_para_descargar_el_excel_de_esa_beca(): void
+    {
+        $this->actingAs($this->admin())->get(route('admin.inscripciones.estudio'))
+            ->assertSee('Descargar Excel')
+            ->assertSee(e(route('admin.exportar-inscripciones.descargar', ['beca' => 'study'])), false);
+
+        $this->actingAs($this->admin())->get(route('admin.inscripciones.transporte'))
+            ->assertSee(e(route('admin.exportar-inscripciones.descargar', ['beca' => 'transport'])), false);
+    }
+
+    public function test_el_boton_de_descarga_lleva_el_estado_elegido(): void
+    {
+        $this->actingAs($this->admin())->get(route('admin.inscripciones.estudio', ['estado' => 'aprobada']))
+            ->assertSee('Descargar Excel (Aprobada)')
+            ->assertSee(e(route('admin.exportar-inscripciones.descargar', ['beca' => 'study', 'estado' => 'aprobada'])), false);
+    }
+
     public function test_no_aparecen_borradores_ni_retiradas(): void
     {
         $this->inscribir('study', ScholarshipStatus::Borrador, ['last_name' => 'Borradora']);

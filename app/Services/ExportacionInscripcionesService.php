@@ -22,29 +22,74 @@ use Illuminate\Database\Eloquent\Builder;
  *            `ambas`, las dos becas tienen que estar en ese estado; sin beca, alcanza con que alguna lo esté.
  *  - cuenta: `con` (tiene una cuenta que sirve) o `sin` (no cargó ninguna, o se la rechazaron).
  *
- * Dónde tocar: las columnas, en `CABECERAS` y `fila()`; qué entra, en `consulta()`.
+ * Dónde tocar: las columnas, en `columnas()`; qué entra, en `consulta()`.
  */
 class ExportacionInscripcionesService
 {
-    /** Los títulos de las columnas, en el orden de `fila()`. */
-    public const CABECERAS = [
-        'Inscripción',
-        'DNI',
-        'CUIL',
-        'Apellido',
-        'Nombre',
-        'Email',
-        'Teléfono',
-        'Ciudad donde vive',
-        'Institución',
-        'Carrera',
-        'Año que cursa',
-        'Ciudad donde estudia',
-        'Beca de Estudio',
-        'Beca de Transporte',
-        'Enviada el',
-        'Cuenta de cobro',
-    ];
+    /**
+     * Los títulos de las columnas del informe. Con una sola beca (`study` o `transport`) lleva solo los datos de esa
+     * beca; sin beca, o con `ambas`, lleva los de las dos.
+     *
+     * @return list<string>
+     */
+    public function cabeceras(?string $beca = null): array
+    {
+        return array_keys($this->columnas($this->tipoDe($beca)));
+    }
+
+    /**
+     * Las columnas, en orden: título => cómo se saca el dato de la inscripción. Es el único lugar donde se define qué
+     * lleva el informe (dónde tocar para agregar o sacar una columna).
+     *
+     * @return array<string, callable(Inscription): string>
+     */
+    private function columnas(?ScholarshipType $tipo): array
+    {
+        $comunes = [
+            'Inscripción' => fn (Inscription $i) => (string) $i->reference,
+            'DNI' => fn (Inscription $i) => (string) $i->applicant->document_number,
+            'CUIL' => fn (Inscription $i) => (string) $i->applicant->cuil,
+            'Apellido' => fn (Inscription $i) => (string) $i->applicant->last_name,
+            'Nombre' => fn (Inscription $i) => (string) $i->applicant->first_name,
+            'Email' => fn (Inscription $i) => (string) ($i->applicant->user?->email ?? $i->applicant->email),
+            'Teléfono' => fn (Inscription $i) => (string) $i->applicant->phone,
+            'Ciudad donde vive' => fn (Inscription $i) => (string) $i->applicant->city,
+            'Institución' => fn (Inscription $i) => (string) $i->institution?->name,
+            'Carrera' => fn (Inscription $i) => (string) $i->career,
+        ];
+
+        // Lo que es solo de Estudio (año y ciudad donde estudia) o solo de Transporte (valor del pasaje).
+        $deEstudio = [
+            'Año que cursa' => fn (Inscription $i) => (string) $i->career_year,
+            'Ciudad donde estudia' => fn (Inscription $i) => (string) $i->establishment_city,
+        ];
+        $deTransporte = [
+            'Valor del pasaje (por viaje)' => fn (Inscription $i) => $i->ticket_price === null ? '' : number_format((float) $i->ticket_price, 2, ',', '.'),
+        ];
+
+        $final = [
+            'Enviada el' => fn (Inscription $i) => $i->submitted_at?->format('d/m/Y') ?? '',
+            'Cuenta de cobro' => fn (Inscription $i) => $this->cuenta($i),
+        ];
+
+        return match ($tipo) {
+            ScholarshipType::Estudio => $comunes + $deEstudio
+                + ['Beca de Estudio' => fn (Inscription $i) => $this->estadoDe($i, ScholarshipType::Estudio)] + $final,
+            ScholarshipType::Transporte => $comunes + $deTransporte
+                + ['Beca de Transporte' => fn (Inscription $i) => $this->estadoDe($i, ScholarshipType::Transporte)] + $final,
+            null => $comunes + $deEstudio
+                + [
+                    'Beca de Estudio' => fn (Inscription $i) => $this->estadoDe($i, ScholarshipType::Estudio),
+                    'Beca de Transporte' => fn (Inscription $i) => $this->estadoDe($i, ScholarshipType::Transporte),
+                ] + $final,
+        };
+    }
+
+    /** `study` y `transport` son una beca; cualquier otra cosa (nada o `ambas`) es el informe con las dos. */
+    private function tipoDe(?string $beca): ?ScholarshipType
+    {
+        return $beca === null || $beca === 'ambas' ? null : ScholarshipType::tryFrom($beca);
+    }
 
     private const DE_A = 200;
 
@@ -59,7 +104,7 @@ class ExportacionInscripcionesService
     }
 
     /**
-     * Las filas, una por una (sin cargar todo en memoria), en el orden de `CABECERAS`.
+     * Las filas, una por una (sin cargar todo en memoria), en el orden de `cabeceras()`.
      *
      * @param  array{beca?: string, estado?: string, cuenta?: string}  $filtros
      * @return Generator<int, list<string>>
@@ -74,8 +119,10 @@ class ExportacionInscripcionesService
 
         $consulta->with(['applicant.user', 'institution', 'paymentAccount', 'scholarships.scholarship']);
 
+        $columnas = $this->columnas($this->tipoDe($filtros['beca'] ?? null));
+
         foreach ($consulta->lazyById(self::DE_A, 'inscriptions.id', 'id') as $inscripcion) {
-            yield $this->fila($inscripcion);
+            yield array_map(fn (callable $dato) => $dato($inscripcion), array_values($columnas));
         }
     }
 
@@ -127,33 +174,6 @@ class ExportacionInscripcionesService
         }
 
         return $consulta;
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function fila(Inscription $inscripcion): array
-    {
-        $persona = $inscripcion->applicant;
-
-        return [
-            $inscripcion->reference,
-            $persona->document_number,
-            (string) $persona->cuil,
-            (string) $persona->last_name,
-            (string) $persona->first_name,
-            (string) ($persona->user?->email ?? $persona->email),
-            (string) $persona->phone,
-            (string) $persona->city,
-            (string) $inscripcion->institution?->name,
-            (string) $inscripcion->career,
-            (string) $inscripcion->career_year,
-            (string) $inscripcion->establishment_city,
-            $this->estadoDe($inscripcion, ScholarshipType::Estudio),
-            $this->estadoDe($inscripcion, ScholarshipType::Transporte),
-            $inscripcion->submitted_at?->format('d/m/Y') ?? '',
-            $this->cuenta($inscripcion),
-        ];
     }
 
     /** El estado de esa beca, o vacío si no la pidió. */

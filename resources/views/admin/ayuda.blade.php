@@ -131,7 +131,7 @@
                 <ul class="{{ $ul }}">
                     <li><strong>No inscriptos</strong>: quiénes se registraron en el sitio pero todavía no se inscribieron.</li>
                     <li><strong>Aprobadas sin cuenta</strong>: las becas aprobadas cuyo alumno todavía no cargó la cuenta de cobro. Se puede descargar en Excel para avisarles.</li>
-                    <li><strong>Exportar inscripciones</strong>: Excel con todas las inscripciones enviadas de la convocatoria. Filtrás por beca, estado y si tienen cuenta o no, y descargás.</li>
+                    <li><strong>Exportar inscripciones</strong>: Excel con todas las inscripciones enviadas de la convocatoria. Filtrás por beca, estado y si tienen cuenta o no, y descargás. También podés bajar el Excel de una sola beca con el botón <strong>Descargar Excel</strong> de cada listado (Estudio o Transporte), con el estado que tengas elegido arriba (el de Estudio trae solo lo de Estudio y el de Transporte solo lo de Transporte, con el valor del pasaje); el buscador y los demás filtros del listado no se aplican al archivo.</li>
                     @can(UserPermission::VerBorradores->value)
                         <li><strong>Borradores</strong>: quiénes empezaron una inscripción y no la enviaron.</li>
                     @endcan

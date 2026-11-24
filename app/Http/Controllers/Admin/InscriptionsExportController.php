@@ -29,7 +29,7 @@ class InscriptionsExportController extends Controller
         return view('admin.exportar-inscripciones.index', [
             'filtros' => $filtros,
             'cantidad' => $exportacion->contar($filtros),
-            'columnas' => ExportacionInscripcionesService::CABECERAS,
+            'columnas' => $exportacion->cabeceras($filtros['beca'] ?? null),
             'estados' => ScholarshipStatus::enviadas(),
             'becas' => ScholarshipType::cases(),
         ]);
@@ -48,6 +48,6 @@ class InscriptionsExportController extends Controller
 
         $nombre = 'inscripciones-'.(Call::current()?->year ?? 'sin-convocatoria').'-'.now()->format('Y-m-d').'.xlsx';
 
-        return $excel->descargar($nombre, ExportacionInscripcionesService::CABECERAS, $exportacion->filas($filtros));
+        return $excel->descargar($nombre, $exportacion->cabeceras($filtros['beca'] ?? null), $exportacion->filas($filtros));
     }
 }

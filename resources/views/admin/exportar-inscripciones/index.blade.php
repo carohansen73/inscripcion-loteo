@@ -9,7 +9,7 @@
     <p class="mb-4 max-w-3xl text-sm text-slate-600">
         Descargá las inscripciones <strong>enviadas</strong> de la convocatoria vigente (los borradores no entran). Va
         <strong>una fila por inscripción</strong>, con el estado de cada beca y de la cuenta de cobro, así que en una sola
-        descarga podés filtrar después en Excel. Sin ningún filtro salen todas.
+        descarga podés filtrar después en Excel. Sin ningún filtro salen todas. Si elegís una sola beca, el archivo lleva solo las columnas de esa beca.
     </p>
 
     <form method="GET" action="{{ route('admin.exportar-inscripciones') }}" class="mb-6 rounded-2xl bg-white p-4 shadow-sm">

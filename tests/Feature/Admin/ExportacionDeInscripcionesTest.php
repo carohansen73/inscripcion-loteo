@@ -250,6 +250,34 @@ class ExportacionDeInscripcionesTest extends TestCase
         $this->assertArrayNotHasKey('CBU', $filas['30000001']);
     }
 
+    public function test_el_excel_de_estudio_lleva_solo_lo_de_estudio(): void
+    {
+        $inscripcion = $this->inscripcion('30000001', ['study' => ScholarshipStatus::Aprobada, 'transport' => ScholarshipStatus::EnRevision]);
+        $inscripcion->forceFill(['career_year' => '2do año', 'establishment_city' => 'La Plata', 'ticket_price' => 1500])->save();
+
+        $filas = $this->descargar(['beca' => 'study']);
+
+        $this->assertSame('Aprobada', $filas[0]['Beca de Estudio']);
+        $this->assertSame('2do año', $filas[0]['Año que cursa']);
+        $this->assertSame('La Plata', $filas[0]['Ciudad donde estudia']);
+        $this->assertArrayNotHasKey('Beca de Transporte', $filas[0]);
+        $this->assertArrayNotHasKey('Valor del pasaje (por viaje)', $filas[0]);
+    }
+
+    public function test_el_excel_de_transporte_lleva_solo_lo_de_transporte(): void
+    {
+        $inscripcion = $this->inscripcion('30000001', ['study' => ScholarshipStatus::Aprobada, 'transport' => ScholarshipStatus::EnRevision]);
+        $inscripcion->forceFill(['career_year' => '2do año', 'establishment_city' => 'La Plata', 'ticket_price' => 1500])->save();
+
+        $filas = $this->descargar(['beca' => 'transport']);
+
+        $this->assertSame('En revisión', $filas[0]['Beca de Transporte']);
+        $this->assertSame('1.500,00', $filas[0]['Valor del pasaje (por viaje)']);
+        $this->assertArrayNotHasKey('Beca de Estudio', $filas[0]);
+        $this->assertArrayNotHasKey('Año que cursa', $filas[0]);
+        $this->assertArrayNotHasKey('Ciudad donde estudia', $filas[0]);
+    }
+
     public function test_un_nombre_que_empieza_como_una_formula_queda_como_texto(): void
     {
         $this->inscripcion('30000001', nombre: '=SUMA(1;1)');

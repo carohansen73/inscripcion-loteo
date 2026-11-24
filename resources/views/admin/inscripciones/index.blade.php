@@ -17,7 +17,9 @@
             ? 'bg-brand-strong text-white'
             : 'bg-white text-slate-700 hover:bg-slate-100';
     @endphp
-    <nav aria-label="Filtrar por estado" class="mb-4 flex flex-wrap gap-2">
+    {{-- Arriba: los botones de estado y, a la derecha, la descarga en Excel de esta beca (con el estado elegido). --}}
+    <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+    <nav aria-label="Filtrar por estado" class="flex flex-wrap gap-2">
         <a href="{{ route($ruta, $otrosFiltros) }}" @if ($estadoElegido === null) aria-current="page" @endif
            class="rounded-full px-4 py-1.5 text-sm font-medium shadow-sm {{ $claseBoton($estadoElegido === null) }}">
             Todas ({{ array_sum($cantidades) }})
@@ -29,6 +31,15 @@
             </a>
         @endforeach
     </nav>
+
+        {{-- Baja las inscripciones de ESTA beca (en cualquier estado, o solo en el estado elegido arriba). Lo que se escribe
+             en el buscador y los demás filtros no se aplican al archivo (la exportación solo filtra por beca y estado). --}}
+        <a href="{{ route('admin.exportar-inscripciones.descargar', ['beca' => $tipo->value] + ($estadoElegido !== null ? ['estado' => $estadoElegido] : [])) }}"
+           class="inline-flex items-center rounded-xl bg-brand px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+           title="Descarga un Excel con las inscripciones de {{ $beca->name }}{{ $estadoElegido !== null ? ' en el estado elegido' : '' }}. No aplica el buscador ni los demás filtros.">
+            Descargar Excel{{ $estadoElegido !== null ? ' ('.ScholarshipStatus::from($estadoElegido)->label().')' : '' }}
+        </a>
+    </div>
 
     <form method="GET" action="{{ route($ruta) }}" class="mb-6 grid gap-3 rounded-2xl bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
         @if ($estadoElegido !== null)

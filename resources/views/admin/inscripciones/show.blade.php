@@ -119,24 +119,55 @@
         <section class="mb-6 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="familia">
             <h2 id="familia" class="mb-4 text-base font-semibold text-slate-800">Familia</h2>
 
-            <div class="space-y-6">
+            {{-- Cada familiar es un desplegable (como los grupos de documentos): cerrado se ve quién es y si hay algo por
+                 revisar; al tocarlo se abren sus datos y las fotos del DNI. Para que arranque abierto, agregar `open`. --}}
+            <div class="space-y-3">
                 @foreach ($familiares as $miembro)
-                    <div class="rounded-xl border border-slate-200 p-4">
-                        <h3 class="mb-3 text-sm font-semibold text-slate-700">{{ $miembro->relationship->titulo() }}</h3>
-                        @if ($miembro->is_absent)
-                            <p class="text-sm text-slate-600">Figura como ausente: {{ $miembro->absence_reason?->label() ?? 'sin motivo cargado' }}.</p>
-                        @elseif ($miembro->person !== null)
-                            <x-admin.persona :persona="$miembro->person" />
-                            @if ($tipo->asksParentIncome())
-                                <dl class="mt-3 grid gap-x-6 gap-y-3 border-t border-slate-100 pt-3 sm:grid-cols-2 lg:grid-cols-3">
-                                    <x-admin.dato etiqueta="Ocupación">{{ $miembro->occupation }}</x-admin.dato>
-                                    <x-admin.dato etiqueta="Ingresos declarados">{{ $miembro->declared_income !== null ? $dinero($miembro->declared_income) : '' }}</x-admin.dato>
-                                </dl>
+                    @php($pedidosDni = $miembro->person !== null ? $dniPorPersona->get($miembro->person->id, collect()) : collect())
+                    @php($dniSinRevisar = $pedidosDni->filter(fn ($pedido) => $pedido->documento?->status === DocumentStatus::Pendiente)->count())
+                    @php($dniRechazado = $pedidosDni->filter(fn ($pedido) => $pedido->documento?->status === DocumentStatus::Rechazado)->count())
+                    @php($dniQueFalta = $pedidosDni->filter(fn ($pedido) => $pedido->documento === null && $pedido->obligatorio)->count())
+                    <details class="group rounded-xl border border-slate-200">
+                        <summary class="flex cursor-pointer flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-4 py-3">
+                            <span>
+                                <span class="font-medium text-slate-800">{{ $miembro->relationship->titulo() }}</span>
+                                <span class="ml-2 text-sm text-slate-600">
+                                    @if ($miembro->is_absent)
+                                        Ausente
+                                    @elseif ($miembro->person !== null)
+                                        {{ $miembro->person->full_name }} · DNI {{ $miembro->person->document_number }}
+                                    @endif
+                                </span>
+                            </span>
+                            <span class="flex flex-wrap items-center gap-2 text-xs">
+                                @if ($dniSinRevisar > 0)
+                                    <x-ui.badge tone="brand">DNI: {{ $dniSinRevisar }} sin revisar</x-ui.badge>
+                                @endif
+                                @if ($dniRechazado > 0)
+                                    <x-ui.badge tone="accent">DNI: {{ $dniRechazado }} rechazado{{ $dniRechazado === 1 ? '' : 's' }}</x-ui.badge>
+                                @endif
+                                @if ($dniQueFalta > 0)
+                                    <x-ui.badge tone="accent">DNI: faltan {{ $dniQueFalta }}</x-ui.badge>
+                                @endif
+                            </span>
+                        </summary>
+
+                        <div class="p-4">
+                            @if ($miembro->is_absent)
+                                <p class="text-sm text-slate-600">Figura como ausente: {{ $miembro->absence_reason?->label() ?? 'sin motivo cargado' }}.</p>
+                            @elseif ($miembro->person !== null)
+                                <x-admin.persona :persona="$miembro->person" />
+                                @if ($tipo->asksParentIncome())
+                                    <dl class="mt-3 grid gap-x-6 gap-y-3 border-t border-slate-100 pt-3 sm:grid-cols-2 lg:grid-cols-3">
+                                        <x-admin.dato etiqueta="Ocupación">{{ $miembro->occupation }}</x-admin.dato>
+                                        <x-admin.dato etiqueta="Ingresos declarados">{{ $miembro->declared_income !== null ? $dinero($miembro->declared_income) : '' }}</x-admin.dato>
+                                    </dl>
+                                @endif
+                                {{-- Las fotos del DNI van al final, después de todos los datos. --}}
+                                <x-admin.dni :pedidos="$pedidosDni" :inscripcion="$inscripcion" :tipo="$tipo" />
                             @endif
-                            {{-- Las fotos del DNI van al final de la tarjeta, después de todos los datos. --}}
-                            <x-admin.dni :pedidos="$dniPorPersona->get($miembro->person->id, collect())" :inscripcion="$inscripcion" :tipo="$tipo" />
-                        @endif
-                    </div>
+                        </div>
+                    </details>
                 @endforeach
             </div>
 

@@ -1,6 +1,6 @@
 {{--
     Botón de la identidad visual. Con `href` se dibuja como enlace, sin `href` como botón.
-    Variantes: primary (indigo), outline (borde), gradient (rosa → indigo). Tamaños: md, lg.
+    Variantes: primary (indigo), outline (borde), gradient (rosa → indigo), danger (rojo: algo está mal y hay que corregirlo). Tamaños: md, lg.
     `shine` agrega el destello de luz al pasar el mouse (clase btn-shine en resources/css/app.css).
 --}}
 @props([
@@ -15,6 +15,7 @@
         'primary' => 'bg-brand text-white hover:bg-brand-light',
         'outline' => 'border border-brand/20 text-slate-800 hover:bg-brand/10',
         'gradient' => 'bg-brand-gradient text-white hover:opacity-90',
+        'danger' => 'bg-red-600 text-white hover:bg-red-700',
     ];
 
     $sizes = [

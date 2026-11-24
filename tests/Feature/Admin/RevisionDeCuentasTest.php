@@ -374,6 +374,17 @@ class RevisionDeCuentasTest extends TestCase
         $this->actingAs($this->superadmin())->get(route('documentos.mostrar', $imagen))->assertOk();
     }
 
+    public function test_el_cartel_de_la_cuenta_no_es_rojo_si_no_fue_rechazada(): void
+    {
+        $alumno = User::factory()->create();
+        $this->inscripcionConCuenta(ScholarshipStatus::Aprobada, $alumno);
+
+        $this->actingAs($alumno)->get(route('panel'))
+            ->assertOk()
+            ->assertSee('Tu cuenta de cobro está cargada')
+            ->assertDontSee('border-red-500', false);
+    }
+
     public function test_el_alumno_sigue_viendo_su_propia_imagen(): void
     {
         $alumno = User::factory()->create();
@@ -397,6 +408,9 @@ class RevisionDeCuentasTest extends TestCase
             ->assertSee('Tenés que volver a cargar tu cuenta de cobro')
             ->assertSee('Falta un número del CBU')
             ->assertSee('Cargar la cuenta de nuevo')
+            // El cartel se pinta de rojo y avisa como alerta para que el alumno note que hay que corregirla.
+            ->assertSee('border-red-500', false)
+            ->assertSee('role="alert"', false)
             ->assertDontSee($this->cbu);
 
         $this->actingAs($alumno)->get(route('cuenta'))
