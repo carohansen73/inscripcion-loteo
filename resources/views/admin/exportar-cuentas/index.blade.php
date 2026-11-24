@@ -23,7 +23,7 @@
                     <option value="{{ $tipo->value }}" @selected($beca === $tipo->value)>{{ $tipo->label() }}</option>
                 @endforeach
             </x-ui.select>
-            <p class="mt-1 text-xs text-slate-500">Con una beca elegida solo van los que la tienen aprobada (la columna "Becas aprobadas" lista todas las suyas).</p>
+            <p class="mt-1 text-xs text-slate-500">Si elegís una beca, el archivo trae solo a quienes tienen esa inscripciónaprobada. Si un alumno tiene aprobadas las dos becas, va en una sola fila y la columna "Becas aprobadas" dice cuáles son.</p>
         </div>
 
         <div class="flex items-end gap-2">
@@ -57,8 +57,44 @@
         <h2 id="cuidados" class="mb-2 text-base font-semibold">Cuidados</h2>
         <ul class="list-disc space-y-1 pl-5">
             <li>El archivo tiene los <strong>CBU completos</strong>: no lo mandes por mail ni lo dejes en una carpeta compartida. Borralo cuando lo hayas cargado.</li>
-            <li>Si lo abrís con <strong>Excel</strong>, el CBU (22 números) puede verse como <code>1,4E+21</code> y perder dígitos al guardarlo. Para verlo, importá el archivo y marcá esa columna como <em>Texto</em>; para cargarlo en el otro sistema usá el CSV tal cual se descargó.</li>
+            <li>
+                Excel puede mostrar mal el CBU (como <code>1,4E+21</code>) y perder dígitos si abrís el CSV con doble clic.
+                <button type="button" x-data x-on:click="$dispatch('open-modal', 'ver-cbu-en-excel')"
+                        class="ml-1 inline-flex items-center gap-1 align-middle font-semibold text-amber-950 underline hover:no-underline">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z" /></svg>
+                    Cómo verlo completo
+                </button>
+            </li>
             <li>Cada descarga queda registrada (quién, cuándo y cuántas filas).</li>
         </ul>
     </section>
+    {{-- Explicación para ver el CBU completo en Excel (se abre con el botón "Cómo verlo completo" de los cuidados). --}}
+    <x-modal name="ver-cbu-en-excel" maxWidth="xl" focusable>
+        <div class="p-6 text-sm text-slate-700">
+            <h2 class="text-lg font-semibold text-slate-800">Cómo ver el CBU completo en Excel</h2>
+            <p class="mt-2">
+               No hagas doble clic en el archivo para verlo. Hacé lo siguiente:
+            </p>
+            <ol class="mt-3 list-decimal space-y-2 pl-5">
+                <li>Abrí un Excel en blanco y andá a <strong>Datos → Desde texto (o CSV)</strong>.</li>
+                <li>Elegí el archivo descargado. Si se abre el asistente de tres pasos:
+                    <ul class="mt-1 list-disc space-y-1 pl-5">
+                        <li><strong>Paso 1:</strong> elegí <strong>Delimitados</strong> y, si hay origen del archivo, <strong>UTF-8</strong>.</li>
+                        <li><strong>Paso 2:</strong> tildá <strong>Punto y coma</strong> como separador.</li>
+                        <li><strong>Paso 3:</strong> hacé clic en el título de la columna del CBU, elegí <strong>Texto</strong> en "Formato de los datos en columnas" y tocá <strong>Finalizar</strong>.</li>
+                    </ul>
+                </li>
+                <li>Si en cambio ves la ventana de vista previa, poné <strong>Detección del tipo de datos → No detectar los tipos de datos</strong> y tocá <strong>Cargar</strong>.</li>
+            </ol>
+            <p class="mt-3">Los 22 números tienen que verse completos. También sirven el <strong>Bloc de notas</strong> o importarlo en Google Sheets sin convertir texto a números.</p>
+            <p class="mt-3 rounded-lg bg-slate-50 p-3 text-xs">
+                El archivo descargado no está dañado: para cargarlo en el sistema de subsidios usá el CSV tal cual se bajó.
+                No lo abras con Excel y lo guardes de nuevo: ahí sí se pierden dígitos.
+            </p>
+            <div class="mt-5 text-right">
+                <button type="button" x-on:click="$dispatch('close-modal', 'ver-cbu-en-excel')"
+                        class="rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white hover:opacity-90">Entendido</button>
+            </div>
+        </div>
+    </x-modal>
 </x-admin-layout>

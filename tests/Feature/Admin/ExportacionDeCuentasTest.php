@@ -172,6 +172,14 @@ class ExportacionDeCuentasTest extends TestCase
         $this->actingAs($this->exportador())->get(route('admin.dashboard'))->assertOk()->assertSee($url, false)->assertSee('Exportar cuentas');
     }
 
+    public function test_la_pantalla_explica_en_un_modal_como_ver_el_cbu_completo_en_excel(): void
+    {
+        $this->actingAs($this->exportador())->get(route('admin.exportar-cuentas'))
+            ->assertOk()
+            ->assertSee('Cómo verlo completo')
+            ->assertSee('Cómo ver el CBU completo en Excel')
+            ->assertSee('ver-cbu-en-excel', false);
+    }
     /* ------------------------------ El archivo ------------------------------ */
 
     public function test_el_archivo_trae_las_columnas_y_los_datos_de_la_cuenta(): void
