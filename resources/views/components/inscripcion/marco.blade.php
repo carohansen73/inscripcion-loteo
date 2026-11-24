@@ -8,21 +8,38 @@
       - Qué pasos hay y a dónde lleva cada uno: PasosService.
       - Qué pasos se tildan como completos: EnvioService.
       - Cómo se ve la barra de progreso o el cartel de baja: este archivo.
+      - Encabezado de color: el título y la bajada se cambian con las
+        props `encabezado` y `bajada` (ej. para el seguimiento). Encabezado y cards comparten ancho (max-w-4xl).
+      - Son dos cards sobre fondo gris: la 1 (progreso y pasos) y la 2 (título, avisos, formulario y bajas). Para
+        cambiar su aspecto (bordes, sombra, espacio), tocar las clases de esos dos contenedores.
 --}}
-@props(['marco', 'titulo'])
+@props(['marco', 'titulo', 'encabezado' => 'Formulario de inscripción', 'bajada' => null])
 
 @php
     $total = count($marco['pasos']);
     $porcentaje = (int) round($marco['numero'] / $total * 100);
 @endphp
 
-<x-ui.section class="max-w-3xl mx-auto px-5 sm:px-6 lg:px-8 py-10">
-    <a href="{{ $marco['urlSalida'] }}" class="text-sm text-slate-500 hover:text-brand">← Volver a Mi panel</a>
+<x-ui.section class="bg-slate-100 pb-10">
 
-    <nav aria-label="Progreso de la inscripción" class="mt-4">
-        @if ($marco['beca'])
-            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Inscripción a la {{ $marco['beca'] }}</p>
-        @endif
+{{-- Encabezado: el texto sale de la beca que se está completando (`$marco['beca']`). --}}
+<div class="bg-gradient-to-r from-brand-strong to-brand-light pb-24 pt-10 text-white">
+    <div class="mx-auto max-w-4xl px-5 sm:px-6 lg:px-8">
+        <a href="{{ $marco['urlSalida'] }}" class="inline-block text-sm text-slate-200 hover:text-slate-100">← Volver a Mi panel</a>
+        <p class="mt-1 text-sm opacity-80">
+            Becas Tres Arroyos @if ($marco['beca'])· {{ $marco['beca'] }}@endif
+        </p>
+        <h1 class="mt-1 text-3xl font-bold">{{ $encabezado }}</h1>
+        <p class="mt-1 opacity-90">{{ $bajada ?? "Completá los {$total} pasos. Podés guardar y seguir después." }}</p>
+    </div>
+</div>
+
+
+<div class="mx-auto -mt-16 max-w-4xl space-y-6 px-5 sm:px-6 lg:px-8">
+
+    {{-- Card 1: dónde está el alumno (progreso y pasos). --}}
+    <nav aria-label="Progreso de la inscripción" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+
         <p class="text-sm font-medium text-brand">Paso {{ $marco['numero'] }} de {{ $total }}</p>
 
         <div class="mt-2 h-2 rounded-full bg-slate-200" role="progressbar"
@@ -46,7 +63,9 @@
         </ol>
     </nav>
 
-    <h1 class="mt-6 text-3xl font-bold text-slate-800">{{ $titulo }}</h1>
+    {{-- Card 2: el paso (título, avisos y formulario) y, al pie, las bajas. --}}
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+    <h2 class="text-3xl font-bold text-slate-800">{{ $titulo }}</h2>
 
     {{-- Si la Oficina de Becas pidió correcciones, se recuerda qué falta en todos los pasos. --}}
     @foreach ($marco['observaciones'] as $observacion)
@@ -73,4 +92,6 @@
             @endforeach
         </div>
     @endif
+    </div>
+</div>
 </x-ui.section>

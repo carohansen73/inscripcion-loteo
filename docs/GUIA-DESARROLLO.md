@@ -124,7 +124,7 @@ Todas las pantallas de paso van dentro del mismo marco:
 | Qué | Dónde |
 |---|---|
 | Qué pasos tiene cada beca y a dónde lleva "Guardar y continuar" | `app/Services/PasosService.php` (`PASOS_ESTUDIO`, `PASOS_TRANSPORTE`, `$rutasDePasos`) |
-| Cómo se ve la barra de progreso y los "Darme de baja" | `resources/views/components/inscripcion/marco.blade.php` |
+| Cómo se ve la barra de progreso y los "Darme de baja" (el marco son dos cards sobre fondo gris: progreso y pasos, y el paso con su formulario) | `resources/views/components/inscripcion/marco.blade.php` |
 | Botón "Guardar y continuar" | `resources/views/components/inscripcion/botones.blade.php` (los maneja el JS del paso) |
 | Pedir confirmación antes de la baja | `resources/js/lib/confirmar.js` (formularios con `data-confirmar`) |
 
