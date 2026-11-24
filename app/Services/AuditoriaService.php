@@ -211,7 +211,11 @@ class AuditoriaService
     private function dniCambiado(AuditLog $registro, array $datos): string
     {
         $persona = 'la persona n.º '.($registro->subject_id ?? '—');
-        $borroElCuil = ! empty($datos['borro_cuil']) ? ' Se borró su CUIL: lo tiene que volver a cargar.' : '';
+        $borroElCuil = match ($datos['cuil'] ?? null) {
+            'cambiado' => ' También se corrigió su CUIL.',
+            'borrado' => ' Se borró su CUIL: lo tiene que volver a cargar.',
+            default => '',
+        };
 
         return ($datos['por'] ?? '') === 'la propia persona'
             ? ucfirst($persona).' cambió su propio DNI.'.$borroElCuil

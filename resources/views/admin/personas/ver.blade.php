@@ -102,7 +102,7 @@
         <h2 id="titulo-dni" class="text-lg font-semibold text-slate-800">Corregir el DNI</h2>
         <p class="mt-1 text-sm text-slate-600">
             Para un DNI mal escrito. Confirmalo con la persona (por ejemplo, con la foto de su DNI) antes de cambiarlo.
-            Los familiares y las inscripciones siguen vinculados a esta persona. @if ($persona->cuil) <strong>Se borra el CUIL cargado</strong>, porque lleva el DNI adentro: lo tiene que volver a cargar. @endif
+            Los familiares y las inscripciones siguen vinculados a esta persona. @if ($persona->cuil) <strong>Escribí también el CUIL</strong>: lleva el DNI adentro y tiene que coincidir con el DNI nuevo. @endif
             @if ($persona->user) Tiene cuenta: sigue ingresando con su email. @endif
             Queda anotado en la auditoría.
         </p>
@@ -115,6 +115,14 @@
                 <label for="dni" class="block text-sm font-medium text-slate-700">DNI nuevo</label>
                 <input id="dni" name="dni" type="text" inputmode="numeric" maxlength="10" required value="{{ old('dni', $persona->document_number) }}" class="{{ $campo }}">
                 @error('dni')
+                    <p role="alert" class="mt-1 text-xs text-red-700">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div>
+                <label for="cuil" class="block text-sm font-medium text-slate-700">CUIL nuevo{{ $persona->cuil ? '' : ' (opcional)' }}</label>
+                <input id="cuil" name="cuil" type="text" inputmode="numeric" maxlength="13" @required($persona->cuil) value="{{ old('cuil') }}" placeholder="11 números" class="{{ $campo }}">
+                @error('cuil')
                     <p role="alert" class="mt-1 text-xs text-red-700">{{ $message }}</p>
                 @enderror
             </div>

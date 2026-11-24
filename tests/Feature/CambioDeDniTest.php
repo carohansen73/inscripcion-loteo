@@ -10,6 +10,7 @@ use App\Models\HouseholdMember;
 use App\Models\Inscription;
 use App\Models\Person;
 use App\Models\User;
+use App\Rules\Cuil;
 use App\Services\AuditoriaService;
 use App\Services\CambioDeDniService;
 use Database\Seeders\RoleSeeder;
@@ -69,7 +70,7 @@ class CambioDeDniTest extends TestCase
 
         $persona = $alumno->person->fresh();
         $this->assertSame('30111223', $persona->document_number, 'se guarda solo con números');
-        $this->assertNull($persona->cuil, 'el CUIL lleva el DNI adentro: se vuelve a cargar');
+        $this->assertNull($persona->cuil, 'el CUIL lleva el DNI adentro: la persona lo vuelve a cargar en Tus datos');
         $this->assertSame($persona->id, $inscripcion->fresh()->applicant_person_id);
         $this->assertSame($madre->id, $inscripcion->householdMembers()->firstOrFail()->person_id, 'los vínculos son por id');
     }
@@ -83,7 +84,7 @@ class CambioDeDniTest extends TestCase
         $registro = AuditLog::firstOrFail();
         $this->assertSame(AuditEvent::DniCambiado, $registro->event);
         $this->assertSame($alumno->id, $registro->actor_id);
-        $this->assertSame(['por' => 'la propia persona', 'borro_cuil' => true], $registro->data);
+        $this->assertSame(['por' => 'la propia persona', 'cuil' => 'borrado'], $registro->data);
         $this->assertStringNotContainsString('30111223', json_encode($registro->data));
         $this->assertStringContainsString('cambió su propio DNI', app(AuditoriaService::class)->describir($registro));
     }
@@ -203,19 +204,66 @@ class CambioDeDniTest extends TestCase
         $this->inscripcionDe($alumno->person, enviada: true);
 
         $this->actingAs($this->atiende())
-            ->put(route('admin.personas.dni', $alumno->person), ['dni' => '30111223'])
+            ->put(route('admin.personas.dni', $alumno->person), ['dni' => '30111223', 'cuil' => '20-30111223-9'])
             ->assertRedirect(route('admin.personas.ver', $alumno->person))
+            ->assertSessionHasNoErrors()
             ->assertSessionHas('status');
 
         $persona = $alumno->person->fresh();
         $this->assertSame('30111223', $persona->document_number);
-        $this->assertNull($persona->cuil);
+        $this->assertSame(Cuil::generate('30111223'), $persona->cuil, 'la administración escribe el CUIL nuevo, junto con el DNI');
 
         $registro = AuditLog::firstOrFail();
         $this->assertSame(AuditEvent::DniCambiado, $registro->event);
         $this->assertSame('la administración', $registro->data['por']);
+        $this->assertSame('cambiado', $registro->data['cuil']);
         $this->assertStringNotContainsString('30111223', json_encode($registro->data));
         $this->assertStringContainsString('Cambió el DNI de la persona n.º '.$persona->id, app(AuditoriaService::class)->describir($registro));
+    }
+
+    public function test_el_cuil_que_escribe_la_administracion_tiene_que_coincidir_con_el_dni_nuevo(): void
+    {
+        $alumno = $this->alumno();
+
+        // Un CUIL válido, pero de otro DNI (el viejo).
+        $this->actingAs($this->atiende())
+            ->from(route('admin.personas.ver', $alumno->person))
+            ->put(route('admin.personas.dni', $alumno->person), ['dni' => '30111223', 'cuil' => '20301112225'])
+            ->assertSessionHasErrors('cuil');
+
+        // Un CUIL que no es válido.
+        $this->actingAs($this->atiende())
+            ->put(route('admin.personas.dni', $alumno->person), ['dni' => '30111223', 'cuil' => '20301112230'])
+            ->assertSessionHasErrors('cuil');
+
+        $this->assertSame('30111222', $alumno->person->fresh()->document_number, 'no se cambió nada');
+        $this->assertSame('20301112225', $alumno->person->fresh()->cuil);
+        $this->assertSame(0, AuditLog::count());
+    }
+
+    public function test_si_la_persona_tenia_cuil_la_administracion_tiene_que_escribir_el_nuevo(): void
+    {
+        $alumno = $this->alumno();
+
+        $this->actingAs($this->atiende())
+            ->put(route('admin.personas.dni', $alumno->person), ['dni' => '30111223'])
+            ->assertSessionHasErrors('cuil');
+
+        $this->assertSame('30111222', $alumno->person->fresh()->document_number);
+    }
+
+    public function test_si_la_persona_no_tenia_cuil_se_puede_dejar_vacio(): void
+    {
+        $alumno = $this->alumno();
+        $alumno->person->update(['cuil' => null]);
+
+        $this->actingAs($this->atiende())
+            ->put(route('admin.personas.dni', $alumno->person), ['dni' => '30111223'])
+            ->assertSessionHasNoErrors();
+
+        $persona = $alumno->person->fresh();
+        $this->assertSame('30111223', $persona->document_number);
+        $this->assertNull($persona->cuil);
     }
 
     public function test_la_administracion_no_puede_repetir_un_dni_y_se_le_dice_cual_es_la_otra_persona(): void
@@ -225,7 +273,7 @@ class CambioDeDniTest extends TestCase
 
         $this->actingAs($this->atiende())
             ->from(route('admin.personas.ver', $alumno->person))
-            ->put(route('admin.personas.dni', $alumno->person), ['dni' => '20111222'])
+            ->put(route('admin.personas.dni', $alumno->person), ['dni' => '20111222', 'cuil' => Cuil::generate('20111222')])
             ->assertSessionHas('error');
 
         $this->assertStringContainsString("n.º {$otra->id}", session('error'));
@@ -237,11 +285,13 @@ class CambioDeDniTest extends TestCase
     {
         $alumno = $this->alumno();
 
+        $datos = ['dni' => '30111223', 'cuil' => Cuil::generate('30111223')];
+
         $this->actingAs(User::factory()->admin()->create())
-            ->put(route('admin.personas.dni', $alumno->person), ['dni' => '30111223'])
+            ->put(route('admin.personas.dni', $alumno->person), $datos)
             ->assertForbidden();
         $this->actingAs($alumno)
-            ->put(route('admin.personas.dni', $alumno->person), ['dni' => '30111223'])
+            ->put(route('admin.personas.dni', $alumno->person), $datos)
             ->assertForbidden();
 
         $this->assertSame('30111222', $alumno->person->fresh()->document_number);
@@ -254,6 +304,6 @@ class CambioDeDniTest extends TestCase
         $this->actingAs($this->atiende())->get(route('admin.personas.ver', $alumno->person))
             ->assertSee('Corregir el DNI')
             ->assertSee(route('admin.personas.dni', $alumno->person), false)
-            ->assertSee('Se borra el CUIL cargado');
+            ->assertSee('Escribí también el CUIL');
     }
 }

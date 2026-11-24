@@ -17,8 +17,10 @@ use Illuminate\Support\Facades\DB;
  *  2. La administración, desde Personas (permiso `gestionar_personas`), en cualquier momento y también para quien tiene
  *     cuenta: se supone que confirmó el DNI con la persona. Ahí sí se avisa si el número ya lo tiene otra persona.
  *
- * Al cambiar el DNI se borra el CUIL cargado, porque lleva el DNI adentro (`20-12345678-6`): la persona lo vuelve a
- * cargar y se valida contra el DNI nuevo. Los vínculos con los familiares son por id, así que no se tocan.
+ * El CUIL lleva el DNI adentro (`20-12345678-6`), así que acompaña al DNI: cuando lo corrige la administración, escribe
+ * también el CUIL nuevo (el formulario valida que coincida con el DNI nuevo); cuando lo corrige la propia persona, el CUIL
+ * se borra y lo vuelve a cargar ella en "Tus datos" (se valida contra el DNI nuevo). Los vínculos con los familiares
+ * son por id, así que no se tocan.
  * Cada cambio queda en la auditoría (quién y por qué camino; nunca los números).
  *
  * Dónde tocar: cuándo puede cambiarlo la persona, en `puedeCambiarElPropio`; qué mensaje ve, en `rechazarPorRepetido`.
@@ -72,11 +74,12 @@ class CambioDeDniService
     }
 
     /**
-     * La administración corrige el DNI de cualquier persona (con o sin cuenta).
+     * La administración corrige el DNI de cualquier persona (con o sin cuenta), junto con su CUIL (ya validado contra el
+     * DNI nuevo; null si la persona no tenía CUIL cargado).
      *
      * @throws PersonChangeNotAllowedException
      */
-    public function corregirPorAdministracion(User $actor, Person $persona, string $dni): void
+    public function corregirPorAdministracion(User $actor, Person $persona, string $dni, ?string $cuil): void
     {
         if ($persona->document_number === $dni) {
             return;
@@ -88,7 +91,7 @@ class CambioDeDniService
             throw new PersonChangeNotAllowedException("Ya hay otra persona cargada con ese DNI (n.º {$otra->id}). Buscala en Personas: si es la misma, hay que unificarlas antes de cambiar el DNI.");
         }
 
-        $this->aplicar($actor, $persona, $dni, 'la administración');
+        $this->aplicar($actor, $persona, $dni, 'la administración', $cuil);
     }
 
     /** Otra persona (incluso dada de baja) que ya tiene ese DNI: el número es único. */
@@ -111,16 +114,19 @@ class CambioDeDniService
         throw new PersonChangeNotAllowedException('No pudimos usar ese DNI. Revisá que esté bien escrito o escribinos a '.config('becas.mails.contacto').'.');
     }
 
-    private function aplicar(User $actor, Person $persona, string $dni, string $porQuien): void
+    /**
+     * @param  string|null  $cuilNuevo  el CUIL que escribió la administración; null borra el que había
+     */
+    private function aplicar(User $actor, Person $persona, string $dni, string $porQuien, ?string $cuilNuevo = null): void
     {
-        DB::transaction(function () use ($actor, $persona, $dni, $porQuien) {
+        DB::transaction(function () use ($actor, $persona, $dni, $porQuien, $cuilNuevo) {
             $teniaCuil = $persona->cuil !== null;
 
-            $persona->update(['document_number' => $dni, 'cuil' => null]);
+            $persona->update(['document_number' => $dni, 'cuil' => $cuilNuevo]);
 
             $this->auditoria->registrar(AuditEvent::DniCambiado, $actor, $persona, [
                 'por' => $porQuien,
-                'borro_cuil' => $teniaCuil,
+                'cuil' => $cuilNuevo !== null ? 'cambiado' : ($teniaCuil ? 'borrado' : 'sin_cuil'),
             ]);
         });
     }

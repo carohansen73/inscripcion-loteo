@@ -5,9 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\UserPermission;
 use App\Exceptions\PersonChangeNotAllowedException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\ChangePersonDniRequest;
 use App\Http\Requests\Admin\PersonSearchRequest;
 use App\Http\Requests\Admin\UpdatePersonRequest;
-use App\Http\Requests\ChangeDniRequest;
 use App\Models\Person;
 use App\Services\CambioDeDniService;
 use App\Services\GestionDePersonasService;
@@ -55,14 +55,14 @@ class PeopleController extends Controller
     /**
      * Corrige el DNI de una persona (con o sin cuenta). Las reglas: CambioDeDniService.
      */
-    public function updateDni(ChangeDniRequest $request, Person $person, CambioDeDniService $cambioDeDni): RedirectResponse
+    public function updateDni(ChangePersonDniRequest $request, Person $person, CambioDeDniService $cambioDeDni): RedirectResponse
     {
         try {
-            $cambioDeDni->corregirPorAdministracion($request->user(), $person, $request->validated('dni'));
+            $cambioDeDni->corregirPorAdministracion($request->user(), $person, $request->validated('dni'), $request->validated('cuil') ?: null);
         } catch (PersonChangeNotAllowedException $e) {
             return back()->with('error', $e->getMessage())->withInput();
         }
 
-        return redirect()->route('admin.personas.ver', $person)->with('status', 'Listo: cambiamos el DNI de la persona.');
+        return redirect()->route('admin.personas.ver', $person)->with('status', 'Listo: cambiamos el DNI de la persona'.($request->validated('cuil') ? ' y su CUIL.' : '.'));
     }
 }

@@ -18,8 +18,9 @@ class Cuil implements ValidationRule
 
     /**
      * @param  string|null  $document  DNI con el que tiene que coincidir (opcional)
+     * @param  string  $referencia  cómo se nombra al DNI en el aviso ("tu DNI" para el alumno; la administración usa "el DNI nuevo")
      */
-    public function __construct(private readonly ?string $document = null) {}
+    public function __construct(private readonly ?string $document = null, private readonly string $referencia = 'tu DNI') {}
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
@@ -34,7 +35,7 @@ class Cuil implements ValidationRule
         }
 
         if ($this->document !== null && substr($cuil, 2, 8) !== self::padDocument($this->document)) {
-            $fail('El CUIL no coincide con tu DNI.');
+            $fail("El CUIL no coincide con {$this->referencia}.");
         }
     }
 
