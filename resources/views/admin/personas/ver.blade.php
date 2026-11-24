@@ -31,12 +31,14 @@
                 <dt class="text-xs font-medium uppercase tracking-wide text-slate-500">Cuenta</dt>
                 <dd class="mt-1 text-slate-800">
                     @if ($persona->user)
-                        Tiene cuenta ({{ $persona->user->email }})
+                        @php($rol = $persona->user->rolDeAdministracion())
+                        <x-ui.badge :tone="$rol ? 'accent' : 'brand'">{{ $rol?->label() ?? 'Usuario' }}</x-ui.badge>
+                        {{ $persona->user->email }}
                         @can(\App\Enums\UserPermission::GestionarUsuarios->value)
                             · <a href="{{ route('admin.usuarios.index', ['buscar' => $persona->user->email]) }}" class="text-brand-strong underline">ver en Usuarios</a>
                         @endcan
                     @else
-                        No tiene cuenta
+                        Sin cuenta
                     @endif
                     @if ($persona->trashed())
                         <x-ui.badge tone="neutral">Dada de baja</x-ui.badge>
@@ -98,6 +100,7 @@
         @endif
     </section>
 
+    @if ($sePuedeCambiarElDni)
     <section class="mb-6 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="titulo-dni">
         <h2 id="titulo-dni" class="text-lg font-semibold text-slate-800">Corregir el DNI</h2>
         <p class="mt-1 text-sm text-slate-600">
@@ -132,6 +135,12 @@
             </div>
         </form>
     </section>
+    @else
+        <section class="mb-6 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="titulo-dni">
+            <h2 id="titulo-dni" class="text-lg font-semibold text-slate-800">Corregir el DNI</h2>
+            <p class="mt-1 text-sm text-slate-600">Es una cuenta de administración: su DNI solo lo cambia un superadmin.</p>
+        </section>
+    @endif
 
     <section class="rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="titulo-apariciones">
         <h2 id="titulo-apariciones" class="text-lg font-semibold text-slate-800">Dónde aparece</h2>

@@ -297,6 +297,36 @@ class CambioDeDniTest extends TestCase
         $this->assertSame('30111222', $alumno->person->fresh()->document_number);
     }
 
+    public function test_el_dni_de_una_cuenta_de_administracion_lo_cambia_solo_un_superadmin(): void
+    {
+        $otroAdmin = User::factory()->admin()->withDni('30111222')->create();
+        $datos = ['dni' => '30111223', 'cuil' => Cuil::generate('30111223')];
+        $otroAdmin->person->update(['cuil' => null]);
+
+        // Un administrador con permiso de personas no puede: ni ve el formulario ni lo acepta el servidor.
+        $this->actingAs($this->atiende())->get(route('admin.personas.ver', $otroAdmin->person))
+            ->assertOk()
+            ->assertSee('su DNI solo lo cambia un superadmin')
+            ->assertDontSee(route('admin.personas.dni', $otroAdmin->person), false);
+
+        $this->actingAs($this->atiende())
+            ->from(route('admin.personas.ver', $otroAdmin->person))
+            ->put(route('admin.personas.dni', $otroAdmin->person), $datos)
+            ->assertSessionHas('error');
+        $this->assertSame('30111222', $otroAdmin->person->fresh()->document_number);
+
+        // Un superadmin sí.
+        $superadmin = User::factory()->superadmin()->create();
+        $superadmin->givePermissionTo(UserPermission::GestionarPersonas->value);
+
+        $this->actingAs($superadmin)->get(route('admin.personas.ver', $otroAdmin->person))
+            ->assertSee(route('admin.personas.dni', $otroAdmin->person), false);
+        $this->actingAs($superadmin)
+            ->put(route('admin.personas.dni', $otroAdmin->person), $datos)
+            ->assertSessionHasNoErrors();
+        $this->assertSame('30111223', $otroAdmin->person->fresh()->document_number);
+    }
+
     public function test_la_pantalla_de_la_persona_ofrece_corregir_el_dni(): void
     {
         $alumno = $this->alumno();

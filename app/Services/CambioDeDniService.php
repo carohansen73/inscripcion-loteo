@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\AuditEvent;
+use App\Enums\UserRole;
 use App\Exceptions\PersonChangeNotAllowedException;
 use App\Models\Person;
 use App\Models\User;
@@ -22,6 +23,8 @@ use Illuminate\Support\Facades\DB;
  * se borra y lo vuelve a cargar ella en "Tus datos" (se valida contra el DNI nuevo). Los vínculos con los familiares
  * son por id, así que no se tocan.
  * Cada cambio queda en la auditoría (quién y por qué camino; nunca los números).
+ *
+ * El DNI de una cuenta de administración (administrador o superadmin) solo lo corrige un superadmin.
  *
  * Dónde tocar: cuándo puede cambiarlo la persona, en `puedeCambiarElPropio`; qué mensaje ve, en `rechazarPorRepetido`.
  */
@@ -74,6 +77,15 @@ class CambioDeDniService
     }
 
     /**
+     * ¿Puede esta persona de la administración corregir el DNI de esa otra? Siempre, salvo que la otra tenga una cuenta de
+     * administración: esas solo las cambia un superadmin.
+     */
+    public function puedeCorregirPorAdministracion(User $actor, Person $persona): bool
+    {
+        return $persona->user?->rolDeAdministracion() === null || $actor->hasRole(UserRole::Superadmin->value);
+    }
+
+    /**
      * La administración corrige el DNI de cualquier persona (con o sin cuenta), junto con su CUIL (ya validado contra el
      * DNI nuevo; null si la persona no tenía CUIL cargado).
      *
@@ -81,6 +93,10 @@ class CambioDeDniService
      */
     public function corregirPorAdministracion(User $actor, Person $persona, string $dni, ?string $cuil): void
     {
+        if (! $this->puedeCorregirPorAdministracion($actor, $persona)) {
+            throw new PersonChangeNotAllowedException('El DNI de una cuenta de administración lo cambia solo el superadmin.');
+        }
+
         if ($persona->document_number === $dni) {
             return;
         }

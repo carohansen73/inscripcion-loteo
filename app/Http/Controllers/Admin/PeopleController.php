@@ -32,12 +32,13 @@ class PeopleController extends Controller
         ]);
     }
 
-    public function show(Request $request, Person $person, GestionDePersonasService $personas): View
+    public function show(Request $request, Person $person, GestionDePersonasService $personas, CambioDeDniService $cambioDeDni): View
     {
         return view('admin.personas.ver', [
             'persona' => $person->load('user'),
             'apariciones' => $personas->apariciones($person, $request->user()->can(UserPermission::VerInscripciones->value)),
             'sePuedeCorregir' => $person->user_id === null,
+            'sePuedeCambiarElDni' => $cambioDeDni->puedeCorregirPorAdministracion($request->user(), $person),
         ]);
     }
 

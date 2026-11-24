@@ -48,7 +48,7 @@ class GestionDePersonasService
     {
         return Person::withTrashed()
             ->buscar($texto)
-            ->with('user')
+            ->with('user.roles')
             ->withCount(['inscriptions as inscripciones_como_alumno' => fn ($inscripciones) => $inscripciones->withTrashed()])
             ->withCount('householdMemberships as inscripciones_como_familiar')
             ->orderBy('last_name')

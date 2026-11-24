@@ -157,8 +157,24 @@ class PersonasTest extends TestCase
 
         $admin = $this->atiende();
 
-        $this->actingAs($admin)->get(route('admin.personas.index', ['buscar' => '30555666']))->assertSee('Lucía Cuenta')->assertSee('Tiene cuenta');
+        $this->actingAs($admin)->get(route('admin.personas.index', ['buscar' => '30555666']))->assertSee('Lucía Cuenta')->assertSee('Usuario');
         $this->actingAs($admin)->get(route('admin.personas.index', ['buscar' => '20777888']))->assertSee('Elena Baja')->assertSee('Dada de baja');
+    }
+
+    public function test_el_buscador_marca_las_cuentas_de_administracion(): void
+    {
+        $admin = User::factory()->admin()->withDni('30111111')->create();
+        $admin->person->update(['first_name' => 'Adela', 'last_name' => 'Admin']);
+        $super = User::factory()->superadmin()->withDni('30222222')->create();
+        $super->person->update(['first_name' => 'Sara', 'last_name' => 'Super']);
+        $alumno = User::factory()->withDni('30333333')->create();
+        $alumno->person->update(['first_name' => 'Ana', 'last_name' => 'Alumna']);
+
+        $quien = $this->atiende();
+
+        $this->actingAs($quien)->get(route('admin.personas.index', ['buscar' => '30111111']))->assertSee('Adela Admin')->assertSee('Administrador');
+        $this->actingAs($quien)->get(route('admin.personas.index', ['buscar' => '30222222']))->assertSee('Sara Super')->assertSee('Superadmin');
+        $this->actingAs($quien)->get(route('admin.personas.index', ['buscar' => '30333333']))->assertSee('Usuario')->assertDontSee('Administrador')->assertDontSee('Superadmin');
     }
 
     /* -------------------------------- El detalle -------------------------------- */
@@ -172,7 +188,7 @@ class PersonasTest extends TestCase
             ->assertOk()
             ->assertSee('Marta Gómez')
             ->assertSee('10/06/1975')
-            ->assertSee('No tiene cuenta')
+            ->assertSee('Sin cuenta')
             ->assertSee('BEC-2026-000123')
             ->assertSee('Madre')
             ->assertSee('Ana Pérez')
@@ -224,7 +240,8 @@ class PersonasTest extends TestCase
 
         $this->actingAs($this->atiende())->get(route('admin.personas.ver', $conCuenta->person))
             ->assertOk()
-            ->assertSee('Tiene cuenta (lucia@example.test)')
+            ->assertSee('Usuario')
+            ->assertSee('lucia@example.test')
             ->assertSee('tiene cuenta propia')
             ->assertDontSee('name="birth_date"', false);
     }

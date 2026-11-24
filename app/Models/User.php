@@ -76,6 +76,19 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Su rol de administración (Administrador o Superadmin), o null si es una cuenta de alumno. Sirve para marcar las
+     * cuentas de administración en Personas.
+     */
+    public function rolDeAdministracion(): ?UserRole
+    {
+        return match (true) {
+            $this->hasRole(UserRole::Superadmin->value) => UserRole::Superadmin,
+            $this->hasRole(UserRole::Admin->value) => UserRole::Admin,
+            default => null,
+        };
+    }
+
+    /**
      * ¿Tiene alguna inscripción, de cualquier convocatoria (también las que se dio de baja)? Quien tiene una no puede
      * ser administrador.
      */

@@ -55,7 +55,9 @@
                             <td class="whitespace-nowrap px-4 py-3">{{ $persona->document_number }}</td>
                             <td class="px-4 py-3">
                                 @if ($persona->user)
-                                    <x-ui.badge tone="brand">Tiene cuenta</x-ui.badge>
+                                    {{-- Con cuenta se muestra el rol (así no se confunden las de administración con las de los alumnos). --}}
+                                    @php($rol = $persona->user->rolDeAdministracion())
+                                    <x-ui.badge :tone="$rol ? 'accent' : 'brand'">{{ $rol?->label() ?? 'Usuario' }}</x-ui.badge>
                                 @else
                                     <x-ui.badge tone="neutral">Sin cuenta</x-ui.badge>
                                 @endif
