@@ -174,10 +174,11 @@ class HomePanelTest extends TestCase
         InscriptionScholarship::factory()->for($inscription)->for($this->transport)
             ->withStatus(ScholarshipStatus::Incompleta)->create();
 
+        // El estado lo dice el encabezado de cada tarjeta (título de config/becas.php → aspecto_por_estado).
         $this->actingAs($user)->get('/panel')
-            ->assertSee('En revisión')
+            ->assertSee(config('becas.aspecto_por_estado.en_revision.titulo'))
             ->assertSee('Ver estado')
-            ->assertSee('Incompleta')
+            ->assertSee(config('becas.aspecto_por_estado.incompleta.titulo'))
             ->assertSee('Corregir')
             ->assertSee('Seguí el estado de cada beca');
     }

@@ -39,6 +39,17 @@ enum ScholarshipStatus: string
     }
 
     /**
+     * Aspecto de la tarjeta para este estado (null = todavía no empezó), por pieza: ['borde' => 'border-sky-200', 'titulo' => ...].
+     * La tabla está en config/becas.php → `aspecto_por_estado`: ahí se cambian los colores y textos, y se agregan piezas.
+     *
+     * @return array<string, string>
+     */
+    public static function aspecto(?self $estado): array
+    {
+        return config('becas.aspecto_por_estado.'.($estado?->value ?? 'sin_iniciar'), []);
+    }
+
+    /**
      * Texto del botón de la tarjeta una vez pedida la beca.
      */
     public function actionLabel(): string

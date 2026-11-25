@@ -29,4 +29,16 @@ final readonly class HomeCard
         public ?string $withdrawUrl = null,
         public ?string $observation = null,
     ) {}
+
+    /**
+     * Nombre del componente con la ilustración de la tarjeta: una por beca (y una para el seguimiento), la misma
+     * en todos los estados, en resources/views/components/ilustraciones/{clave}.blade.php. Si no existe, null
+     * (la tarjeta se dibuja sin ilustración).
+     */
+    public function ilustracion(): ?string
+    {
+        $nombre = 'ilustraciones.'.$this->key;
+
+        return view()->exists('components.'.$nombre) ? $nombre : null;
+    }
 }

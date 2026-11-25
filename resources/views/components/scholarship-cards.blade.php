@@ -16,23 +16,18 @@
             <div class="col-span-12 sm:col-span-4">
                 <x-ui.scholarship-card
                     :tone="$look['tone']"
-                    :image="$look['image']"
+                    :aspecto="\App\Enums\ScholarshipStatus::aspecto($card->status)"
+                    :ilustracion="$card->ilustracion()"
                     :tag="$look['tag']"
                     :title="$look['title']"
                     :description="$look['description']"
                     :period="$card->period"
-                    :status="$card->status?->label()"
-                    :status-tone="$card->status?->tone() ?? 'neutral'"
                     :action-label="$card->actionLabel"
                     :action-url="$card->actionUrl"
                     :action-method="$card->actionMethod"
                     :withdraw-url="$card->withdrawUrl"
                     :note="$card->note"
-                    :observation="$card->observation">
-                    <x-slot:icon>
-                        <x-dynamic-component :component="'icons.'.$look['icon']" class="w-28 h-28" />
-                    </x-slot:icon>
-                </x-ui.scholarship-card>
+                    :observation="$card->observation" />
             </div>
         @endforeach
     </div>

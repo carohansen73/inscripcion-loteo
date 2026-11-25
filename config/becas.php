@@ -101,30 +101,129 @@ return [
     |
     */
 
+    /*
+    |--------------------------------------------------------------------------
+    | Aspecto de las tarjetas según el estado de la inscripción
+    |--------------------------------------------------------------------------
+    |
+    | Una fila por estado y, en cada una, una clave por cada "pieza" de la tarjeta que cambia con el estado.
+    | `sin_iniciar` es cuando todavía no hay inscripción (o seguimiento).
+    |
+    | Piezas de hoy:
+    |   borde   → color del borde izquierdo de la tarjeta.
+    |   boton   → colores del botón de la tarjeta (el mismo color del borde; en los claros, texto oscuro para que se lea).
+    |             El botón deshabilitado se ve más clarito solo.
+    |   header  → fondo y texto del encabezado (en cada estado: el color del borde en -50 para el fondo y en -800 para el texto).
+    |   ilustracion → clases de Tailwind para el dibujo SVG de la tarjeta (hoy: en "sin iniciar", más gris y apagado).
+    |   icono   → ícono del encabezado (nombre de un archivo de resources/views/components/icons/).
+    |   icono_caja → si tiene clases (ej. `bg-slate-100 text-slate-500`), el ícono va chico dentro de un círculo con
+    |               esos colores; vacío, va solo, grande y con el color del texto del header.
+    |   titulo  → título del encabezado (el estado, como lo lee el alumno).
+    |   detalle → línea corta debajo del título.
+    |
+    | - Para cambiar un color o un texto: cambiar el valor de esa pieza en ese estado.
+    | - Para sumar una pieza nueva (el botón, por ejemplo): agregar la clave en TODAS las filas y usarla en
+    |   resources/views/components/ui/scholarship-card.blade.php como `$aspecto['la_clave']`.
+    | - Escribir las clases de Tailwind COMPLETAS (`bg-sky-50`, nunca `bg-'.$color.'-50`): Tailwind solo genera las
+    |   que encuentra escritas. Después de cambiarlas: `npm run build`.
+    |
+    */
+
+    'aspecto_por_estado' => [
+        'sin_iniciar' => [
+            'borde' => 'border-slate-200',
+            'boton' => 'bg-slate-200 text-slate-800 hover:bg-slate-300',
+            'header' => 'bg-slate-50 text-slate-800',
+            'ilustracion' => 'grayscale-[60%] opacity-80',
+            'icono' => 'circulo-punteado',
+            'icono_caja' => 'bg-slate-100 text-slate-500',
+            'titulo' => 'Sin iniciar',
+            'detalle' => 'Todavía no empezaste',
+        ],
+        'borrador' => [
+            'borde' => 'border-slate-200',
+            'boton' => 'bg-slate-200 text-slate-800 hover:bg-slate-300',
+            'header' => 'bg-slate-50 text-slate-800',
+            'ilustracion' => '',
+            'icono' => 'pencil-square',
+            'icono_caja' => '',
+            'titulo' => 'Borrador',
+            'detalle' => 'Iniciada · falta completar datos',
+        ],
+        'en_revision' => [
+            'borde' => 'border-sky-200',
+            'boton' => 'bg-sky-200 text-sky-900 hover:bg-sky-300',
+            'header' => 'bg-sky-50 text-sky-800',
+            'ilustracion' => '',
+            'icono' => 'clock',
+            'icono_caja' => '',
+            'titulo' => 'Pendiente de revisión',
+            'detalle' => 'Enviada · la estamos revisando',
+        ],
+        'incompleta' => [
+            'borde' => 'border-orange-500',
+            'boton' => 'bg-orange-500 text-white hover:bg-orange-600',
+            'header' => 'bg-orange-50 text-orange-800',
+            'ilustracion' => '',
+            'icono' => 'triangulo-alerta',
+            'icono_caja' => 'bg-orange-100 text-orange-600',
+            'titulo' => 'Incompleta',
+            'detalle' => 'Revisada · hay que corregir algo',
+        ],
+        'aprobada' => [
+            'borde' => 'border-emerald-500',
+            'boton' => 'bg-emerald-500 text-white hover:bg-emerald-600',
+            'header' => 'bg-emerald-50 text-emerald-600',
+            'ilustracion' => '',
+            'icono' => 'check-circle',
+            'icono_caja' => '',
+            'titulo' => 'Aprobada',
+            'detalle' => 'Revisada · ya está aprobada',
+        ],
+        'rechazada' => [
+            'borde' => 'border-rose-200',
+            'boton' => 'bg-rose-200 text-rose-900 hover:bg-rose-300',
+            'header' => 'bg-rose-50 text-rose-800',
+            'ilustracion' => '',
+            'icono' => 'x-circle',
+            'icono_caja' => '',
+            'titulo' => 'Rechazada',
+            'detalle' => 'Revisada · no fue aprobada',
+        ],
+        'retirada' => [
+            'borde' => 'border-slate-200',
+            'boton' => 'bg-slate-200 text-slate-800 hover:bg-slate-300',
+            'header' => 'bg-slate-50 text-slate-800',
+            'ilustracion' => '',
+            'icono' => 'arrow-uturn-left',
+            'icono_caja' => '',
+            'titulo' => 'Retirada',
+            'detalle' => 'Te diste de baja · podés volver a inscribirte',
+        ],
+    ],
+
+    // Cuántos caracteres de la observación de la Oficina de Becas se ven en la tarjeta cuando el botón lleva al
+    // formulario (ahí se lee completa). Si no hay formulario adonde ir, se muestra entera.
+    'observacion_en_tarjeta' => 120,
+
     'cards' => [
         'study' => [
             'tone' => 'brand',
-            'image' => 'estudio.png',
             'tag' => 'Universitarios / Terciarios',
             'title' => 'Beca estudio',
             'description' => 'Apoyo económico para estudios superiores',
-            'icon' => 'academic-cap',
         ],
         'transport' => [
             'tone' => 'accent',
-            'image' => 'transporte.png',
             'tag' => 'Todos los niveles',
             'title' => 'Beca transporte',
             'description' => 'Subsidio para movilidad al establecimiento',
-            'icon' => 'truck',
         ],
         'follow_up' => [
             'tone' => 'neutral',
-            'image' => 'seguimiento.png',
             'tag' => 'Becarios de estudio',
             'title' => 'Seguimiento académico',
             'description' => 'Control de rendimiento y continuidad',
-            'icon' => 'clipboard-check',
         ],
     ],
 
