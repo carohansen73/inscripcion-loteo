@@ -516,11 +516,11 @@ class GestionDeUsuariosTest extends TestCase
             ->assertOk()
             ->assertSee('id="nombre-'.$sinNombre->id.'"', false)
             ->assertSee('id="apellido-'.$sinNombre->id.'"', false)
-            ->assertSee('placeholder="Nombre"', false);
+            ->assertSee('Esta cuenta no tiene nombre cargado');
 
         $this->actingAs($this->superadmin())->get(route('admin.usuarios.index', ['buscar' => 'con@example.test']))
             ->assertOk()
-            ->assertDontSee('placeholder="Nombre"', false);
+            ->assertDontSee('Esta cuenta no tiene nombre cargado');
     }
 
     public function test_el_nuevo_admin_entra_al_panel_pero_no_a_la_gestion_de_usuarios(): void

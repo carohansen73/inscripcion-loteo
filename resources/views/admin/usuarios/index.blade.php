@@ -102,25 +102,53 @@
                                     @if ($usuario->tiene_inscripciones && $rolActual === \App\Enums\UserRole::Member)
                                         <p class="max-w-xs text-xs text-slate-500">Tiene inscripciones: no puede ser administrador.</p>
                                     @else
-                                    <form method="POST" action="{{ route('admin.usuarios.rol', $usuario) }}" class="flex items-center gap-2"
-                                          onsubmit="return confirm('¿Cambiar el rol de esta persona? Cambian los permisos que tiene en el sistema.')">
-                                        @csrf
-                                        @method('PATCH')
-                                        <label for="rol-{{ $usuario->id }}" class="sr-only">Rol de {{ $usuario->display_name }}</label>
-                                        <x-ui.select id="rol-{{ $usuario->id }}" name="rol" class="!w-auto !py-1.5">
-                                            @foreach ($rolesOfrecidos as $rol)
-                                                <option value="{{ $rol->value }}" @selected($rolActual === $rol)>{{ $rol->label() }}</option>
-                                            @endforeach
-                                        </x-ui.select>
-                                        @if ($servicio->faltaElNombre($usuario))
-                                            {{-- Quien administra necesita nombre y apellido: si no los cargó, se completan acá. Solo se usan si el rol nuevo no es alumno. --}}
-                                            <label for="nombre-{{ $usuario->id }}" class="sr-only">Nombre de {{ $usuario->display_name }}</label>
-                                            <x-ui.input id="nombre-{{ $usuario->id }}" name="nombre" maxlength="100" placeholder="Nombre" class="!w-32 !py-1.5" autocomplete="off" />
-                                            <label for="apellido-{{ $usuario->id }}" class="sr-only">Apellido de {{ $usuario->display_name }}</label>
-                                            <x-ui.input id="apellido-{{ $usuario->id }}" name="apellido" maxlength="100" placeholder="Apellido" class="!w-32 !py-1.5" autocomplete="off" />
-                                        @endif
-                                        <button type="submit" class="rounded-lg bg-brand-strong px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">Cambiar rol</button>
-                                    </form>
+                                    <button type="button" x-data x-on:click="$dispatch('open-modal', 'cambiar-rol-{{ $usuario->id }}')"
+                                            class="rounded-lg bg-brand-strong px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">
+                                        Cambiar rol<span class="sr-only"> de {{ $usuario->display_name }}</span>
+                                    </button>
+
+                                    {{-- El cambio de rol se hace en un modal: ahí caben el selector y, si falta, el nombre y el apellido. --}}
+                                    <x-modal name="cambiar-rol-{{ $usuario->id }}" maxWidth="md" focusable>
+                                        <form method="POST" action="{{ route('admin.usuarios.rol', $usuario) }}" class="p-6">
+                                            @csrf
+                                            @method('PATCH')
+                                            <h2 class="text-lg font-semibold text-slate-800">Cambiar el rol</h2>
+                                            <p class="mt-1 text-sm text-slate-600">
+                                                {{ $usuario->display_name }} · {{ $usuario->email }}<br>
+                                                Rol actual: <strong>{{ $rolActual?->label() ?? 'Sin rol' }}</strong>. Al cambiarlo cambian los permisos que tiene en el sistema.
+                                            </p>
+
+                                            <div class="mt-4">
+                                                <label for="rol-{{ $usuario->id }}" class="mb-1 block text-xs font-medium text-slate-600">Rol nuevo</label>
+                                                <x-ui.select id="rol-{{ $usuario->id }}" name="rol">
+                                                    @foreach ($rolesOfrecidos as $rol)
+                                                        <option value="{{ $rol->value }}" @selected($rolActual === $rol)>{{ $rol->label() }}</option>
+                                                    @endforeach
+                                                </x-ui.select>
+                                            </div>
+
+                                            @if ($servicio->faltaElNombre($usuario))
+                                                {{-- Quien administra necesita nombre y apellido: si no los cargó, se completan acá. Solo se usan si el rol nuevo no es alumno. --}}
+                                                <p class="mt-4 text-xs text-slate-500">Esta cuenta no tiene nombre cargado. Si el rol nuevo es de administración, completalo.</p>
+                                                <div class="mt-2 grid gap-3 sm:grid-cols-2">
+                                                    <div>
+                                                        <label for="nombre-{{ $usuario->id }}" class="mb-1 block text-xs font-medium text-slate-600">Nombre</label>
+                                                        <x-ui.input id="nombre-{{ $usuario->id }}" name="nombre" maxlength="100" autocomplete="off" />
+                                                    </div>
+                                                    <div>
+                                                        <label for="apellido-{{ $usuario->id }}" class="mb-1 block text-xs font-medium text-slate-600">Apellido</label>
+                                                        <x-ui.input id="apellido-{{ $usuario->id }}" name="apellido" maxlength="100" autocomplete="off" />
+                                                    </div>
+                                                </div>
+                                            @endif
+
+                                            <div class="mt-6 flex justify-end gap-2">
+                                                <button type="button" x-on:click="$dispatch('close-modal', 'cambiar-rol-{{ $usuario->id }}')"
+                                                        class="rounded-xl px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100">Cancelar</button>
+                                                <button type="submit" class="rounded-xl bg-brand-strong px-4 py-2 text-sm font-semibold text-white hover:opacity-90">Cambiar rol</button>
+                                            </div>
+                                        </form>
+                                    </x-modal>
                                     @endif
 
                                     @if ($rolActual === \App\Enums\UserRole::Admin)
