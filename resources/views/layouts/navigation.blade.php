@@ -12,16 +12,18 @@
             <div class="flex">
                 <!-- Logo -->
                 <div class="shrink-0 flex items-center">
-                    <a href="{{ route('panel') }}">
+                    <a href="{{ auth()->user()->tieneRolDeAdministracion() ? route('admin.dashboard') : route('panel') }}">
                         <x-brand-logo />
                     </a>
                 </div>
 
                 <!-- Navigation Links -->
                 <div class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
-                    <x-nav-link :href="route('panel')" :active="request()->routeIs('panel')">
-                        Mi panel
-                    </x-nav-link>
+                    @unless (auth()->user()->tieneRolDeAdministracion())
+                        <x-nav-link :href="route('panel')" :active="request()->routeIs('panel')">
+                            Mi panel
+                        </x-nav-link>
+                    @endunless
                     @can(\App\Enums\UserPermission::AccederAlPanel->value)
                         <x-nav-link :href="route('admin.dashboard')" :active="false">
                             Administración
@@ -88,9 +90,11 @@
          x-transition:enter-end="opacity-100 translate-y-0"
          class="absolute inset-x-0 top-full z-40 max-h-[calc(100vh-4rem)] overflow-y-auto bg-white border-b border-gray-100 shadow-lg sm:hidden">
         <div class="p-2 space-y-1">
-            <x-responsive-nav-link :href="route('panel')" :active="request()->routeIs('panel')">
-                Mi panel
-            </x-responsive-nav-link>
+            @unless (auth()->user()->tieneRolDeAdministracion())
+                <x-responsive-nav-link :href="route('panel')" :active="request()->routeIs('panel')">
+                    Mi panel
+                </x-responsive-nav-link>
+            @endunless
             @can(\App\Enums\UserPermission::AccederAlPanel->value)
                 <x-responsive-nav-link :href="route('admin.dashboard')" :active="false">
                     Administración

@@ -91,7 +91,8 @@ class PanelDeAdministracionTest extends TestCase
         $this->actingAs($admin)->get(route('admin.dashboard'))
             ->assertSee('Menú de administración', false)
             ->assertSee('Inicio')
-            ->assertSee('Volver al sitio')
+            ->assertSee('Mi perfil')
+            ->assertDontSee('Volver al sitio')
             ->assertSee('Cerrar sesión')
             ->assertSee($admin->display_name)
             ->assertSee('noindex', false);
@@ -108,10 +109,29 @@ class PanelDeAdministracionTest extends TestCase
             ->assertSee(route('admin.dashboard'), false);
     }
 
-    public function test_el_sitio_del_alumno_muestra_el_enlace_a_administracion_solo_a_quien_puede(): void
+    public function test_el_sitio_del_alumno_no_muestra_el_enlace_a_administracion(): void
     {
-        $this->actingAs(User::factory()->admin()->create())->get(route('panel'))->assertSee('Administración');
-        $this->actingAs(User::factory()->create())->get(route('panel'))->assertDontSee('Administración');
+        $this->actingAs(User::factory()->create())->get(route('panel'))->assertOk()->assertDontSee('Administración');
+    }
+
+    public function test_quien_administra_no_usa_mi_panel_y_va_directo_al_panel_de_administracion(): void
+    {
+        foreach ([User::factory()->admin()->create(), User::factory()->superadmin()->create()] as $usuario) {
+            $this->actingAs($usuario)->get(route('panel'))->assertRedirect(route('admin.dashboard'));
+            $this->actingAs($usuario)->get(route('home'))->assertRedirect(route('admin.dashboard'));
+        }
+    }
+
+    public function test_quien_administra_llega_a_su_perfil_desde_el_menu_y_ahi_no_ve_mi_panel(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)->get(route('admin.dashboard'))->assertSee(route('profile.edit'), false);
+
+        $this->actingAs($admin)->get(route('profile.edit'))
+            ->assertOk()
+            ->assertDontSee('Mi panel')
+            ->assertSee('Administración');
     }
 
     /* ------------------------------ Pantalla de inicio ----------------------------- */

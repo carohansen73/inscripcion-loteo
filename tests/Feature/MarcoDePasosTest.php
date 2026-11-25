@@ -148,7 +148,7 @@ class MarcoDePasosTest extends TestCase
         $this->withSession(['beca_activa' => 'transport'])->actingAs($this->usuario)->get(route('inscripcion.identidad'))
             ->assertSee('action="'.route('inscripciones.destroy', 'transport').'"', false)
             ->assertDontSee('action="'.route('inscripciones.destroy', 'study').'"', false)
-            ->assertSee('Inscripción a la Beca de Transporte');
+            ->assertSee('Becas Tres Arroyos · Beca de Transporte');
     }
 
     public function test_darse_de_baja_desde_un_paso_usa_el_mismo_camino_que_el_panel(): void

@@ -196,15 +196,6 @@ class AdministracionSinInscripcionesTest extends TestCase
         $this->assertDatabaseCount('inscriptions', 1);
     }
 
-    public function test_el_panel_de_un_administrador_no_ofrece_inscribirse_y_lo_explica(): void
-    {
-        $this->actingAs(User::factory()->admin()->create())
-            ->get(route('panel'))
-            ->assertOk()
-            ->assertSee('Las cuentas de administración no se inscriben')
-            ->assertDontSee(route('inscripciones.store', $this->estudio->code), false);
-    }
-
     public function test_el_panel_de_un_alumno_sigue_ofreciendo_inscribirse(): void
     {
         $alumno = User::factory()->create();

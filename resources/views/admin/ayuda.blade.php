@@ -55,11 +55,11 @@
             <ol class="mt-2 list-decimal space-y-1 pl-5 text-sm leading-relaxed text-slate-700">
                 <li>Te llega un mail de «{{ config('becas.mails.nombre') }}» con el botón <strong>Elegir mi clave</strong>. El enlace dura <strong>60 minutos</strong>.</li>
                 <li>Elegí tu clave (mínimo 8 caracteres) y entrá con tu email y esa clave.</li>
-                <li><strong>Volver al sitio</strong> (abajo del menú) te lleva a la vista del alumno, y <strong>Administración</strong> te trae de vuelta.</li>
+                <li>Al entrar vas directo al panel de administración: las cuentas de administración no se inscriben a las becas, así que no usan la vista del alumno.</li>
             </ol>
             <p class="{{ $p }}">
                 <strong>Si el enlace se venció o el mail no te llegó:</strong> pedile a Sistemas que te lo reenvíe, o en la pantalla de
-                ingreso tocá <em>¿Olvidaste tu contraseña?</em> y poné tu email. Para cambiar tu email o tu clave, entrá a tu perfil desde el sitio.
+                ingreso tocá <em>¿Olvidaste tu contraseña?</em> y poné tu email. Para cambiar tu email o tu clave, entrá a <strong>Mi perfil</strong> (abajo del menú).
             </p>
             <p class="{{ $p }}">
                 <strong>Cuidá tu cuenta:</strong> no compartas tu clave, cerrá la sesión (<em>Cerrar sesión</em>, arriba a la derecha) si usás una

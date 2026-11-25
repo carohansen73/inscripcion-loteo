@@ -255,7 +255,7 @@ Todo está en `app/Services/InscriptionService.php` (`enroll` y `withdraw`); el 
   - Los textos de confirmación de la baja (`marco.blade.php` y `scholarship-card.blade.php`) avisan que se borran los datos si es la única beca.
 - Todo queda en `inscription_events` con quién lo hizo. **No borrar ese historial**: es la constancia ante un reclamo.
 - Para cambiar qué estados permiten darse de baja: `ScholarshipStatus::canWithdraw()`.
-- Las cuentas de administración no se inscriben: `InscriptionService::enroll` lanza `InscriptionNotAllowedException` y `HomeCardsService` deja la tarjeta sin botón (ver "Usuarios del panel").
+- Las cuentas de administración no se inscriben: `InscriptionService::enroll` lanza `InscriptionNotAllowedException` y ni siquiera ven Mi panel: `PanelController` y `HomeController` los mandan al panel de administración, y el login también (`AuthenticatedSessionController`). Su único acceso al sitio es **Mi perfil** (abajo del menú del panel), para cambiar su email o su clave; la barra de esa pantalla no les muestra "Mi panel" (ver "Usuarios del panel").
 
 ### Agregar un estado a las becas pedidas
 `app/Enums/ScholarshipStatus.php`: nuevo `case` y completar `label()`, `tone()` y `actionLabel()`; decidir si entra en `canWithdraw()` y en `isRequested()`. No hace falta migración (se guarda como texto). Revisar las pantallas del admin que filtren por estado.
@@ -433,7 +433,7 @@ Pantalla `/admin/usuarios`, permiso `gestionar_usuarios` (solo el superadmin). `
 - Un solo rol por persona (`syncRoles`). Al volver a alguien alumno se le sacan también los permisos sueltos.
 - Nadie cambia su propio rol, sus permisos ni se deshabilita a sí mismo, y nunca puede quedar el sistema sin un superadmin habilitado.
 - Solo un superadmin da o quita el rol de superadmin y da permisos sueltos, aunque el permiso `gestionar_usuarios` se le dé a otro.
-- **Un administrador no puede tener inscripciones ni inscribirse** (podría aprobarse a sí mismo): `User::tieneInscripciones()` bloquea la promoción (cuenta también las de otras convocatorias y las dadas de baja) y `User::tieneRolDeAdministracion()` bloquea `InscriptionService::enroll` y saca el botón de `HomeCardsService`.
+- **Un administrador no puede tener inscripciones ni inscribirse** (podría aprobarse a sí mismo): `User::tieneInscripciones()` bloquea la promoción (cuenta también las de otras convocatorias y las dadas de baja) y `User::tieneRolDeAdministracion()` bloquea `InscriptionService::enroll` y hace que no entren a Mi panel (van directo al panel de administración; no hay "Volver al sitio").
 - **Quien administra tiene nombre y apellido** (viven en `people`). Registrado desde el panel, se piden siempre; si alguien se registró solo como alumno y nunca los completó, `cambiarRol` los exige para darle un rol de administración (`faltaElNombre()`; la fila del listado muestra los dos campos solo en ese caso) y los guarda en su persona. Si ya los tenía, no se tocan. Test: `test_para_dar_un_rol_de_administracion_a_quien_no_tiene_nombre_hay_que_cargarlo`. En los tests, `User::factory()->admin()/superadmin()` ya crea la persona con nombre; un alumno de fábrica no.
 - Los permisos sueltos **se suman** a los del rol, solo a administradores. Lo que el rol ya trae se ve pero no se saca (para eso hay que cambiar de rol).
 - Cada cambio queda en la auditoría (ver "Auditoría"), con ids y roles/permisos, sin datos personales.

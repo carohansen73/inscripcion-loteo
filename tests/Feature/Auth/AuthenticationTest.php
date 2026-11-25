@@ -37,6 +37,16 @@ class AuthenticationTest extends TestCase
         $response->assertRedirect(route('panel', absolute: false));
     }
 
+    public function test_las_cuentas_de_administracion_entran_directo_al_panel_de_administracion(): void
+    {
+        foreach ([User::factory()->admin()->create(), User::factory()->superadmin()->create()] as $usuario) {
+            $this->post('/login', ['email' => $usuario->email, 'password' => 'password'])
+                ->assertRedirect(route('admin.dashboard', absolute: false));
+
+            $this->post('/logout');
+        }
+    }
+
     public function test_users_can_not_authenticate_with_invalid_password(): void
     {
         $user = User::factory()->create();

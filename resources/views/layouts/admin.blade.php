@@ -107,10 +107,7 @@
 
                 <div class="shrink-0 space-y-1 border-t border-slate-800 p-3">
                     <x-admin.enlace :href="route('admin.ayuda')" activa="admin.ayuda" icono="ayuda">Ayuda</x-admin.enlace>
-                    <a href="{{ route('panel') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm hover:bg-slate-800 hover:text-white">
-                        <x-admin.icono nombre="volver" />
-                        <span>Volver al sitio</span>
-                    </a>
+                    <x-admin.enlace :href="route('profile.edit')" activa="profile.*" icono="perfil">Mi perfil</x-admin.enlace>
                 </div>
             </aside>
 

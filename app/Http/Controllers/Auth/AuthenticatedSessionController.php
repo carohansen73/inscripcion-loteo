@@ -28,11 +28,10 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        // if ($request->user()->role === 'admin') {
-        return redirect()->intended(route('panel', absolute: false));
-        // }
+        // Los alumnos entran a Mi panel; las cuentas de administración, a su panel (no se inscriben, no les sirve Mi panel).
+        $inicio = $request->user()->tieneRolDeAdministracion() ? 'admin.dashboard' : 'panel';
 
-        // return redirect()->intended(route('panel', absolute: false));
+        return redirect()->intended(route($inicio, absolute: false));
     }
 
     /**
