@@ -49,9 +49,9 @@ class HomePanelTest extends TestCase
 
     public function test_las_pantallas_enlazan_el_favicon(): void
     {
-        $this->assertFileExists(public_path('logo.svg'));
+        $this->assertFileExists(public_path('favicon.svg'));
 
-        $this->get('/')->assertSee('<link rel="icon" href="'.asset('logo.svg').'" type="image/svg+xml">', false);
+        $this->get('/')->assertSee('<link rel="icon" type="image/svg+xml" href="'.asset('favicon.svg').'">', false);
         $this->get('/login')->assertSee('rel="icon"', false);
         $this->get('/pagina-que-no-existe')->assertNotFound()->assertSee('rel="icon"', false);
     }
