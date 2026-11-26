@@ -120,6 +120,8 @@ return [
     |               esos colores; vacío, va solo, grande y con el color del texto del header.
     |   titulo  → título del encabezado (el estado, como lo lee el alumno).
     |   detalle → línea corta debajo del título.
+    |   observacion → borde y fondo del cuadro con la observación de la Oficina de Becas.
+    |   observacion_titulo → color del texto "Observación de la Oficina de Becas" de ese cuadro.
     |
     | - Para cambiar un color o un texto: cambiar el valor de esa pieza en ese estado.
     | - Para sumar una pieza nueva (el botón, por ejemplo): agregar la clave en TODAS las filas y usarla en
@@ -131,17 +133,19 @@ return [
 
     'aspecto_por_estado' => [
         'sin_iniciar' => [
-            'borde' => 'border-slate-200',
-            'boton' => 'bg-slate-200 text-slate-800 hover:bg-slate-300',
+            'borde' => 'border-slate-200 ring-slate-200',
+            'boton' => 'bg-brand text-white hover:bg-brand-light',
             'header' => 'bg-slate-50 text-slate-800',
             'ilustracion' => 'grayscale-[60%] opacity-80',
             'icono' => 'circulo-punteado',
             'icono_caja' => 'bg-slate-100 text-slate-500',
             'titulo' => 'Sin iniciar',
             'detalle' => 'Todavía no empezaste',
+            'observacion' => 'border-slate-200 bg-white',
+            'observacion_titulo' => 'text-slate-500',
         ],
         'borrador' => [
-            'borde' => 'border-slate-200',
+            'borde' => 'border-slate-200 ring-slate-200',
             'boton' => 'bg-slate-200 text-slate-800 hover:bg-slate-300',
             'header' => 'bg-slate-50 text-slate-800',
             'ilustracion' => '',
@@ -149,9 +153,11 @@ return [
             'icono_caja' => '',
             'titulo' => 'Borrador',
             'detalle' => 'Iniciada · falta completar datos',
+            'observacion' => 'border-slate-200 bg-white',
+            'observacion_titulo' => 'text-slate-500',
         ],
         'en_revision' => [
-            'borde' => 'border-sky-200',
+            'borde' => 'border-sky-200 ring-sky-200',
             'boton' => 'bg-sky-200 text-sky-900 hover:bg-sky-300',
             'header' => 'bg-sky-50 text-sky-800',
             'ilustracion' => '',
@@ -159,19 +165,23 @@ return [
             'icono_caja' => '',
             'titulo' => 'Pendiente de revisión',
             'detalle' => 'Enviada · la estamos revisando',
+            'observacion' => 'border-slate-200 bg-white',
+            'observacion_titulo' => 'text-slate-500',
         ],
         'incompleta' => [
-            'borde' => 'border-orange-500',
+            'borde' => 'border-orange-500 ring-orange-200',
             'boton' => 'bg-orange-500 text-white hover:bg-orange-600',
-            'header' => 'bg-orange-50 text-orange-800',
+            'header' => 'bg-orange-500 text-white',
             'ilustracion' => '',
             'icono' => 'triangulo-alerta',
             'icono_caja' => 'bg-orange-100 text-orange-600',
             'titulo' => 'Incompleta',
             'detalle' => 'Revisada · hay que corregir algo',
+            'observacion' => 'border-orange-200 bg-orange-50',
+            'observacion_titulo' => 'text-orange-600',
         ],
         'aprobada' => [
-            'borde' => 'border-emerald-500',
+            'borde' => 'border-emerald-500 ring-emerald-200',
             'boton' => 'bg-emerald-500 text-white hover:bg-emerald-600',
             'header' => 'bg-emerald-50 text-emerald-600',
             'ilustracion' => '',
@@ -179,9 +189,11 @@ return [
             'icono_caja' => '',
             'titulo' => 'Aprobada',
             'detalle' => 'Revisada · ya está aprobada',
+            'observacion' => 'border-slate-200 bg-white',
+            'observacion_titulo' => 'text-slate-500',
         ],
         'rechazada' => [
-            'borde' => 'border-rose-200',
+            'borde' => 'border-rose-200 ring-rose-200',
             'boton' => 'bg-rose-200 text-rose-900 hover:bg-rose-300',
             'header' => 'bg-rose-50 text-rose-800',
             'ilustracion' => '',
@@ -189,9 +201,11 @@ return [
             'icono_caja' => '',
             'titulo' => 'Rechazada',
             'detalle' => 'Revisada · no fue aprobada',
+            'observacion' => 'border-slate-200 bg-white',
+            'observacion_titulo' => 'text-slate-500',
         ],
         'retirada' => [
-            'borde' => 'border-slate-200',
+            'borde' => 'border-slate-200 ring-slate-200',
             'boton' => 'bg-slate-200 text-slate-800 hover:bg-slate-300',
             'header' => 'bg-slate-50 text-slate-800',
             'ilustracion' => '',
@@ -199,12 +213,14 @@ return [
             'icono_caja' => '',
             'titulo' => 'Retirada',
             'detalle' => 'Te diste de baja · podés volver a inscribirte',
+            'observacion' => 'border-slate-200 bg-white',
+            'observacion_titulo' => 'text-slate-500',
         ],
     ],
 
     // Cuántos caracteres de la observación de la Oficina de Becas se ven en la tarjeta cuando el botón lleva al
     // formulario (ahí se lee completa). Si no hay formulario adonde ir, se muestra entera.
-    'observacion_en_tarjeta' => 120,
+    'observacion_en_tarjeta' => 80,
 
     'cards' => [
         'study' => [

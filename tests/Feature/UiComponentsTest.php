@@ -144,9 +144,13 @@ class UiComponentsTest extends TestCase
 
             // Como enlace, como formulario (POST) y deshabilitado (sin URL): los tres con el color del estado.
             foreach (['action-url="/ir"', 'action-url="/ir" action-method="post"', ''] as $accion) {
-                $this->blade('<x-ui.scholarship-card tag="Todos" title="Beca" description="Subsidio" action-label="Ver estado" '.$accion.' :aspecto="$aspecto" />', ['aspecto' => $aspecto])
-                    ->assertSee($color, false)
-                    ->assertDontSee('bg-brand text-white', false);
+                $vista = $this->blade('<x-ui.scholarship-card tag="Todos" title="Beca" description="Subsidio" action-label="Ver estado" '.$accion.' :aspecto="$aspecto" />', ['aspecto' => $aspecto])
+                    ->assertSee($color, false);
+
+                // "Sin iniciar" usa justo el color principal del sitio; los demás estados, uno propio.
+                if ($estado !== null) {
+                    $vista->assertDontSee('bg-brand text-white', false);
+                }
             }
         }
 
@@ -180,6 +184,24 @@ class UiComponentsTest extends TestCase
         $this->blade(sprintf($tarjeta, ''), ['texto' => $larga])
             ->assertSee('COLA-QUE-SE-CORTA')
             ->assertDontSee('Ver completa en el formulario');
+    }
+
+    public function test_el_cuadro_de_la_observacion_toma_los_colores_de_su_estado(): void
+    {
+        foreach ([null, ...ScholarshipStatus::cases()] as $estado) {
+            $fila = config('becas.aspecto_por_estado.'.($estado?->value ?? 'sin_iniciar'));
+            $this->assertNotEmpty($fila['observacion']);
+            $this->assertNotEmpty($fila['observacion_titulo']);
+
+            $this->blade('<x-ui.scholarship-card tag="Todos" title="Beca" description="Subsidio" observation="Falta algo" :aspecto="$aspecto" />', ['aspecto' => ScholarshipStatus::aspecto($estado)])
+                ->assertSee($fila['observacion'], false)
+                ->assertSee($fila['observacion_titulo'], false);
+        }
+
+        // Incompleta: borde, fondo y título en naranja.
+        $this->blade('<x-ui.scholarship-card tag="Todos" title="Beca" description="Subsidio" observation="Falta algo" :aspecto="$aspecto" />', ['aspecto' => ScholarshipStatus::aspecto(ScholarshipStatus::Incompleta)])
+            ->assertSee('border-orange-500 bg-orange-50', false)
+            ->assertSee('text-orange-600', false);
     }
 
     public function test_la_etiqueta_del_tipo_de_beca_es_siempre_del_mismo_color(): void

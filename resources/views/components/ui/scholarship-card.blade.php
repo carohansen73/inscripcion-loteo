@@ -1,11 +1,11 @@
 {{--
     Tarjeta de una beca o trámite. Tonos: brand, accent, neutral.
-    `ilustracion` = nombre del componente con el SVG de arriba (lo elige HomeCard::ilustracion según la beca y el estado).
+    `ilustracion` = componente con el SVG (lo elige HomeCard::ilustracion según la beca y el estado).
     Si se le pasa `onclick`, la tarjeta se comporta como botón
     (accesible con teclado).
-    Opcionales: `actionLabel` con `actionUrl` (botón; sin URL
-    queda deshabilitado), `actionMethod` (`post` envía un formulario), `note` (aviso debajo del botón) y
-    `withdrawUrl` (ofrece "Darme de baja", con confirmación) y `observation` (lo que le escribió la Oficina de Becas: si el botón lleva al formulario, se corta en
+    Opcionales: `actionLabel` con `actionUrl` (botón; sin URL queda deshabilitado),
+    `actionMethod` (`post` envía un formulario), `note` (aviso debajo del botón) y
+    `withdrawUrl` (ofrece "Darme de baja", con confirmación) y `observation` (observacion de los admins: si el botón lleva al formulario, se corta en
     `becas.observacion_en_tarjeta` caracteres con "Ver completa en el formulario"; si no, se muestra entera).
     `aspecto` = colores y textos por pieza según el estado (borde, boton, header, icono, titulo, detalle): vienen de
     config/becas.php → `aspecto_por_estado` (ver ScholarshipStatus::aspecto). Sin `titulo` no se dibuja el
@@ -43,7 +43,7 @@
 <div {{ $attributes
     ->merge($interactive ? ['role' => 'button', 'tabindex' => 0, 'onkeydown' => "if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); this.click(); }"] : [])
     ->class([
-        'relative overflow-hidden rounded-2xl p-6 flex flex-col justify-between min-h-52 bg-slate-50 border-l-4 hover:shadow-lg',
+        'relative overflow-hidden rounded-2xl p-6 flex flex-col justify-between min-h-52 bg-slate-50 border-l-4 ring-1 hover:shadow-lg',
         $aspecto['borde'] ?? $style['border'],
         'cursor-pointer' => $interactive,
     ]) }}>
@@ -98,8 +98,8 @@
                 $limite = (int) config('becas.observacion_en_tarjeta');
                 $sePuedeCortar = $actionUrl && $actionMethod === 'get' && mb_strlen($observation) > $limite;
             @endphp
-            <div class="mb-4 rounded-xl bg-white p-3 text-sm text-slate-700 border border-slate-200">
-                <p class="text-xs font-semibold text-slate-500">Observación de la Oficina de Becas</p>
+            <div class="mb-4 rounded-xl border p-3 text-sm text-slate-700 {{ $aspecto['observacion'] ?? 'border-slate-200 bg-white' }}">
+                <p class="text-xs font-semibold {{ $aspecto['observacion_titulo'] ?? 'text-slate-500' }}">Observación de la Oficina de Becas</p>
                 <p class="mt-1 whitespace-pre-line">{{ $sePuedeCortar ? \Illuminate\Support\Str::limit($observation, $limite) : $observation }}</p>
                 @if ($sePuedeCortar)
                     <a href="{{ $actionUrl }}" class="mt-1 inline-block text-xs font-medium text-brand-strong underline">Ver completa en el formulario</a>
