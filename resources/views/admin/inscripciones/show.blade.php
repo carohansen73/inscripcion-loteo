@@ -2,7 +2,7 @@
     Detalle de una inscripción en el panel de administración (solo lectura): becas pedidas, datos del alumno,
     estudios, familia con ingresos y su suma, documentos, historial año a año, familiares inscriptos, y la decisión de cada beca.
     La decisión de cada beca va al final, a propósito (se decide después de revisar todo).
-    Dónde tocar: cada bloque es una <section>; qué datos trae cada uno, en App\Services\DetalleAdminService.
+    Dónde tocar: cada bloque es una <section> con su número (x-admin.titulo-de-seccion) y el resumen lleva el avatar (x-admin.avatar); qué datos trae cada uno, en App\Services\DetalleAdminService.
     La ficha de una persona está en components/admin/persona.blade.php.
 --}}
 @use('App\Enums\DocumentStatus')
@@ -12,6 +12,7 @@
 
 @php
     $alumno = $inscripcion->applicant;
+    $n = 0; // número de cada tarjeta (se suma con @php($n++) antes de cada título: ver x-admin.titulo-de-seccion)
     $dinero = fn ($monto) => '$ '.number_format((float) $monto, 2, ',', '.');
     // La ficha es de UNA beca ($tipo): Estudio o Transporte se ven como dos inscripciones separadas.
     $rutaDelListado = $tipo === ScholarshipType::Transporte
@@ -55,12 +56,15 @@
     {{-- Resumen --}}
     <section class="mb-6 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="resumen">
         <div class="flex flex-wrap items-start justify-between gap-4">
-            <div>
-                <h2 id="resumen" class="text-lg font-semibold text-slate-800">{{ $alumno->full_name ?? 'Sin nombre cargado' }} <span class="text-sm font-normal text-slate-500">· {{ $tipo->label() }}</span></h2>
-                <p class="mt-1 text-sm text-slate-600">
-                    {{ $inscripcion->reference }} · Convocatoria {{ $inscripcion->call->year }} ·
-                    Enviada el {{ $inscripcion->submitted_at?->format('d/m/Y H:i') ?? '—' }}
-                </p>
+            <div class="flex items-center gap-4">
+                <x-admin.avatar :persona="$alumno" class="h-16 w-16 text-xl" />
+                <div>
+                    <h2 id="resumen" class="text-lg font-semibold text-slate-800">{{ $alumno->full_name ?? 'Sin nombre cargado' }} <span class="text-sm font-normal text-slate-500">· {{ $tipo->label() }}</span></h2>
+                    <p class="mt-1 text-sm text-slate-600">
+                        {{ $inscripcion->reference }} · Convocatoria {{ $inscripcion->call->year }} ·
+                        Enviada el {{ $inscripcion->submitted_at?->format('d/m/Y H:i') ?? '—' }}
+                    </p>
+                </div>
             </div>
             <ul class="flex flex-wrap gap-2" aria-label="Becas pedidas">
                 @foreach ($becas as $beca)
@@ -75,7 +79,7 @@
 
     {{-- Alumno --}}
     <section class="mb-6 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="alumno">
-        <h2 id="alumno" class="mb-4 text-base font-semibold text-slate-800">Alumno</h2>
+        @php($n++)<x-admin.titulo-de-seccion id="alumno" :numero="$n">Alumno</x-admin.titulo-de-seccion>
         <x-admin.persona :persona="$alumno" />
         {{-- Las fotos del DNI van junto a los datos, para compararlas de una vez. --}}
         <x-admin.dni :pedidos="$dniPorPersona->get($alumno->id, collect())" :inscripcion="$inscripcion" :tipo="$tipo" />
@@ -83,7 +87,7 @@
 
     {{-- Estudios y datos extra: solo lo que pide esta beca (Transporte: institución, carrera y valor del pasaje) --}}
     <section class="mb-6 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="estudios">
-        <h2 id="estudios" class="mb-4 text-base font-semibold text-slate-800">Estudios y datos adicionales</h2>
+        @php($n++)<x-admin.titulo-de-seccion id="estudios" :numero="$n">Estudios y datos adicionales</x-admin.titulo-de-seccion>
         <dl class="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
             <x-admin.dato etiqueta="Institución">{{ $inscripcion->institution?->name }}</x-admin.dato>
             <x-admin.dato etiqueta="Carrera o curso">{{ $inscripcion->career }}</x-admin.dato>
@@ -117,7 +121,7 @@
     {{-- Familia: madre y padre (con la suma de ingresos). Los hijos van en su propia tarjeta, más abajo. --}}
     @if ($familiares->isNotEmpty())
         <section class="mb-6 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="familia">
-            <h2 id="familia" class="mb-4 text-base font-semibold text-slate-800">Familia</h2>
+            @php($n++)<x-admin.titulo-de-seccion id="familia" :numero="$n">Familia</x-admin.titulo-de-seccion>
 
             {{-- Cada familiar es un desplegable (como los grupos de documentos): cerrado se ve quién es y si hay algo por
                  revisar; al tocarlo se abren sus datos y las fotos del DNI. Para que arranque abierto, agregar `open`. --}}
@@ -184,7 +188,7 @@
     {{-- Hijos: una tarjeta aparte, y dentro un desplegable por hijo, numerados ("Hijo 2 de 3") para ver cuántos son --}}
     @if ($hijos->isNotEmpty())
         <section class="mb-6 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="hijos">
-            <h2 id="hijos" class="mb-4 text-base font-semibold text-slate-800">Hijos del alumno ({{ $hijos->count() }})</h2>
+            @php($n++)<x-admin.titulo-de-seccion id="hijos" :numero="$n">Hijos del alumno ({{ $hijos->count() }})</x-admin.titulo-de-seccion>
 
             {{-- Cada hijo es un desplegable (igual que madre y padre): cerrado se ve "Hijo 2 de 3", su nombre y si hay algo por
                  revisar en su DNI; al tocarlo se abren sus datos y las fotos. Para que arranquen abiertos, agregar `open`. --}}
@@ -234,7 +238,7 @@
 
     {{-- Documentos: lo que se pide, separado en grupos (alumno, estudios, madre, padre, cada hijo, extra) para revisarlos de corrido --}}
     <section class="mb-6 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="documentos">
-        <h2 id="documentos" class="mb-1 text-base font-semibold text-slate-800">Documentos</h2>
+        @php($n++)<x-admin.titulo-de-seccion id="documentos" :numero="$n" class="mb-1">Documentos</x-admin.titulo-de-seccion>
         @php($sinRevisar = $documentos->filter(fn ($pedido) => $pedido->documento?->status === DocumentStatus::Pendiente)->count())
         <p class="mb-4 text-sm text-slate-600">
             {{ $sinRevisar === 0 ? 'No hay documentos sin revisar.' : ($sinRevisar === 1 ? '1 documento sin revisar.' : $sinRevisar.' documentos sin revisar.') }}
@@ -302,7 +306,7 @@
     {{-- Cuenta de cobro: sin el permiso `ver_cuentas` se ve solo cómo va (titular y últimos 4 dígitos); con el permiso, además, se revisa --}}
     @if ($cuenta !== null || $todasLasBecas->contains(fn ($beca) => $beca->status === ScholarshipStatus::Aprobada))
         <section id="cuenta" class="mb-6 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="cuenta-cobro">
-            <h2 id="cuenta-cobro" class="mb-3 text-base font-semibold text-slate-800">Cuenta de cobro</h2>
+            @php($n++)<x-admin.titulo-de-seccion id="cuenta-cobro" :numero="$n" class="mb-3">Cuenta de cobro</x-admin.titulo-de-seccion>
 
             @if ($errors->has('cuenta'))
                 <p role="alert" class="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{{ $errors->first('cuenta') }}</p>
@@ -353,7 +357,7 @@
          padre, o de sus hijos. Cada fila dice cuál es el vínculo. --}}
     @if ($familiaresInscriptos->isNotEmpty())
         <section class="mb-6 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="familiares-inscriptos">
-            <h2 id="familiares-inscriptos" class="mb-4 text-base font-semibold text-slate-800">Familiares inscriptos</h2>
+            @php($n++)<x-admin.titulo-de-seccion id="familiares-inscriptos" :numero="$n">Familiares inscriptos</x-admin.titulo-de-seccion>
             <ul class="space-y-2 text-sm">
                 @foreach ($familiaresInscriptos as $familiar)
                     @php($otra = $familiar['inscripcion'])
@@ -376,7 +380,7 @@
     {{-- Historial año a año --}}
     @if ($otrosAnios->isNotEmpty())
         <section class="mb-6 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="otros-anios">
-            <h2 id="otros-anios" class="mb-4 text-base font-semibold text-slate-800">Otras convocatorias del alumno</h2>
+            @php($n++)<x-admin.titulo-de-seccion id="otros-anios" :numero="$n">Otras convocatorias del alumno</x-admin.titulo-de-seccion>
             <ul class="space-y-2 text-sm">
                 @foreach ($otrosAnios as $otra)
                     <li class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-4 py-3">
@@ -402,7 +406,7 @@
 
         <section id="beca-{{ $beca->id }}" class="mb-6 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="decision-{{ $beca->id }}">
             <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-                <h2 id="decision-{{ $beca->id }}" class="text-base font-semibold text-slate-800">Decisión · {{ $beca->scholarship->name }}</h2>
+                @php($n++)<x-admin.titulo-de-seccion id="decision-{{ $beca->id }}" :numero="$n" class="">Decisión · {{ $beca->scholarship->name }}</x-admin.titulo-de-seccion>
                 <x-ui.badge :tone="$beca->status->tone()">{{ $beca->status->label() }}</x-ui.badge>
             </div>
 

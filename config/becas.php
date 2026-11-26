@@ -218,6 +218,18 @@ return [
         ],
     ],
 
+    // Ícono de cada paso del formulario (barra de progreso): clave del paso => archivo de resources/views/components/icons/.
+    // Los pasos están en AppServicesPasosService. Un paso sin ícono acá usa `circulo-punteado`.
+    'iconos_de_pasos' => [
+        'identidad' => 'usuario',
+        'estudios' => 'academic-cap',
+        'madre' => 'usuarios',
+        'padre' => 'usuarios',
+        'progenitor' => 'usuarios',
+        'extra' => 'informacion',
+        'revisar' => 'check-circle',
+    ],
+
     // Cuántos caracteres de la observación de la Oficina de Becas se ven en la tarjeta cuando el botón lleva al
     // formulario (ahí se lee completa). Si no hay formulario adonde ir, se muestra entera.
     'observacion_en_tarjeta' => 80,

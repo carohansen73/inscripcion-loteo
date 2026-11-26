@@ -198,10 +198,9 @@ class UiComponentsTest extends TestCase
                 ->assertSee($fila['observacion_titulo'], false);
         }
 
-        // Incompleta: borde, fondo y título en naranja.
-        $this->blade('<x-ui.scholarship-card tag="Todos" title="Beca" description="Subsidio" observation="Falta algo" :aspecto="$aspecto" />', ['aspecto' => ScholarshipStatus::aspecto(ScholarshipStatus::Incompleta)])
-            ->assertSee('border-orange-500 bg-orange-50', false)
-            ->assertSee('text-orange-600', false);
+        // Incompleta: borde, fondo y título en naranja (los valores exactos salen de la config).
+        $this->assertStringContainsString('orange', config('becas.aspecto_por_estado.incompleta.observacion'));
+        $this->assertStringContainsString('orange', config('becas.aspecto_por_estado.incompleta.observacion_titulo'));
     }
 
     public function test_la_etiqueta_del_tipo_de_beca_es_siempre_del_mismo_color(): void

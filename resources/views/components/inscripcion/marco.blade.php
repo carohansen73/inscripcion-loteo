@@ -47,16 +47,34 @@
             <div class="h-2 rounded-full bg-brand" style="width: {{ $porcentaje }}%"></div>
         </div>
 
-        <ol class="mt-3 hidden gap-x-4 gap-y-1 text-xs text-slate-500 sm:flex sm:flex-wrap">
+        {{-- Cada paso: un ícono en un círculo y debajo su nombre (el nombre se oculta en pantallas muy chicas).
+             Círculo: violeta el paso actual, verde los completos, gris el resto. Los íconos salen de config/becas.php → iconos_de_pasos. --}}
+        <ol class="mt-4 flex items-start justify-between gap-1">
             @foreach ($marco['pasos'] as $paso)
-                <li @class(['font-semibold text-brand' => $loop->iteration === $marco['numero']])>
-                    @if ($paso->url && $loop->iteration !== $marco['numero'])
-                        <a href="{{ $paso->url }}" class="hover:text-brand">{{ $loop->iteration }}. {{ $paso->titulo }}</a>
-                    @else
-                        {{ $loop->iteration }}. {{ $paso->titulo }}
+                @php
+                    $esActual = $loop->iteration === $marco['numero'];
+                    $estaCompleto = in_array($paso->clave, $marco['completos'], true);
+                    $colorCirculo = $esActual ? 'bg-brand text-white' : ($estaCompleto ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-100 text-slate-400');
+                    $icono = config('becas.iconos_de_pasos.'.$paso->clave, 'circulo-punteado');
+                @endphp
+                <li class="flex min-w-0 flex-1 flex-col items-center gap-1.5 text-center">
+                    @if ($paso->url && ! $esActual)
+                        <a href="{{ $paso->url }}" class="group flex flex-col items-center gap-1.5">
                     @endif
-                    @if (in_array($paso->clave, $marco['completos'], true))
-                        <span class="text-green-700" aria-hidden="true">✓</span><span class="sr-only">(completo)</span>
+                    <span class="relative grid h-10 w-10 place-items-center rounded-full transition {{ $colorCirculo }}">
+                        <x-dynamic-component :component="'icons.'.$icono" class="h-5 w-5" />
+                        @if ($estaCompleto)
+                            {{-- Tilde chica arriba a la derecha del círculo. --}}
+                            <span class="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-emerald-500 text-[10px] leading-none text-white" aria-hidden="true">✓</span>
+                            <span class="sr-only">(completo)</span>
+                        @endif
+                    </span>
+                    <span @class(['hidden text-xs sm:block', 'font-semibold text-brand' => $esActual, 'font-medium text-slate-500' => ! $esActual, 'group-hover:text-brand' => $paso->url && ! $esActual])>{{ $paso->titulo }}</span>
+                    @if (! $esActual)
+                        <span class="sr-only sm:hidden">{{ $paso->titulo }}</span>
+                    @endif
+                    @if ($paso->url && ! $esActual)
+                        </a>
                     @endif
                 </li>
             @endforeach

@@ -124,7 +124,7 @@ Todas las pantallas de paso van dentro del mismo marco:
 | Qué | Dónde |
 |---|---|
 | Qué pasos tiene cada beca y a dónde lleva "Guardar y continuar" | `app/Services/PasosService.php` (`PASOS_ESTUDIO`, `PASOS_TRANSPORTE`, `$rutasDePasos`) |
-| Cómo se ve la barra de progreso y los "Darme de baja" (el marco son dos cards sobre fondo gris: progreso y pasos, y el paso con su formulario) | `resources/views/components/inscripcion/marco.blade.php` |
+| Cómo se ve la barra de progreso y los "Darme de baja" (cada paso es un ícono en un círculo con su nombre abajo; los íconos salen de `config/becas.php` → `iconos_de_pasos`, clave del paso => archivo de `components/icons/`; paso nuevo = agregar su clave ahí) (el marco son dos cards sobre fondo gris: progreso y pasos, y el paso con su formulario) | `resources/views/components/inscripcion/marco.blade.php` |
 | Botón "Guardar y continuar" | `resources/views/components/inscripcion/botones.blade.php` (los maneja el JS del paso) |
 | Pedir confirmación antes de la baja | `resources/js/lib/confirmar.js` (formularios con `data-confirmar`) |
 
@@ -277,7 +277,7 @@ Cualquier acción del panel avisa en una **ventana al centro** (con el fondo bor
 | Quiero cambiar... | Dónde |
 |---|---|
 | Qué datos trae cada bloque (becas, familia, ingresos, familiares inscriptos, otros años, historial) | `app/Services/DetalleAdminService.php` (un método por bloque) |
-| Cómo se ve la pantalla | `resources/views/admin/inscripciones/show.blade.php` (una `<section>` por bloque) |
+| Cómo se ve la pantalla | `resources/views/admin/inscripciones/show.blade.php` (una `<section>` por bloque; cada título lleva un círculo con su número seguido: `x-admin.titulo-de-seccion` con `@php($n++)` antes y `:numero="$n"`, y el resumen un avatar con las iniciales: `x-admin.avatar`) |
 | **Los grupos de documentos** (estudios, madre, padre, información extra; sin el DNI, que va con cada persona): a cuál va cada uno, el orden y los contadores | `DetalleAdminService::agruparDocumentos` y `grupoDe` |
 | Una fila de documento (estado, archivo, botones de aprobar y rechazar) | `resources/views/admin/inscripciones/_documento.blade.php` |
 | Qué datos de una persona se muestran | `resources/views/components/admin/persona.blade.php` (`<x-admin.dato>` por dato) |
@@ -495,6 +495,7 @@ Migración nueva → `$fillable` del modelo → `FormRequest` (validación) → 
   - *Cambiar otra pieza (el botón, por ejemplo):* agregar la clave en **todas** las filas y usar `$aspecto['clave']` en `ui/scholarship-card.blade.php`. No hace falta tocar PHP.
   - *Un ícono nuevo:* un archivo en `resources/views/components/icons/` (svg con `fill="currentColor"` y `{{ $attributes }}`, como los que hay) y su nombre en `icono`.
   - Las clases van **completas** (`bg-sky-50`): Tailwind no detecta las armadas con variables. Después de cambiarlas, `npm run build`.
+- **El cursor de manito** (Tailwind 4 ya no lo pone solo en los botones) se define una vez en `resources/css/app.css`, en una regla `@layer base` para botones, `role="button"`, `<summary>`, selects, casillas y archivos; los deshabilitados muestran el cursor de "no permitido". Para un elemento clickeable que no sea ninguno de esos (ej. un `<div onclick>` sin `role="button"`), agregarle `cursor-pointer`.
 - **La ilustración de la tarjeta es un SVG por beca (y uno para el seguimiento), el mismo en todos los estados**: `resources/views/components/ilustraciones/{clave}.blade.php`, donde `{clave}` es la de `cards` (`study`, `transport`, `follow_up`). `HomeCard::ilustracion()` lo elige. El estado solo cambia **cómo se ve**: la pieza `ilustracion` de `aspecto_por_estado` lleva clases de filtro de Tailwind (hoy `grayscale-[60%] opacity-80` en `sin_iniciar`; en los demás, vacío). Para una beca nueva: un archivo con el SVG (con `viewBox`, `preserveAspectRatio="xMidYMid slice"` y `{{ $attributes }}` en la etiqueta `<svg>`, sin `class`: el tamaño lo pone la tarjeta) y **un `id` de degradé que no se repita en la página** (por ejemplo `g-{clave}`).
 - **La observación de la Oficina de Becas en la tarjeta** (el cuadro cambia de color con el estado: piezas `observacion` y `observacion_titulo` de `aspecto_por_estado`; hoy naranja en incompleta) se corta en `config/becas.php` → `observacion_en_tarjeta` caracteres (con "Ver completa en el formulario") **solo cuando el botón de la tarjeta lleva al formulario**, que la muestra completa (`marco.blade.php`, hoy solo en "incompleta"). En los estados sin formulario adonde ir (rechazada, aprobada) se muestra entera: no hay otro lugar donde leerla. Test: `UiComponentsTest::test_la_observacion_se_corta_en_la_tarjeta_solo_si_el_formulario_la_muestra_completa`.
 - El `tone` de `config/becas.php` → `cards` es solo el color de reserva del borde cuando la tarjeta no recibe `aspecto`. La tarjeta ya no lleva el ícono grande de fondo, y la etiqueta es siempre del mismo color.

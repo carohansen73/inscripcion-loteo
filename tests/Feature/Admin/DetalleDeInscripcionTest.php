@@ -174,6 +174,21 @@ class DetalleDeInscripcionTest extends TestCase
             ->assertSee('En revisión');
     }
 
+    public function test_cada_tarjeta_lleva_su_numero_seguido_y_el_resumen_el_avatar_del_alumno(): void
+    {
+        $inscripcion = $this->inscripcion(persona: ['first_name' => 'Lucía', 'last_name' => 'Gómez']);
+
+        $html = $this->ver($inscripcion)->assertOk()->getContent();
+
+        // Avatar con las iniciales del alumno.
+        $this->assertStringContainsString('>LG</span>', $html);
+
+        // Las tarjetas se numeran 1, 2, 3... sin saltos, aunque algunas no aparezcan.
+        preg_match_all('#rounded-full bg-brand-strong[^>]*>(\d+)</span>#', $html, $numeros);
+        $this->assertNotEmpty($numeros[1]);
+        $this->assertSame(range(1, count($numeros[1])), array_map('intval', $numeros[1]));
+    }
+
     public function test_el_listado_enlaza_al_detalle(): void
     {
         $inscripcion = $this->inscripcion();

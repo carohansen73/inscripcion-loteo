@@ -129,3 +129,24 @@
     border-color: var(--color-gray-200, currentcolor);
   }
 }
+
+/*
+  Tailwind 4 dejó de poner la manito (cursor: pointer) en los botones.
+  Lo agrego a todo lo q no esté deshabilitado.
+*/
+@layer base {
+  button:not(:disabled),
+  [role='button']:not(:disabled),
+  summary,
+  select:not(:disabled),
+  input:is([type='checkbox'], [type='radio'], [type='file'], [type='submit'], [type='button']):not(:disabled),
+  label:has(input:is([type='checkbox'], [type='radio'])) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [role='button'][aria-disabled='true'],
+  input:disabled {
+    cursor: not-allowed;
+  }
+}

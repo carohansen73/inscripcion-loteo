@@ -314,6 +314,22 @@ class EnvioTest extends TestCase
             ->assertSee('(completo)');
     }
 
+    public function test_cada_paso_de_la_barra_tiene_un_icono_que_existe(): void
+    {
+        $this->pedirBeca('study');
+
+        // Todos los pasos de Estudio y de Transporte tienen ícono en config/becas.php y el archivo existe.
+        foreach (['identidad', 'estudios', 'madre', 'padre', 'progenitor', 'extra', 'revisar'] as $clave) {
+            $icono = config('becas.iconos_de_pasos.'.$clave);
+            $this->assertNotEmpty($icono, "Falta el ícono del paso {$clave}");
+            $this->assertTrue(view()->exists('components.icons.'.$icono), "No existe el ícono {$icono}");
+        }
+
+        $this->actingAs($this->usuario)->get(route('inscripcion.identidad'))
+            ->assertSee('rounded-full', false)
+            ->assertSee('Revisar y enviar');
+    }
+
     /* ---------------------------------- Envío ---------------------------------- */
 
     public function test_enviar_requiere_sesion(): void
