@@ -20,6 +20,7 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        <x-favicon />
         <title>{{ $titulo }} — {{ config('app.name') }}</title>
 
         {{-- Si todavía no se compilaron los estilos (npm run build), la pantalla igual se muestra, sin diseño. --}}

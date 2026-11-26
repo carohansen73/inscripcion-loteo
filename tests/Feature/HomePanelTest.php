@@ -47,6 +47,15 @@ class HomePanelTest extends TestCase
             ->assertSee('¿Necesitás ayuda?');
     }
 
+    public function test_las_pantallas_enlazan_el_favicon(): void
+    {
+        $this->assertFileExists(public_path('logo.svg'));
+
+        $this->get('/')->assertSee('<link rel="icon" href="'.asset('logo.svg').'" type="image/svg+xml">', false);
+        $this->get('/login')->assertSee('rel="icon"', false);
+        $this->get('/pagina-que-no-existe')->assertNotFound()->assertSee('rel="icon"', false);
+    }
+
     public function test_la_home_no_muestra_las_becas_inactivas(): void
     {
         $this->transport->update(['is_active' => false]);
