@@ -302,15 +302,14 @@ En el detalle de la inscripción (sección "Historial de becas") se ve, de la m�
 |---|---|
 | Qué columnas tiene la fila o de dónde sale cada dato | `app/Services/HistorialDelAlumnoService.php` (`filasDelSitioViejo`, `filasDelSitioNuevo`) y `app/Support/FilaDelHistorial.php` |
 | Cómo se ve la tabla | `resources/views/admin/inscripciones/show.blade.php` (sección "Historial de becas") |
-| Cómo se importó el sitio viejo (qué año tiene cada tanda, qué se guarda de respaldo) | `app/Services/ImportacionDelHistorialService.php` y el comando `becas:importar-historial` |
 | Quién lo ve | el mismo permiso que el detalle (`ver_inscripciones`); el alumno nunca lo ve |
 
 - El enlace con una persona es el **DNI** (`people.document_number` = `scholarship_history.document_number`). No hace falta chequear la fecha de nacimiento porque solo lo ven administradores.
 - `year` es el año en que se **cobra** la beca. La convocatoria nueva tiene que cargarse con ese mismo criterio (la de 2027 es la que se cobra en 2027), así las filas viejas y nuevas quedan en el mismo eje.
-- En el sitio viejo, `created_at` **no sirve** para saber el año (al renovar se copiaba el de la inscripción anterior). Las tandas de `inscriptions_bkp` se distinguen por `id` (constantes de `ImportacionDelHistorialService`).
+- **La importación del sitio viejo ya se hizo (1/12/2026) y su código se borró** (un comando, un servicio y su test), porque era de uso único y no tiene más sentido mantenerlo. La tabla quedó cargada con 1.891 filas (1.022 personas) y en el servidor se cargó por SQL (phpMyAdmin). Si algún día hubiera que repetirla con otro dump, hay que escribirla de nuevo con estas reglas: se leían solo las `Aceptada` de `inscriptions_bkp`, `inscriptions` y `transport_inscriptions`; la clave era (DNI, año, tipo) y si se repetía se quedaba la fila con `updated_at` más nuevo.
+- En el sitio viejo, `created_at` **no sirve** para saber el año (al renovar se copiaba el de la inscripción anterior). El año de cobro salía del `id` de `inscriptions_bkp`: del 1 al 375 es 2023, del 376 al 1216 es 2024 y de ahí en adelante es 2025; lo vigente (`inscriptions` y `transport_inscriptions`) es 2026.
 - `backup` (JSON) guarda trabajo e ingresos del alumno, la madre y el padre, y la vivienda. No se muestra en pantalla: es solo respaldo. Si se quisiera mostrar, leerlo desde `ScholarshipHistory::$backup`.
-- Para repetir la importación (por ejemplo con un dump más nuevo): `php artisan becas:importar-historial <base_vieja> --simular` y después sin `--simular`. No duplica: pisa por (DNI, año, tipo).
-- Tests: `tests/Feature/ImportacionDelHistorialTest.php` (crea una base chica `..._test_vieja`) y los del historial en `tests/Feature/Admin/DetalleDeInscripcionTest.php`.
+- Tests: los del historial están en `tests/Feature/Admin/DetalleDeInscripcionTest.php` (usan `ScholarshipHistory::factory()`).
 
 ### Revisar documentos (aprobar o rechazar)
 | Quiero cambiar... | Dónde |

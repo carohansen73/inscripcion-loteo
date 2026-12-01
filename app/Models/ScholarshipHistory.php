@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Una beca aprobada en el sitio viejo (2023 a 2026): quién, en qué año la cobró, de qué tipo y qué estudiaba.
- * Se importa una sola vez (`becas:importar-historial`) y solo se lee: se muestra a los administradores en el detalle
+ * Se importó una sola vez desde el sitio viejo (el código de esa importación ya se borró) y solo se lee: se muestra a los administradores en el detalle
  * de la inscripción (`HistorialDelAlumnoService`). No tiene relación con `people`: se busca por DNI.
  */
 class ScholarshipHistory extends Model
