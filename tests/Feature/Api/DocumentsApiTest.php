@@ -367,7 +367,11 @@ class DocumentsApiTest extends TestCase
         $this->assertSame($this->usuario->id, $documento->uploaded_by);
         $this->assertSame($this->usuario->person->id, $documento->person_id);
         $this->assertNull($documento->inscription_id, 'El DNI es permanente.');
-        $this->assertMatchesRegularExpression('#^documentos/[0-9a-f-]{36}\.pdf$#', $documento->path);
+        // Carpeta por convocatoria y alumno (ID de la persona, no el DNI, que se puede corregir).
+        $inscripcion = app(InscriptionService::class)->currentFor($this->usuario);
+        $carpeta = 'documentos/'.$inscripcion->call->year.'/'.$this->usuario->person->id;
+        $this->assertMatchesRegularExpression('#^'.preg_quote($carpeta, '#').'/[0-9a-f-]{36}\.pdf$#', $documento->path);
+        $this->assertStringNotContainsString((string) $this->usuario->person->document_number, $documento->path);
         Storage::disk('local')->assertExists($documento->path);
     }
 

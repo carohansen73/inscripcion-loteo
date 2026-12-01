@@ -20,6 +20,7 @@ use App\Models\InscriptionScholarship;
 use App\Models\Institution;
 use App\Models\Person;
 use App\Models\Scholarship;
+use App\Models\ScholarshipHistory;
 use App\Models\User;
 use App\Services\DetalleAdminService;
 use Database\Seeders\DocumentRequirementSeeder;
@@ -300,18 +301,80 @@ class DetalleDeInscripcionTest extends TestCase
         $this->ver($inscripcion)->assertOk()->assertDontSee('Familiares inscriptos')->assertDontSee('Hermano');
     }
 
-    public function test_muestra_las_otras_convocatorias_del_mismo_alumno(): void
+    public function test_muestra_en_el_historial_las_otras_convocatorias_del_mismo_alumno(): void
     {
         $alumno = Person::factory()->complete()->create();
         $inscripcion = $this->inscripcion(alumno: $alumno);
-        $anterior = $this->inscripcion(ScholarshipStatus::Aprobada, alumno: $alumno, convocatoria: Call::factory()->create(['year' => 2021]));
-        $borrador = $this->inscripcion(ScholarshipStatus::Borrador, alumno: $alumno, convocatoria: Call::factory()->create(['year' => 2022]));
+        $anterior = $this->inscripcion(
+            ScholarshipStatus::Aprobada,
+            datos: ['career' => 'Carrera de la convocatoria 2021'],
+            alumno: $alumno,
+            convocatoria: Call::factory()->create(['year' => 2021]),
+        );
+        $borrador = $this->inscripcion(
+            ScholarshipStatus::Borrador,
+            datos: ['career' => 'Carrera del borrador 2022'],
+            alumno: $alumno,
+            convocatoria: Call::factory()->create(['year' => 2022]),
+        );
 
         $this->ver($inscripcion)->assertOk()
-            ->assertSee('Otras convocatorias del alumno')
-            ->assertSee('2021 · '.$anterior->reference)
+            ->assertSee('Historial de becas')
+            ->assertSee('Carrera de la convocatoria 2021')
+            ->assertSee('Beca aprobada en:')
             ->assertSee(route('admin.inscripciones.ver', $anterior), false)
-            ->assertDontSee($borrador->reference);
+            ->assertDontSee($borrador->career);
+    }
+
+    public function test_el_historial_trae_las_becas_aprobadas_del_sitio_viejo_buscadas_por_dni(): void
+    {
+        $alumno = Person::factory()->complete()->create();
+        $inscripcion = $this->inscripcion(alumno: $alumno);
+
+        ScholarshipHistory::factory()->create([
+            'document_number' => $alumno->document_number,
+            'year' => 2023,
+            'career' => 'Contador Público',
+            'institution' => 'UNICEN',
+        ]);
+        ScholarshipHistory::factory()->create([
+            'document_number' => $alumno->document_number,
+            'year' => 2025,
+            'type' => ScholarshipType::Transporte,
+            'career' => 'Tecnicatura en Turismo',
+            'ticket_price' => '$8.000',
+        ]);
+        ScholarshipHistory::factory()->create(['career' => 'Carrera de otra persona']);
+
+        $this->ver($inscripcion)->assertOk()
+            ->assertSee('Historial de becas')
+            ->assertSee('Beca aprobada en:')
+            ->assertSeeInOrder(['Tecnicatura en Turismo', 'Contador Público'])
+            ->assertSee('UNICEN')
+            ->assertSee('Boleto: $8.000')
+            ->assertSee('Sitio anterior')
+            ->assertDontSee('Carrera de otra persona');
+    }
+
+    public function test_el_historial_mezcla_el_sitio_viejo_con_este_sitio_de_la_mas_nueva_a_la_mas_vieja(): void
+    {
+        $alumno = Person::factory()->complete()->create();
+        $inscripcion = $this->inscripcion(alumno: $alumno);
+
+        ScholarshipHistory::factory()->create(['document_number' => $alumno->document_number, 'year' => 2024, 'career' => 'Carrera del 2024']);
+        $this->inscripcion(
+            ScholarshipStatus::Rechazada,
+            datos: ['career' => 'Carrera del 2025'],
+            alumno: $alumno,
+            convocatoria: Call::factory()->create(['year' => 2025]),
+        );
+
+        $this->ver($inscripcion)->assertOk()->assertSeeInOrder(['Carrera del 2025', 'Carrera del 2024']);
+    }
+
+    public function test_sin_historial_no_aparece_la_seccion(): void
+    {
+        $this->ver($this->inscripcion())->assertOk()->assertDontSee('Historial de becas');
     }
 
     public function test_la_ficha_no_muestra_el_historial_de_cambios_ni_quien_actuo(): void

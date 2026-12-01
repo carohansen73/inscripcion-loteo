@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\DocumentType;
+use App\Models\Inscription;
 use finfo;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -18,12 +19,14 @@ use Throwable;
  *
  *  - El formato se decide por el CONTENIDO real del archivo, no por la extensión ni por lo que
  *    diga el navegador (un .exe renombrado a .pdf no pasa).
- *  - Se guarda en un disco privado, con nombre al azar (sin datos personales en el nombre).
+ *  - Se guarda en un disco privado, con nombre al azar (sin datos personales en el nombre), dentro de una carpeta por
+ *    convocatoria y alumno: `documentos/{año}/{id de la persona}/` (ver `carpetaDe`). Es el ID interno, no el DNI,
+ *    porque el DNI se puede corregir y el ID no cambia nunca.
  *  - Las fotos se achican y se vuelven a codificar como JPEG: así no ocupan de más y se pierden
  *    los datos EXIF (ubicación, cámara). Los PDF se guardan tal cual.
  *
  * Dónde tocar:
- *  - Tamaños, calidad y disco: config/becas.php (clave `documentos`).
+ *  - Tamaños, calidad, disco y carpeta base: config/becas.php (clave `documentos`). Cómo se arman las subcarpetas: `carpetaDe`.
  *  - Formatos permitidos y tope de los PDF de cada documento: tabla `document_types`.
  *  - Qué formatos se entienden: FORMATOS.
  */
@@ -42,11 +45,12 @@ class ArchivoSeguroService
      *
      * @param  int|null  $ladoMaxFoto  lado mayor (px) al que se achican las fotos de este archivo; si no se pasa,
      *                                 el de `config/becas.php` (`documentos.foto_lado_max`)
+     * @param  string  $subcarpeta  dónde va dentro de la carpeta base (ver `carpetaDe`); vacío = directo en la base
      * @return array{disk: string, path: string, mime: string, size_kb: int}
      *
      * @throws ValidationException con el error en el campo `archivo`
      */
-    public function guardar(UploadedFile $archivo, DocumentType $tipo, ?int $ladoMaxFoto = null): array
+    public function guardar(UploadedFile $archivo, DocumentType $tipo, ?int $ladoMaxFoto = null, string $subcarpeta = ''): array
     {
         $ruta = $archivo->getRealPath();
 
@@ -61,14 +65,14 @@ class ArchivoSeguroService
         }
 
         return $mime === 'application/pdf'
-            ? $this->guardarPdf($archivo, $tipo)
-            : $this->guardarFoto($ruta, $tipo, $ladoMaxFoto);
+            ? $this->guardarPdf($archivo, $tipo, $subcarpeta)
+            : $this->guardarFoto($ruta, $tipo, $ladoMaxFoto, $subcarpeta);
     }
 
     /**
      * @return array{disk: string, path: string, mime: string, size_kb: int}
      */
-    private function guardarPdf(UploadedFile $archivo, DocumentType $tipo): array
+    private function guardarPdf(UploadedFile $archivo, DocumentType $tipo, string $subcarpeta): array
     {
         $tamanioKb = (int) ceil($archivo->getSize() / 1024);
 
@@ -77,9 +81,10 @@ class ArchivoSeguroService
         }
 
         $disco = $this->disco();
-        $ruta = $this->carpeta().'/'.Str::uuid().'.pdf';
+        $carpeta = $this->carpeta($subcarpeta);
+        $ruta = $carpeta.'/'.Str::uuid().'.pdf';
 
-        Storage::disk($disco)->putFileAs($this->carpeta(), $archivo, basename($ruta));
+        Storage::disk($disco)->putFileAs($carpeta, $archivo, basename($ruta));
 
         return ['disk' => $disco, 'path' => $ruta, 'mime' => 'application/pdf', 'size_kb' => $tamanioKb];
     }
@@ -87,7 +92,7 @@ class ArchivoSeguroService
     /**
      * @return array{disk: string, path: string, mime: string, size_kb: int}
      */
-    private function guardarFoto(string $rutaTemporal, DocumentType $tipo, ?int $ladoMaxFoto): array
+    private function guardarFoto(string $rutaTemporal, DocumentType $tipo, ?int $ladoMaxFoto, string $subcarpeta): array
     {
         $tamanioKb = (int) ceil(filesize($rutaTemporal) / 1024);
         $maximoKb = (int) config('becas.documentos.foto_max_kb');
@@ -116,7 +121,7 @@ class ArchivoSeguroService
         }
 
         $disco = $this->disco();
-        $ruta = $this->carpeta().'/'.Str::uuid().'.jpg';
+        $ruta = $this->carpeta($subcarpeta).'/'.Str::uuid().'.jpg';
 
         Storage::disk($disco)->put($ruta, $contenido);
 
@@ -169,9 +174,18 @@ class ArchivoSeguroService
         return (string) config('becas.documentos.disco');
     }
 
-    private function carpeta(): string
+    /**
+     * La subcarpeta de los archivos de una inscripción: `{año de la convocatoria}/{id de la persona alumna}`.
+     * Lo llaman quienes guardan archivos (documentos y cuenta de cobro) para pasarla a `guardar`.
+     */
+    public static function carpetaDe(Inscription $inscripcion): string
     {
-        return (string) config('becas.documentos.carpeta');
+        return $inscripcion->call->year.'/'.$inscripcion->applicant_person_id;
+    }
+
+    private function carpeta(string $subcarpeta): string
+    {
+        return trim(config('becas.documentos.carpeta').'/'.$subcarpeta, '/');
     }
 
     private function rechazar(string $mensaje): never

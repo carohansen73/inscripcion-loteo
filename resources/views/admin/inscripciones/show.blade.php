@@ -1,6 +1,6 @@
 {{--
     Detalle de una inscripción en el panel de administración (solo lectura): becas pedidas, datos del alumno,
-    estudios, familia con ingresos y su suma, documentos, historial año a año, familiares inscriptos, y la decisión de cada beca.
+    estudios, familia con ingresos y su suma, documentos, historial de becas (años anteriores), familiares inscriptos, y la decisión de cada beca.
     La decisión de cada beca va al final, a propósito (se decide después de revisar todo).
     Dónde tocar: cada bloque es una <section> con su número (x-admin.titulo-de-seccion) y el resumen lleva el avatar (x-admin.avatar); qué datos trae cada uno, en App\Services\DetalleAdminService.
     La ficha de una persona está en components/admin/persona.blade.php.
@@ -377,22 +377,61 @@
         </section>
     @endif
 
-    {{-- Historial año a año --}}
-    @if ($otrosAnios->isNotEmpty())
-        <section class="mb-6 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="otros-anios">
-            @php($n++)<x-admin.titulo-de-seccion id="otros-anios" :numero="$n">Otras convocatorias del alumno</x-admin.titulo-de-seccion>
-            <ul class="space-y-2 text-sm">
-                @foreach ($otrosAnios as $otra)
-                    <li class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-4 py-3">
-                        <a href="{{ \App\Services\DetalleAdminService::url($otra, $tipo) }}" class="font-medium text-brand-strong hover:underline">{{ $otra->call->year }} · {{ $otra->reference }}</a>
-                        <span class="flex flex-wrap gap-2">
-                            @foreach ($otra->scholarships as $beca)
-                                <x-ui.badge :tone="$beca->status->tone()">{{ $beca->scholarship->name }}: {{ $beca->status->label() }}</x-ui.badge>
-                            @endforeach
-                        </span>
-                    </li>
-                @endforeach
-            </ul>
+    {{-- Historial de becas: lo que cobró en años anteriores (sitio viejo + otras convocatorias de este sitio), de la más
+         nueva a la más vieja. La primera fila (la última beca) va resaltada. Qué trae cada fila: HistorialDelAlumnoService. --}}
+    @if ($historial->isNotEmpty())
+        <section class="mb-6 rounded-2xl bg-white p-6 shadow-sm" aria-labelledby="historial-de-becas">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+                @php($n++)<x-admin.titulo-de-seccion id="historial-de-becas" :numero="$n" class="">Historial de becas</x-admin.titulo-de-seccion>
+                @if (count($aniosConBecaAprobada) > 0)
+                    <p class="text-sm text-slate-600">Beca aprobada en: <span class="font-medium text-slate-900">{{ implode(', ', $aniosConBecaAprobada) }}</span></p>
+                @endif
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="min-w-full text-left text-sm">
+                    <thead class="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+                        <tr>
+                            <th scope="col" class="px-3 py-2 font-medium">Año</th>
+                            <th scope="col" class="px-3 py-2 font-medium">Beca</th>
+                            <th scope="col" class="px-3 py-2 font-medium">Carrera</th>
+                            <th scope="col" class="px-3 py-2 font-medium">Cursaba</th>
+                            <th scope="col" class="px-3 py-2 font-medium">Institución</th>
+                            <th scope="col" class="px-3 py-2 font-medium">Ciudad</th>
+                            <th scope="col" class="px-3 py-2 font-medium">Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach ($historial as $fila)
+                            <tr @class(['bg-slate-50 font-medium' => $loop->first])>
+                                <td class="px-3 py-2">
+                                    @if ($fila->url)
+                                        <a href="{{ $fila->url }}" class="text-brand-strong hover:underline">{{ $fila->anio }}</a>
+                                    @else
+                                        {{ $fila->anio }}
+                                    @endif
+                                </td>
+                                <td class="px-3 py-2">
+                                    {{ $fila->tipo === ScholarshipType::Estudio ? 'Estudio' : 'Transporte' }}
+                                    @if ($fila->boleto)
+                                        <span class="block text-xs font-normal text-slate-500">Boleto: {{ $fila->boleto }}</span>
+                                    @endif
+                                </td>
+                                <td class="px-3 py-2">{{ $fila->carrera ?? '—' }}</td>
+                                <td class="px-3 py-2">{{ $fila->anioDeCursada ?? '—' }}</td>
+                                <td class="px-3 py-2">{{ $fila->institucion ?? '—' }}</td>
+                                <td class="px-3 py-2">{{ $fila->ciudad ?? '—' }}</td>
+                                <td class="px-3 py-2">
+                                    <x-ui.badge :tone="$fila->estado->tone()">{{ $fila->estado->label() }}</x-ui.badge>
+                                    @if ($fila->esDelSitioViejo)
+                                        <span class="block text-xs font-normal text-slate-500">Sitio anterior</span>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
         </section>
     @endif
 

@@ -177,7 +177,7 @@ class CuentaDeCobroService
         $tipo = DocumentType::where('code', self::CODIGO_IMAGEN)->firstOrFail();
 
         try {
-            $guardado = $this->archivos->guardar($imagen, $tipo, (int) config('becas.cuenta.imagen_lado_max'));
+            $guardado = $this->archivos->guardar($imagen, $tipo, (int) config('becas.cuenta.imagen_lado_max'), ArchivoSeguroService::carpetaDe($inscripcion));
         } catch (ValidationException $error) {
             // ArchivoSeguroService informa el error en `archivo`; en esta pantalla el campo se llama `imagen`.
             throw ValidationException::withMessages(['imagen' => $error->errors()['archivo'] ?? $error->errors()]);

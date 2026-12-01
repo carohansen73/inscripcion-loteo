@@ -194,7 +194,7 @@ class DocumentosService
             throw ValidationException::withMessages(['clave' => 'Este documento ya fue aprobado y no se puede reemplazar.']);
         }
 
-        $guardado = $this->archivos->guardar($archivo, $pedido->tipo);
+        $guardado = $this->archivos->guardar($archivo, $pedido->tipo, subcarpeta: ArchivoSeguroService::carpetaDe($inscripcion));
 
         try {
             $nuevo = DB::transaction(function () use ($inscripcion, $actor, $pedido, $archivo, $guardado) {

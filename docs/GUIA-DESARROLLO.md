@@ -210,7 +210,7 @@ Cómo funciona: el JavaScript manda **la lista completa** y el servidor deja gua
 | Quién puede ver un archivo | `DocumentosService::puedeVer` (el dueño) y `puedeVerComoAdministrador` (permiso `ver_inscripciones`, solo inscripciones ya enviadas) |
 
 - El formato se decide por el contenido real del archivo. Las fotos se guardan como JPEG de hasta 1600 px y sin datos EXIF; los PDF, tal cual.
-- Los archivos van al disco privado con nombre al azar y se sirven solo por `/documentos/{id}`, a su dueño y a los administradores con permiso (nunca los de un borrador).
+- Los archivos van al disco privado con nombre al azar, ordenados en `storage/app/private/documentos/{año de la convocatoria}/{id de la persona alumna}/` (`ArchivoSeguroService::carpetaDe`; es el ID interno y no el DNI, porque el DNI se puede corregir; si se corrige, la carpeta no se renombra: cada documento guarda su ruta completa) y se sirven solo por `/documentos/{id}`, a su dueño y a los administradores con permiso (nunca los de un borrador).
 - **Los documentos permanentes son de la persona, no de su rol:** quien figura como madre o padre en la inscripción de un hijo y después se inscribe él, no vuelve a subir su DNI (se busca por persona y tipo, sin mirar con qué rol se subió: `DocumentosService::vigenteDe`). La única excepción es el comprobante de ausencia, que queda a nombre del alumno y se distingue por familiar (madre o padre). Test: `DocumentsApiTest`.
 - Subir de nuevo reemplaza: se borran el registro y el archivo anterior (no quedan huérfanos). Sacar un documento también borra su archivo.
 - En pantalla: `<x-inscripcion.documentos paso="..." />` (dentro del formulario del paso, antes del botón) y `resources/js/lib/documentos.js`. Elegir un archivo no lo sube: se sube al tocar "Guardar y continuar", después de guardar los datos. Para sumar documentos a un paso nuevo: poner el componente y, en el JS del paso, llamar `documentos.cargar()` al abrir y `documentos.claves()` / `documentos.despuesDeGuardar(clavesAntes)` al guardar (ver `paso-estudios.js`).
@@ -276,7 +276,7 @@ Cualquier acción del panel avisa en una **ventana al centro** (con el fondo bor
 ### Panel de administración: detalle de una inscripción
 | Quiero cambiar... | Dónde |
 |---|---|
-| Qué datos trae cada bloque (becas, familia, ingresos, familiares inscriptos, otros años, historial) | `app/Services/DetalleAdminService.php` (un método por bloque) |
+| Qué datos trae cada bloque (becas, familia, ingresos, familiares inscriptos, historial de becas) | `app/Services/DetalleAdminService.php` (un método por bloque; el historial lo arma `HistorialDelAlumnoService`, ver "Historial de becas") |
 | Cómo se ve la pantalla | `resources/views/admin/inscripciones/show.blade.php` (una `<section>` por bloque; cada título lleva un círculo con su número seguido: `x-admin.titulo-de-seccion` con `@php($n++)` antes y `:numero="$n"`, y el resumen un avatar con las iniciales: `x-admin.avatar`) |
 | **Los grupos de documentos** (estudios, madre, padre, información extra; sin el DNI, que va con cada persona): a cuál va cada uno, el orden y los contadores | `DetalleAdminService::agruparDocumentos` y `grupoDe` |
 | Una fila de documento (estado, archivo, botones de aprobar y rechazar) | `resources/views/admin/inscripciones/_documento.blade.php` |
@@ -291,6 +291,27 @@ Cualquier acción del panel avisa en una **ventana al centro** (con el fondo bor
 - El detalle es de solo lectura. Los documentos salen del mismo checklist que ve el alumno (`DocumentosService::pedidos`); "Ver" abre el archivo en otra pestaña por `/documentos/{id}`.
 - La sección **"Familiares inscriptos"** (`DetalleAdminService::familiaresInscriptos`) lista otras inscripciones enviadas de la misma convocatoria y dice el vínculo en cada fila: **hermano o hermana** (comparten madre o padre: misma persona, que se reutiliza por DNI), **"Es su madre" o "Es su padre"** (la madre o el padre se inscribió como alumno) y **"Es su hijo o hija"** (este alumno figura como madre o padre en esa inscripción). Los hijos cargados del alumno no cuentan como inscripciones. El filtro "Hermanos" de los listados sigue mirando solo a los hermanos.
 - Los ingresos son los declarados a mano: suman la familia presente (un ausente no suma) y el alumno.
+### Historial de becas (años anteriores del alumno, solo para administración)
+
+En el detalle de la inscripción (sección "Historial de becas") se ve, de la más nueva a la más vieja, qué becas le aprobaron o pidió en años anteriores y qué estudiaba. Junta **dos fuentes** en una sola lista (`FilaDelHistorial`):
+
+- **Sitio viejo** (2023 a 2026): tabla `scholarship_history` (modelo `ScholarshipHistory`), una fila por DNI, año **en que cobró** y tipo de beca, solo aprobadas. Se carga una sola vez y no se toca más.
+- **Sitio nuevo**: las otras inscripciones enviadas del mismo alumno (sale siempre de `inscriptions`; **no se copia** a la tabla del sitio viejo).
+
+| Quiero cambiar... | Dónde |
+|---|---|
+| Qué columnas tiene la fila o de dónde sale cada dato | `app/Services/HistorialDelAlumnoService.php` (`filasDelSitioViejo`, `filasDelSitioNuevo`) y `app/Support/FilaDelHistorial.php` |
+| Cómo se ve la tabla | `resources/views/admin/inscripciones/show.blade.php` (sección "Historial de becas") |
+| Cómo se importó el sitio viejo (qué año tiene cada tanda, qué se guarda de respaldo) | `app/Services/ImportacionDelHistorialService.php` y el comando `becas:importar-historial` |
+| Quién lo ve | el mismo permiso que el detalle (`ver_inscripciones`); el alumno nunca lo ve |
+
+- El enlace con una persona es el **DNI** (`people.document_number` = `scholarship_history.document_number`). No hace falta chequear la fecha de nacimiento porque solo lo ven administradores.
+- `year` es el año en que se **cobra** la beca. La convocatoria nueva tiene que cargarse con ese mismo criterio (la de 2027 es la que se cobra en 2027), así las filas viejas y nuevas quedan en el mismo eje.
+- En el sitio viejo, `created_at` **no sirve** para saber el año (al renovar se copiaba el de la inscripción anterior). Las tandas de `inscriptions_bkp` se distinguen por `id` (constantes de `ImportacionDelHistorialService`).
+- `backup` (JSON) guarda trabajo e ingresos del alumno, la madre y el padre, y la vivienda. No se muestra en pantalla: es solo respaldo. Si se quisiera mostrar, leerlo desde `ScholarshipHistory::$backup`.
+- Para repetir la importación (por ejemplo con un dump más nuevo): `php artisan becas:importar-historial <base_vieja> --simular` y después sin `--simular`. No duplica: pisa por (DNI, año, tipo).
+- Tests: `tests/Feature/ImportacionDelHistorialTest.php` (crea una base chica `..._test_vieja`) y los del historial en `tests/Feature/Admin/DetalleDeInscripcionTest.php`.
+
 ### Revisar documentos (aprobar o rechazar)
 | Quiero cambiar... | Dónde |
 |---|---|

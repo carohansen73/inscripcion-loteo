@@ -11,13 +11,14 @@ use App\Enums\ScholarshipType;
 use App\Models\HouseholdMember;
 use App\Models\Inscription;
 use App\Models\InscriptionScholarship;
+use App\Support\FilaDelHistorial;
 use App\Support\PedidoDeDocumento;
 use Illuminate\Support\Collection;
 
 /**
  * Arma todo lo que muestra la pantalla de detalle de una inscripción en el panel de administración:
  * las becas pedidas, los datos del alumno, la familia con sus ingresos y la suma, los documentos,
- * la cuenta de cobro (sin el CBU entero), el historial año a año, y los familiares que también se inscribieron (hermanos, madre o padre). El historial de cambios (quién hizo qué) no va acá: está en la auditoría.
+ * la cuenta de cobro (sin el CBU entero), el historial de becas (lo arma `HistorialDelAlumnoService`), y los familiares que también se inscribieron (hermanos, madre o padre). El historial de cambios (quién hizo qué) no va acá: está en la auditoría.
  *
  * La ficha es de UNA beca (Estudio o Transporte), aunque el alumno haya pedido las dos: para la administración son dos
  * inscripciones separadas, aunque por dentro compartan los datos para no duplicarlos. Cada ficha muestra solo lo que esa
@@ -39,6 +40,7 @@ class DetalleAdminService
         private readonly DocumentosService $documentos,
         private readonly CuentaDeCobroService $cuentas,
         private readonly FamiliaService $familia,
+        private readonly HistorialDelAlumnoService $historial,
     ) {}
 
     /**
@@ -64,13 +66,16 @@ class DetalleAdminService
      *     dniPorPersona: Collection<int, Collection<int, PedidoDeDocumento>>,
      *     gruposDeDocumentos: list<array{titulo: string, detalle: ?string, pedidos: Collection<int, PedidoDeDocumento>, total: int, aprobados: int, sinRevisar: int, rechazados: int, faltan: int}>,
      *     cuenta: array<string, mixed>|null,
-     *     otrosAnios: Collection<int, Inscription>,
+     *     historial: Collection<int, FilaDelHistorial>,
+     *     aniosConBecaAprobada: list<int>,
      *     familiaresInscriptos: Collection<int, array{inscripcion: Inscription, relaciones: list<string>}>,
      * }
      */
     public function armar(Inscription $inscripcion, ?ScholarshipType $tipo = null): array
     {
         $inscripcion->load(['call', 'applicant.user', 'institution', 'scholarships.scholarship', 'scholarships.decidedBy', 'householdMembers.person.user']);
+
+        $historial = $this->historial->filasDelAlumno($inscripcion);
 
         $todasLasBecas = $inscripcion->scholarships->filter(fn ($beca) => $beca->status->isRequested())->values();
         $tiposPedidos = $todasLasBecas->map(fn ($beca) => $beca->scholarship->type())->unique()->sortBy(fn (ScholarshipType $tipoPedido) => $tipoPedido === ScholarshipType::Estudio ? 0 : 1)->values();
@@ -96,7 +101,8 @@ class DetalleAdminService
                 ->groupBy(fn (PedidoDeDocumento $pedido) => $pedido->persona->id),
             'gruposDeDocumentos' => $this->agruparDocumentos($inscripcion, $documentos->reject(fn (PedidoDeDocumento $pedido) => $this->esDniDeUnaPersona($pedido))),
             'cuenta' => $this->cuentas->resumenParaAdmin($inscripcion),
-            'otrosAnios' => $this->otrosAnios($inscripcion),
+            'historial' => $historial,
+            'aniosConBecaAprobada' => $this->historial->aniosConBecaAprobada($historial),
             'familiaresInscriptos' => $this->familiaresInscriptos($inscripcion, $familiares),
         ];
     }
@@ -230,22 +236,6 @@ class DetalleAdminService
         $alumno = round((float) $inscripcion->declared_income, 2);
 
         return ['familia' => $familia, 'alumno' => $alumno, 'total' => round($familia + $alumno, 2)];
-    }
-
-    /**
-     * Las inscripciones enviadas del mismo alumno en otras convocatorias, de la más nueva a la más vieja.
-     *
-     * @return Collection<int, Inscription>
-     */
-    private function otrosAnios(Inscription $inscripcion): Collection
-    {
-        return Inscription::enviada()
-            ->where('applicant_person_id', $inscripcion->applicant_person_id)
-            ->whereKeyNot($inscripcion->id)
-            ->with(['call', 'scholarships.scholarship'])
-            ->get()
-            ->sortByDesc(fn (Inscription $otra) => $otra->call->year)
-            ->values();
     }
 
     /**
