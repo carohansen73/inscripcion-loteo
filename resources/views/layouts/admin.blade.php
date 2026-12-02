@@ -42,7 +42,8 @@
                    class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-slate-900 text-slate-300 transition-transform lg:translate-x-0"
                    x-bind:class="menuAbierto ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'">
                 <div class="flex h-16 shrink-0 items-center gap-3 border-b border-slate-800 px-5">
-                    <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-gradient text-sm font-bold text-white" aria-hidden="true">B</span>
+                    {{-- Logo del sitio (public/logo.svg: el 3A sobre el degradé), el mismo del menú público y del pie --}}
+                    <img src="{{ asset('logo.svg') }}" alt="" class="h-8 w-8" width="32" height="32">
                     <div class="leading-tight">
                         <p class="text-sm font-semibold text-white">{{ $nombreDelSitio }}</p>
                         <p class="text-xs text-slate-400">Administración</p>
