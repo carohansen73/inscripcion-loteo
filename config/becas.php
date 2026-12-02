@@ -44,9 +44,9 @@ return [
     */
 
     'datos_de_contacto' => [
-        'telefono' => env('BECAS_TELEFONO', '2983-555555'),
-        'whatsapp' => env('BECAS_WHATSAPP', '2983-555555'),
-        'horario' => env('BECAS_HORARIO', 'Lunes a viernes de 9 a 17 hs'),
+        'telefono' => env('BECAS_TELEFONO', '02983-439283'),
+        'whatsapp' => env('BECAS_WHATSAPP', '2983-645649'),
+        'horario' => env('BECAS_HORARIO', 'Lunes a viernes de 7 a 14 hs'),
     ],
 
     /*
