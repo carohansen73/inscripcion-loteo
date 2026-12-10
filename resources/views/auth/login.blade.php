@@ -2,6 +2,22 @@
     <!-- Session Status -->
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
+    {{-- Aviso fijo: Tienen que volver a registrarse en el nuevo sitio. --}}
+    <div class="mb-4 rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900" role="note">
+        <p class="font-bold">¡Importante! Estrenamos un nuevo sitio web</p>
+        <p class="mt-2">Actualizamos nuestra plataforma y, por este motivo, los usuarios y las contraseñas del sitio anterior ya no están disponibles.</p>
+        <p class="mt-2">Si ya tenías una cuenta, deberás <strong>registrarte nuevamente</strong> para poder ingresar al nuevo sitio.</p>
+        <p class="mt-2">¡Gracias por tu comprensión!</p>
+    </div>
+
+    {{-- Explicación extra cuando las credenciales no existen (error de login fallido - necesitan volver a registrarse). --}}
+    @if ($errors->get('email') === [__('auth.failed')])
+        <div class="mb-4 rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-900" role="alert">
+            <p>Si tenías una cuenta en nuestro sitio anterior, tené en cuenta que esta es una nueva plataforma y tus credenciales anteriores ya no son válidas.</p>
+            <p class="mt-2">Para acceder, deberás crear una nueva cuenta desde la opción <a href="{{ route('register') }}" class="font-semibold underline">Registrarse</a>.</p>
+        </div>
+    @endif
+
     <form method="POST" action="{{ route('login') }}">
         @csrf
 

@@ -24,6 +24,25 @@ class AuthenticationTest extends TestCase
             ->assertSee(route('register'), false);
     }
 
+    public function test_la_pantalla_de_ingreso_avisa_que_es_un_sitio_nuevo(): void
+    {
+        $this->get('/login')
+            ->assertSee('Estrenamos un nuevo sitio web')
+            ->assertSee('registrarte nuevamente')
+            ->assertDontSee('credenciales anteriores ya no son válidas');
+    }
+
+    public function test_con_credenciales_inexistentes_se_explica_que_hay_que_registrarse(): void
+    {
+        $this->from('/login')
+            ->post('/login', ['email' => 'nadie@example.com', 'password' => 'incorrecta'])
+            ->assertRedirect('/login');
+
+        $this->get('/login')
+            ->assertSee('credenciales anteriores ya no son válidas')
+            ->assertSee('Registrarse');
+    }
+
     public function test_users_can_authenticate_using_the_login_screen(): void
     {
         $user = User::factory()->create();
