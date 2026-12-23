@@ -15,6 +15,11 @@ class PanelController extends Controller
             return redirect()->route('admin.inicio');
         }
 
-        return view('ciudadano.panel');
+        $persona = $request->user()->persona;
+
+        return view('ciudadano.panel', [
+            'nombre' => $persona?->nombre,
+            'inscripcion' => $persona?->inscripciones()->latest('id')->first(),
+        ]);
     }
 }
