@@ -30,5 +30,7 @@
                 {{ $slot }}
             </div>
         </div>
+
+        <x-whatsapp-flotante />
     </body>
 </html>
