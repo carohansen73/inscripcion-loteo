@@ -11,11 +11,12 @@
 
     - La clave es el código del tipo de documento (database/seeders/TipoDocumentoSeeder.php) y es el `name` del campo.
     - El valor es el nombre que se muestra, o un array con `nombre` y `ayuda` (texto chico de abajo, opcional).
+    - `titulo`: encabezado de la sección ("Documentos"); `:titulo="false"` lo saca cuando la vista ya tiene el suyo.
     - `formatos`: extensiones aceptadas. `max-kb`: tope de los PDF (el de las fotos sale de config/loteo.php).
     - La sección lleva `data-no-enviar`: los archivos no viajan con el resto del formulario (resources/js/lib/form.js).
     - El comportamiento está en resources/js/lib/documentos.js.
 --}}
-@props(['documentos', 'formatos' => '.pdf', 'maxKb' => 5120])
+@props(['documentos', 'formatos' => '.pdf', 'maxKb' => 5120, 'titulo' => 'Documentos'])
 
 @php
     $extensiones = collect(explode(',', $formatos))->map(fn ($e) => strtolower(trim($e, " .")));
@@ -31,7 +32,9 @@
 @endphp
 
 <section class="space-y-3" data-no-enviar>
-    <h3 class="text-lg font-semibold text-slate-800">Documentos</h3>
+    @if ($titulo)
+        <h3 class="text-lg font-semibold text-slate-800">{{ $titulo }}</h3>
+    @endif
 
     <ul class="space-y-3">
         @foreach ($documentos as $codigo => $documento)

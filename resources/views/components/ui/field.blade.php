@@ -18,7 +18,7 @@
     {{ $slot }}
 
     @if ($hint)
-        <p class="mt-1 text-xs text-slate-500">{{ $hint }}</p>
+        <p id="{{ $name }}-hint" class="mt-1 text-xs text-slate-500">{{ $hint }}</p>
     @endif
 
     <p data-error-for="{{ $name }}" id="{{ $name }}-error" class="mt-1 text-xs text-red-600" hidden></p>

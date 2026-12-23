@@ -1,76 +1,107 @@
 {{--
     Campos de una persona (solicitante, integrante o fiador). Los nombres coinciden con las columnas de `personas`.
     `prefijo` y `sufijo` evitan nombres repetidos (ej. "fiador_dni" o "integrantes[0][dni]"). Con `domicilio` pide además dónde vive.
+    `persona`: si se pasa, los campos se precargan con sus datos.
+    `bloqueados`: campos que se muestran pero no se editan (por ahora 'dni' y/o 'email', que vienen del registro).
+    Los bloqueados llevan data-no-enviar: no viajan con el formulario.
 --}}
-@props(['prefijo' => '', 'sufijo' => '', 'domicilio' => true])
+@props(['prefijo' => '', 'sufijo' => '', 'domicilio' => true, 'persona' => null, 'bloqueados' => []])
+
+@php
+    $nombre = fn (string $campo) => $prefijo.$campo.$sufijo;
+    $valor = fn (string $campo) => old($nombre($campo), $persona?->{$campo});
+    $bloqueado = fn (string $campo) => in_array($campo, $bloqueados, true);
+    $fecha = $persona?->fecha_nacimiento?->format('Y-m-d');
+    $avisoBloqueado = 'Viene de tu registro y no se puede cambiar acá. Si está mal, escribinos por WhatsApp.';
+@endphp
 
 <fieldset class="grid gap-4 sm:grid-cols-2">
     <legend class="sr-only">Datos personales</legend>
 
-    <x-ui.field :name="$prefijo.'dni'.$sufijo" label="DNI" required hint="Solo números, sin puntos.">
-        <x-ui.input :id="$prefijo.'dni'.$sufijo" :name="$prefijo.'dni'.$sufijo" inputmode="numeric" maxlength="10" />
+    @if ($bloqueado('dni'))
+        <x-ui.field :name="$nombre('dni')" label="DNI" required :hint="$avisoBloqueado">
+            <div class="relative">
+                <x-ui.input :id="$nombre('dni')" :name="$nombre('dni')" :value="$valor('dni')" bloqueado readonly data-no-enviar
+                    :aria-describedby="$nombre('dni').'-hint'" class="pr-10" />
+                <x-icons.candado class="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+            </div>
+        </x-ui.field>
+    @else
+        <x-ui.field :name="$nombre('dni')" label="DNI" required hint="Solo números, sin puntos.">
+            <x-ui.input :id="$nombre('dni')" :name="$nombre('dni')" :value="$valor('dni')" inputmode="numeric" maxlength="10" />
+        </x-ui.field>
+    @endif
+
+    <x-ui.field :name="$nombre('cuil')" label="CUIL" required hint="Con o sin guiones. Tiene que coincidir con el DNI.">
+        <x-ui.input :id="$nombre('cuil')" :name="$nombre('cuil')" :value="$valor('cuil')" inputmode="numeric" maxlength="13" placeholder="20-12345678-6" />
     </x-ui.field>
 
-    <x-ui.field :name="$prefijo.'cuil'.$sufijo" label="CUIL" required hint="Con o sin guiones. Tiene que coincidir con el DNI.">
-        <x-ui.input :id="$prefijo.'cuil'.$sufijo" :name="$prefijo.'cuil'.$sufijo" inputmode="numeric" maxlength="13" placeholder="20-12345678-6" />
+    <x-ui.field :name="$nombre('nombre')" label="Nombre" required>
+        <x-ui.input :id="$nombre('nombre')" :name="$nombre('nombre')" :value="$valor('nombre')" maxlength="100" autocomplete="given-name" />
     </x-ui.field>
 
-    <x-ui.field :name="$prefijo.'nombre'.$sufijo" label="Nombre" required>
-        <x-ui.input :id="$prefijo.'nombre'.$sufijo" :name="$prefijo.'nombre'.$sufijo" maxlength="100" />
+    <x-ui.field :name="$nombre('apellido')" label="Apellido" required>
+        <x-ui.input :id="$nombre('apellido')" :name="$nombre('apellido')" :value="$valor('apellido')" maxlength="100" autocomplete="family-name" />
     </x-ui.field>
 
-    <x-ui.field :name="$prefijo.'apellido'.$sufijo" label="Apellido" required>
-        <x-ui.input :id="$prefijo.'apellido'.$sufijo" :name="$prefijo.'apellido'.$sufijo" maxlength="100" />
+    <x-ui.field :name="$nombre('fecha_nacimiento')" label="Fecha de nacimiento" required>
+        <x-ui.input :id="$nombre('fecha_nacimiento')" :name="$nombre('fecha_nacimiento')" :value="old($nombre('fecha_nacimiento'), $fecha)" type="date" />
     </x-ui.field>
 
-    <x-ui.field :name="$prefijo.'fecha_nacimiento'.$sufijo" label="Fecha de nacimiento" required>
-        <x-ui.input :id="$prefijo.'fecha_nacimiento'.$sufijo" :name="$prefijo.'fecha_nacimiento'.$sufijo" type="date" />
+    <x-ui.field :name="$nombre('nacionalidad')" label="Nacionalidad" required>
+        <x-ui.input :id="$nombre('nacionalidad')" :name="$nombre('nacionalidad')" :value="$valor('nacionalidad')" maxlength="100" />
     </x-ui.field>
 
-    <x-ui.field :name="$prefijo.'nacionalidad'.$sufijo" label="Nacionalidad" required>
-        <x-ui.input :id="$prefijo.'nacionalidad'.$sufijo" :name="$prefijo.'nacionalidad'.$sufijo" maxlength="100" />
-    </x-ui.field>
-
-    <x-ui.field :name="$prefijo.'estado_civil'.$sufijo" label="Estado civil" required>
-        <x-ui.select :id="$prefijo.'estado_civil'.$sufijo" :name="$prefijo.'estado_civil'.$sufijo">
+    <x-ui.field :name="$nombre('estado_civil')" label="Estado civil" required>
+        <x-ui.select :id="$nombre('estado_civil')" :name="$nombre('estado_civil')">
             <option value="">Seleccioná una opción</option>
             @foreach (\App\Enums\EstadoCivil::cases() as $estado)
-                <option value="{{ $estado->value }}">{{ $estado->etiqueta() }}</option>
+                <option value="{{ $estado->value }}" @selected($valor('estado_civil') === $estado->value)>{{ $estado->etiqueta() }}</option>
             @endforeach
         </x-ui.select>
     </x-ui.field>
 
-    <x-ui.field :name="$prefijo.'telefono'.$sufijo" label="Teléfono" required hint="Con código de área y sin 0 ni 15.">
-        <x-ui.input :id="$prefijo.'telefono'.$sufijo" :name="$prefijo.'telefono'.$sufijo" type="tel" maxlength="20" />
+    <x-ui.field :name="$nombre('telefono')" label="Teléfono" required hint="Con código de área y sin 0 ni 15.">
+        <x-ui.input :id="$nombre('telefono')" :name="$nombre('telefono')" :value="$valor('telefono')" type="tel" maxlength="20" autocomplete="tel" />
     </x-ui.field>
 
-    <x-ui.field :name="$prefijo.'email'.$sufijo" label="Email" class="sm:col-span-2">
-        <x-ui.input :id="$prefijo.'email'.$sufijo" :name="$prefijo.'email'.$sufijo" type="email" maxlength="255" />
-    </x-ui.field>
+    @if ($bloqueado('email'))
+        <x-ui.field :name="$nombre('email')" label="Email" class="sm:col-span-2" :hint="$avisoBloqueado">
+            <div class="relative">
+                <x-ui.input :id="$nombre('email')" :name="$nombre('email')" :value="$valor('email')" type="email" bloqueado readonly data-no-enviar
+                    :aria-describedby="$nombre('email').'-hint'" class="pr-10" />
+                <x-icons.candado class="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+            </div>
+        </x-ui.field>
+    @else
+        <x-ui.field :name="$nombre('email')" label="Email" class="sm:col-span-2">
+            <x-ui.input :id="$nombre('email')" :name="$nombre('email')" :value="$valor('email')" type="email" maxlength="255" />
+        </x-ui.field>
+    @endif
 </fieldset>
 
 @if ($domicilio)
     <fieldset class="grid gap-4 sm:grid-cols-6">
         <legend class="mb-2 text-lg font-semibold text-slate-800 sm:col-span-6">Domicilio</legend>
 
-        <x-ui.field :name="$prefijo.'calle'.$sufijo" label="Calle" required class="sm:col-span-4">
-            <x-ui.input :id="$prefijo.'calle'.$sufijo" :name="$prefijo.'calle'.$sufijo" maxlength="150" />
+        <x-ui.field :name="$nombre('calle')" label="Calle" required class="sm:col-span-4">
+            <x-ui.input :id="$nombre('calle')" :name="$nombre('calle')" :value="$valor('calle')" maxlength="150" />
         </x-ui.field>
 
-        <x-ui.field :name="$prefijo.'numero'.$sufijo" label="Número" required class="sm:col-span-2">
-            <x-ui.input :id="$prefijo.'numero'.$sufijo" :name="$prefijo.'numero'.$sufijo" maxlength="20" placeholder="S/N si no tiene" />
+        <x-ui.field :name="$nombre('numero')" label="Número" required class="sm:col-span-2">
+            <x-ui.input :id="$nombre('numero')" :name="$nombre('numero')" :value="$valor('numero')" maxlength="20" placeholder="S/N si no tiene" />
         </x-ui.field>
 
-        <x-ui.field :name="$prefijo.'piso'.$sufijo" label="Piso" class="sm:col-span-1">
-            <x-ui.input :id="$prefijo.'piso'.$sufijo" :name="$prefijo.'piso'.$sufijo" maxlength="10" />
+        <x-ui.field :name="$nombre('piso')" label="Piso" class="sm:col-span-1">
+            <x-ui.input :id="$nombre('piso')" :name="$nombre('piso')" :value="$valor('piso')" maxlength="10" />
         </x-ui.field>
 
-        <x-ui.field :name="$prefijo.'departamento'.$sufijo" label="Depto." class="sm:col-span-1">
-            <x-ui.input :id="$prefijo.'departamento'.$sufijo" :name="$prefijo.'departamento'.$sufijo" maxlength="10" />
+        <x-ui.field :name="$nombre('departamento')" label="Depto." class="sm:col-span-1">
+            <x-ui.input :id="$nombre('departamento')" :name="$nombre('departamento')" :value="$valor('departamento')" maxlength="10" />
         </x-ui.field>
 
-        <x-ui.field :name="$prefijo.'localidad'.$sufijo" label="Localidad" required class="sm:col-span-4">
-            <x-ui.input :id="$prefijo.'localidad'.$sufijo" :name="$prefijo.'localidad'.$sufijo" maxlength="100" />
+        <x-ui.field :name="$nombre('localidad')" label="Localidad" required class="sm:col-span-4">
+            <x-ui.input :id="$nombre('localidad')" :name="$nombre('localidad')" :value="$valor('localidad')" maxlength="100" />
         </x-ui.field>
     </fieldset>
 @endif
