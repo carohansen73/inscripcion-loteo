@@ -40,6 +40,8 @@
 
         @include('layouts.footer')
 
+        <x-whatsapp-flotante />
+
         {{-- JavaScript propio de cada pantalla (@push('scripts') en la vista) --}}
         @stack('scripts')
     </body>
