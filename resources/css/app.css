@@ -1,0 +1,153 @@
+@import 'tailwindcss';
+/* flowbite */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+@import "flowbite/src/themes/default";
+
+/* Fonts Momo trust - Montserrat - Inter GoogleFonts */
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Momo+Trust+Display&family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap');
+
+
+@plugin '@tailwindcss/forms';
+/* Flowbite */
+@plugin "flowbite/plugin";
+
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+/* Flowbite */
+@source "../node_modules/flowbite";
+
+
+@theme {
+  --font-sans:
+    Figtree, ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+    'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  --font-display: 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+  /* Identidad visual del sitio: azul (principal), azul marino (secundario) y celeste (acento). Los componentes x-ui.* usan estos tokens;
+     el panel de administración usa la misma paleta.
+     brand, brand-soft, brand-medium y brand-strong son los nombres que usa Flowbite en su tema,
+     así sus componentes quedan en azul. */
+  --color-brand: var(--color-blue-600);
+  --color-brand-light: var(--color-blue-500);
+  --color-brand-soft: var(--color-blue-100);
+  --color-brand-medium: var(--color-blue-300);
+  --color-brand-strong: var(--color-blue-700);
+  --color-secondary: var(--color-blue-950);
+  --color-accent:  var(--color-fuchsia-200);
+}
+
+/* Alpine: lo que lleva x-cloak no se ve hasta que Alpine arranca (evita el parpadeo del menú del panel de administración). */
+[x-cloak] {
+  display: none !important;
+}
+
+/*
+ * Barra de desplazamiento fina y discreta para fondos oscuros (menú lateral del panel de administración):
+ * está escondida y aparece, en un gris que combina con el menú, al pasar el mouse. Se usa con la clase `scroll-discreto`.
+ * Dónde tocar: el color (`#475569` = slate-600) y el grosor.
+ */
+.scroll-discreto {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.scroll-discreto:hover {
+  scrollbar-color: #475569 transparent;
+}
+
+.scroll-discreto::-webkit-scrollbar {
+  width: 6px;
+}
+
+.scroll-discreto::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scroll-discreto::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 9999px;
+}
+
+.scroll-discreto:hover::-webkit-scrollbar-thumb {
+  background: #475569;
+}
+
+/* Degradé azul → celeste oscuro de los botones destacados (el texto blanco se tiene que leer). */
+@utility bg-brand-gradient {
+  background: linear-gradient(135deg, var(--color-brand), var(--color-sky-600));
+}
+
+/* Animación destello de luz para botones.
+   No se muestra si la persona pidió menos movimiento en su sistema. */
+@keyframes shine-sweep {
+  from { transform: translateX(-150%) skewX(-20deg); }
+  to { transform: translateX(300%) skewX(-20deg); }
+}
+
+@utility btn-shine {
+  position: relative;
+  overflow: hidden;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 50%;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.45), transparent);
+    transform: translateX(-150%) skewX(-20deg);
+  }
+
+  &:hover::after,
+  &:focus-visible::after {
+    animation: shine-sweep 0.8s ease-in-out;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      display: none;
+    }
+  }
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+}
+
+/*
+  Tailwind 4 dejó de poner la manito (cursor: pointer) en los botones.
+  Lo agrego a todo lo q no esté deshabilitado.
+*/
+@layer base {
+  button:not(:disabled),
+  [role='button']:not(:disabled),
+  summary,
+  select:not(:disabled),
+  input:is([type='checkbox'], [type='radio'], [type='file'], [type='submit'], [type='button']):not(:disabled),
+  label:has(input:is([type='checkbox'], [type='radio'])) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [role='button'][aria-disabled='true'],
+  input:disabled {
+    cursor: not-allowed;
+  }
+}
