@@ -4,6 +4,7 @@ use App\Enums\UserPermission;
 use App\Http\Controllers\Admin\InicioController as AdminInicioController;
 use App\Http\Controllers\ContactoController;
 use App\Http\Controllers\InicioController;
+use App\Http\Controllers\InscripcionPasoController;
 use App\Http\Controllers\PanelController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
@@ -15,6 +16,7 @@ Route::get('/', InicioController::class)->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/panel', PanelController::class)->name('panel');
+    Route::get('/inscripcion/{paso}', InscripcionPasoController::class)->name('inscripcion.paso');
 });
 
 /* ----------------------  PANEL DE ADMINISTRACIÓN --------------------- */
