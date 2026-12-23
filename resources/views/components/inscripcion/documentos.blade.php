@@ -10,7 +10,8 @@
         ]" />
 
     - La clave es el código del tipo de documento (database/seeders/TipoDocumentoSeeder.php) y es el `name` del campo.
-    - El valor es el nombre que se muestra, o un array con `nombre` y `ayuda` (texto chico de abajo, opcional).
+    - El valor es el nombre que se muestra, o un array con `nombre`, `ayuda` (texto chico de abajo, opcional) y
+      `modelo` (URL del formulario en blanco para descargar, opcional).
     - `titulo`: encabezado de la sección ("Documentos"); `:titulo="false"` lo saca cuando la vista ya tiene el suyo.
     - `formatos`: extensiones aceptadas. `max-kb`: tope de los PDF (el de las fotos sale de config/loteo.php).
     - La sección lleva `data-no-enviar`: los archivos no viajan con el resto del formulario (resources/js/lib/form.js).
@@ -39,7 +40,7 @@
     <ul class="space-y-3">
         @foreach ($documentos as $codigo => $documento)
             @php
-                ['nombre' => $nombre, 'ayuda' => $ayuda] = (is_array($documento) ? $documento : ['nombre' => $documento]) + ['ayuda' => null];
+                ['nombre' => $nombre, 'ayuda' => $ayuda, 'modelo' => $modelo] = (is_array($documento) ? $documento : ['nombre' => $documento]) + ['ayuda' => null, 'modelo' => null];
                 $id = 'doc_'.$codigo;
             @endphp
 
@@ -48,6 +49,12 @@
                 <p class="mt-0.5 text-xs text-slate-500">
                     @if ($ayuda){{ $ayuda }} · @endif{{ ucfirst($requisitos) }}.
                 </p>
+                @if ($modelo)
+                    <a href="{{ $modelo }}" download class="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-brand underline underline-offset-2 hover:text-brand-strong">
+                        <svg class="size-4" aria-hidden="true" viewBox="0 0 20 20" fill="currentColor"><path d="M10.75 2.75a.75.75 0 0 0-1.5 0v8.614L6.295 8.235a.75.75 0 1 0-1.09 1.03l4.25 4.5a.75.75 0 0 0 1.09 0l4.25-4.5a.75.75 0 0 0-1.09-1.03l-2.955 3.129V2.75Z"/><path d="M3.5 12.75a.75.75 0 0 0-1.5 0v2.5A2.75 2.75 0 0 0 4.75 18h10.5A2.75 2.75 0 0 0 18 15.25v-2.5a.75.75 0 0 0-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5Z"/></svg>
+                        Descargar el formulario para completar
+                    </a>
+                @endif
 
                 <input id="{{ $id }}" name="{{ $codigo }}" type="file" accept="{{ $formatos }}" class="peer sr-only"
                        data-documento-input data-max-kb-pdf="{{ $maxKb }}" data-max-kb-foto="{{ $maxKbFoto }}"
@@ -57,7 +64,7 @@
                 <label for="{{ $id }}" data-documento-vacio
                        class="mt-3 flex cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-dashed border-slate-300 px-4 py-4 text-sm font-medium text-brand transition-colors hover:border-brand hover:bg-brand-soft/40 peer-focus-visible:border-brand peer-focus-visible:ring-2 peer-focus-visible:ring-brand/30">
                     <x-icons.document-plus class="h-5 w-5" />
-                    <span>Elegir archivo<span class="sm:hidden"> o sacar foto</span></span>
+                    <span>Elegir archivo{!! $aceptaFoto ? '<span class="sm:hidden"> o sacar foto</span>' : '' !!}</span>
                 </label>
 
                 {{-- Con archivo: nombre, tamaño y acciones --}}
