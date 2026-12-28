@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\DashboardEstadisticasService;
 use Illuminate\View\View;
 
 class InicioController extends Controller
 {
-    public function __invoke(): View
+    public function __invoke(DashboardEstadisticasService $estadisticasService): View
     {
-        return view('admin.inicio');
+        $estadisticas = $estadisticasService->obtenerResumen();
+
+        return view('admin.inicio', compact('estadisticas'));
     }
 }

@@ -14,11 +14,24 @@ class Convocatoria extends Model
 
     protected $table = 'convocatorias';
 
-    protected $fillable = ['nombre', 'apertura', 'cierre'];
+    protected $fillable = [
+        'nombre',
+        'apertura',
+        'cierre',
+        'cerrada_manualmente',
+        'listado_publicado',
+        'listado_publicado_at',
+    ];
 
     protected function casts(): array
     {
-        return ['apertura' => 'datetime', 'cierre' => 'datetime'];
+        return [
+            'apertura' => 'datetime',
+            'cierre' => 'datetime',
+            'cerrada_manualmente' => 'boolean',
+            'listado_publicado' => 'boolean',
+            'listado_publicado_at' => 'datetime',
+        ];
     }
 
     public function inscripciones(): HasMany
@@ -29,6 +42,10 @@ class Convocatoria extends Model
     /** ¿Está abierta la inscripción en este momento? */
     public function estaAbierta(): bool
     {
+        if ($this->cerrada_manualmente) {
+            return false;
+        }
+
         return now()->between($this->apertura, $this->cierre);
     }
 
