@@ -51,7 +51,7 @@ class InscripcionController extends Controller
 {
     $inscripcion->load([
         'convocatoria',
-        'solicitante',
+        'solicitante.usuario',
         'garante',
         'integrantes',
         'ingresos',
