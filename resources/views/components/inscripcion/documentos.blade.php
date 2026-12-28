@@ -19,8 +19,8 @@
     }
 @endphp
 
-<section class="space-y-3">
-    <h3 class="text-lg font-semibold text-slate-800">Documentos</h3>
+<section class="space-y-4 border-t border-slate-200 pt-6">
+    <h3 class="font-display text-lg font-bold text-secondary">Documentos</h3>
 
     <ul class="space-y-3">
         @foreach ($documentos as $codigo => $documento)
@@ -52,7 +52,7 @@
 
                 {{-- Recuadro punteado: se ve mientras quede lugar para otro archivo --}}
                 <label for="doc_{{ $codigo }}" data-adjunto-zona
-                       class="mt-3 flex cursor-pointer flex-col items-center gap-1 rounded-lg border-2 border-dashed border-slate-300 px-4 py-5 text-center hover:border-brand hover:bg-blue-50 peer-focus-visible:border-brand peer-focus-visible:bg-blue-50">
+                       class="mt-3 flex cursor-pointer flex-col items-center gap-1 rounded-lg border-2 border-dashed border-blue-300 px-4 py-5 text-center hover:border-brand hover:bg-blue-50 peer-focus-visible:border-brand peer-focus-visible:bg-blue-50">
                     <x-icons.document-plus class="size-7 text-brand" />
                     <span data-adjunto-accion class="text-sm font-medium text-brand">{{ $cantidad > 1 ? 'Elegir '.$cantidad.' archivos' : 'Elegir archivo' }}</span>
                     <span class="text-xs text-slate-500">{{ $requisitos }}</span>

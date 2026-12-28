@@ -4,10 +4,10 @@
 --}}
 @props(['titulo'])
 
-<aside {{ $attributes->merge(['class' => 'mt-6 flex gap-3 rounded-xl bg-blue-50 p-4 text-sm text-slate-700']) }}>
+<aside {{ $attributes->merge(['class' => 'flex gap-3 rounded-2xl bg-blue-100/60 p-5 text-sm leading-relaxed text-slate-700']) }}>
     <x-icons.informacion class="size-5 shrink-0 text-brand" />
     <div class="space-y-2">
-        <p class="font-semibold text-slate-800">{{ $titulo }}</p>
+        <p class="font-display text-base font-bold text-secondary">{{ $titulo }}</p>
         {{ $slot }}
     </div>
 </aside>

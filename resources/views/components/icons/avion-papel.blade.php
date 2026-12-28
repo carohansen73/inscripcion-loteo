@@ -1,0 +1,1 @@
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" {{ $attributes }}><path d="M21 3 3 10.5l7 3.5 3.5 7L21 3ZM10 14l11-11"/></svg>

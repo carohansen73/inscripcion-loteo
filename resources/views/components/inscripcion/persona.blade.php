@@ -5,7 +5,7 @@
 @props(['prefijo' => '', 'sufijo' => '', 'domicilio' => true])
 
 <fieldset class="grid gap-4 sm:grid-cols-2">
-    <legend class="sr-only">Datos personales</legend>
+    <legend class="mb-4 font-display text-lg font-bold text-secondary sm:col-span-2">Datos personales</legend>
 
     <x-ui.field :name="$prefijo.'dni'.$sufijo" label="DNI" required hint="Solo números, sin puntos.">
         <x-ui.input :id="$prefijo.'dni'.$sufijo" :name="$prefijo.'dni'.$sufijo" inputmode="numeric" maxlength="10" />
@@ -50,8 +50,8 @@
 </fieldset>
 
 @if ($domicilio)
-    <fieldset class="grid gap-4 sm:grid-cols-6">
-        <legend class="mb-2 text-lg font-semibold text-slate-800 sm:col-span-6">Domicilio</legend>
+    <fieldset class="grid gap-4 border-t border-slate-200 pt-6 sm:grid-cols-6">
+        <legend class="float-left mb-0 font-display text-lg font-bold text-secondary sm:col-span-6">Domicilio</legend>
 
         <x-ui.field :name="$prefijo.'calle'.$sufijo" label="Calle" required class="sm:col-span-4">
             <x-ui.input :id="$prefijo.'calle'.$sufijo" :name="$prefijo.'calle'.$sufijo" maxlength="150" />

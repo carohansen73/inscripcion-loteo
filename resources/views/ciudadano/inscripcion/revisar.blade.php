@@ -6,23 +6,26 @@
 --}}
 <x-app-layout>
     <x-inscripcion.marco :paso="$paso">
-        <p class="mt-2 text-slate-600">
+        <p class="text-slate-600">
             Antes de enviar, controlá que esté todo completo. Una vez enviada, no vas a poder modificarla hasta que la revisemos.
         </p>
 
-        <x-inscripcion.ayuda titulo="Qué pasa después de enviar">
-            <ul class="list-disc space-y-1 pl-5">
-                <li>Se te asigna un número de inscripción, que te va a identificar en todo el proceso.</li>
-                <li>La oficina evalúa la documentación y puede pedirte más información.</li>
-                <li>Quienes resulten aprobados figuran en el listado para el sorteo ante escribano.</li>
-            </ul>
-        </x-inscripcion.ayuda>
+        <x-slot:ayuda>
+            <x-inscripcion.ayuda titulo="Qué pasa después de enviar">
+                <ul class="list-disc space-y-1 pl-5">
+                    <li>Se te asigna un número de inscripción, que te va a identificar en todo el proceso.</li>
+                    <li>La oficina evalúa la documentación y puede pedirte más información.</li>
+                    <li>Quienes resulten aprobados figuran en el listado para el sorteo ante escribano.</li>
+                </ul>
+            </x-inscripcion.ayuda>
+        </x-slot:ayuda>
 
         <ul class="mt-8 space-y-3">
             @foreach (\App\Enums\PasoInscripcion::cases() as $item)
                 @continue($item === $paso)
-                <li class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 p-4">
-                    <p class="font-medium text-slate-800">{{ $item->titulo() }}</p>
+                <li class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border-2 border-dashed border-blue-300 p-4">
+                    <span class="w-6 font-display text-2xl font-extrabold text-brand" aria-hidden="true">{{ $item->numero() }}</span>
+                    <p class="flex-1 font-semibold text-secondary">{{ $item->titulo() }}</p>
                     <a href="{{ route('inscripcion.paso', $item) }}" class="text-sm font-medium text-brand underline">Ir a este paso</a>
                 </li>
             @endforeach
@@ -37,8 +40,8 @@
                 </p>
             </div>
 
-            <div class="flex flex-wrap justify-between gap-3">
-                <x-ui.button :href="route('inscripcion.paso', $paso->anterior())" variant="outline">← Anterior</x-ui.button>
+            <div class="flex flex-wrap justify-between gap-3 border-t border-slate-200 pt-6">
+                <x-ui.button :href="route('inscripcion.paso', $paso->anterior())" variant="outline">Anterior</x-ui.button>
                 <x-ui.button type="button" disabled class="disabled:cursor-not-allowed disabled:opacity-50">Enviar inscripción</x-ui.button>
             </div>
             <p class="text-right text-xs text-slate-500">Para enviar tenés que completar todos los pasos y aceptar el pliego.</p>

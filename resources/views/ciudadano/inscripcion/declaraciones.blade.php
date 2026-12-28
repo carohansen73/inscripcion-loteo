@@ -1,15 +1,17 @@
 <x-app-layout>
     <x-inscripcion.marco :paso="$paso">
-        <p class="mt-2 text-slate-600">Subí cada declaración completada y firmada.</p>
+        <p class="text-slate-600">Subí cada declaración completada y firmada.</p>
 
-        <x-inscripcion.ayuda titulo="Cómo presentar las declaraciones">
-            <ul class="list-disc space-y-1 pl-5">
-                <li>Descargá e imprimí cada formulario.</li>
-                <li>Completalo de puño y letra y firmalo con tinta azul.</li>
-                <li>Escanealo y subí un PDF por cada declaración.</li>
-            </ul>
-            <p>Una declaración falsa deja sin efecto la inscripción.</p>
-        </x-inscripcion.ayuda>
+        <x-slot:ayuda>
+            <x-inscripcion.ayuda titulo="Cómo presentar las declaraciones">
+                <ul class="list-disc space-y-1 pl-5">
+                    <li>Descargá e imprimí cada formulario.</li>
+                    <li>Completalo de puño y letra y firmalo con tinta azul.</li>
+                    <li>Escanealo y subí un PDF por cada declaración.</li>
+                </ul>
+                <p>Una declaración falsa deja sin efecto la inscripción.</p>
+            </x-inscripcion.ayuda>
+        </x-slot:ayuda>
 
         <form novalidate class="mt-8 space-y-8">
             <x-inscripcion.documentos :documentos="[
