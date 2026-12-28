@@ -4,6 +4,17 @@
             {{ config('loteo.grupo_familiar_obligatorio') ? 'Cargá a las personas que forman tu grupo familiar.' : 'Si tenés grupo familiar, cargalo acá. Si no, podés continuar.' }}
         </p>
 
+        <x-inscripcion.ayuda titulo="¿Quiénes forman tu grupo familiar?">
+            <p>Las personas que conviven con vos de forma estable y son:</p>
+            <ul class="list-disc space-y-1 pl-5">
+                <li>Tu cónyuge o pareja en unión convivencial (con 2 años de convivencia o hijos en común).</li>
+                <li>Tus padres o tus hijos.</li>
+                <li>Tus hermanos.</li>
+                <li>Personas a tu cargo por guarda, cuidado personal, adopción, tutela o curatela.</li>
+            </ul>
+            <p>Se admite una sola inscripción por grupo familiar.</p>
+        </x-inscripcion.ayuda>
+
         <form novalidate class="mt-8 space-y-6" data-grupo-familiar data-obligatorio="{{ config('loteo.grupo_familiar_obligatorio') ? 1 : 0 }}">
             <p data-sin-integrantes class="text-sm text-slate-500">Todavía no cargaste integrantes.</p>
 

@@ -1,5 +1,19 @@
 <x-app-layout>
     <x-inscripcion.marco :paso="$paso">
+        <x-inscripcion.ayuda titulo="Cuánto se necesita ganar">
+            <ul class="list-disc space-y-1 pl-5">
+                <li>Como mínimo, el sueldo de un administrativo categoría 2 de la Municipalidad (35 horas semanales).</li>
+                <li>Tus ingresos suman el 100% y los de tu grupo familiar, el 50%.</li>
+                <li>La cuota no puede superar el 35% del total.</li>
+            </ul>
+            <p class="font-medium text-slate-800">Qué presentar según tu trabajo</p>
+            <ul class="list-disc space-y-1 pl-5">
+                <li><strong>Relación de dependencia:</strong> los últimos 3 recibos de sueldo y, al menos, 2 años de antigüedad sin interrupciones.</li>
+                <li><strong>Autónomo o monotributista:</strong> certificación contable de los últimos 3 meses y, al menos, 2 años de inscripción.</li>
+                <li><strong>Trabajo informal:</strong> declaración de tus ingresos con dos testigos que no sean de tu grupo familiar. Si el testigo es tu empleador, alcanza con uno.</li>
+            </ul>
+        </x-inscripcion.ayuda>
+
         <form novalidate class="mt-8 space-y-8">
             <fieldset class="grid gap-4 sm:grid-cols-2">
                 <legend class="sr-only">Ingresos</legend>

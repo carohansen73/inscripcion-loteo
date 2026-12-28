@@ -1,6 +1,13 @@
 <x-app-layout>
     <x-inscripcion.marco :paso="$paso">
-        <p class="mt-2 text-slate-600">El fiador tiene que cumplir los mismos requisitos que vos y no puede ser jubilado ni pensionado.</p>
+        <x-inscripcion.ayuda titulo="¿Quién puede ser tu fiador?">
+            <ul class="list-disc space-y-1 pl-5">
+                <li>Tiene que cumplir los mismos requisitos que vos.</li>
+                <li>No puede ser jubilado ni pensionado.</li>
+                <li>No puede ser una de las personas que figuran como compradoras del lote.</li>
+                <li>Si se atrasan 2 cuotas, la Municipalidad le reclama el pago.</li>
+            </ul>
+        </x-inscripcion.ayuda>
 
         <form novalidate class="mt-8 space-y-8">
             <x-inscripcion.persona prefijo="fiador_" />
