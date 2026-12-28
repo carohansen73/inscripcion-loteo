@@ -48,6 +48,54 @@
                 </div>
             @endif
 
+              @php
+                $usuario = $inscripcion->solicitante?->usuario;
+            @endphp
+
+            <div class="p-6 bg-white shadow-sm rounded-lg">
+                <h3 class="font-semibold text-gray-900">Perfil y registro en el sitio</h3>
+
+                @if ($usuario)
+                    <dl class="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+                        <div>
+                            <dt class="text-gray-500">Email de cuenta</dt>
+                            <dd class="mt-1 font-medium text-gray-900">{{ $usuario->email }}</dd>
+                        </div>
+
+                        <div>
+                            <dt class="text-gray-500">Registrado por primera vez</dt>
+                            <dd class="mt-1 font-medium text-gray-900">
+                                {{ $usuario->created_at?->format('d/m/Y H:i') ?? 'Sin dato' }} hs
+                            </dd>
+                        </div>
+
+                        <div>
+                            <dt class="text-gray-500">Último ingreso al sitio</dt>
+                            <dd class="mt-1 font-medium text-gray-900">
+                                {{ $usuario->last_login_at ? $usuario->last_login_at->format('d/m/Y H:i').' hs' : 'Sin registro' }}
+                            </dd>
+                        </div>
+
+                        <div>
+                            <dt class="text-gray-500">Estado de la cuenta</dt>
+                            <dd class="mt-1 flex flex-wrap gap-1.5">
+                                <span class="px-2 py-0.5 rounded-full text-xs font-medium {{ $usuario->isDisabled() ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800' }}">
+                                    {{ $usuario->isDisabled() ? 'Deshabilitada' : 'Activa' }}
+                                </span>
+                                <span class="px-2 py-0.5 rounded-full text-xs font-medium {{ $usuario->email_verified_at ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800' }}">
+                                    {{ $usuario->email_verified_at ? 'Email verificado' : 'Sin verificar' }}
+                                </span>
+                            </dd>
+                        </div>
+                    </dl>
+                @else
+                    <p class="mt-2 text-sm text-gray-500">
+                        Carga presencial sin cuenta web vinculada.
+                        Fecha de carga en el sistema: {{ $inscripcion->created_at?->format('d/m/Y H:i') ?? 'Sin dato' }} hs.
+                    </p>
+                @endif
+            </div>
+
             <form method="POST"
                   action="{{ route('admin.inscripciones.update', $inscripcion) }}"
                   class="p-6 bg-white shadow-sm rounded-lg space-y-6">
@@ -153,10 +201,31 @@
                               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">{{ old('mensaje_oficina', $inscripcion->mensaje_oficina) }}</textarea>
                 </div>
 
-                @can(UserPermission::RevisarInscripciones->value)
-                    <div class="flex justify-end">
+               @can(UserPermission::RevisarInscripciones->value)
+                    <div class="flex flex-wrap items-center justify-end gap-2 border-t border-gray-200 pt-4">
                         <button type="submit"
-                                class="px-5 py-2.5 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 transition">
+                                name="estado"
+                                value="{{ EstadoInscripcion::Rechazada->value }}"
+                                class="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 transition">
+                            Rechazar inscripción
+                        </button>
+
+                        <button type="submit"
+                                name="estado"
+                                value="{{ EstadoInscripcion::Incompleta->value }}"
+                                class="px-4 py-2 bg-amber-600 text-white text-sm font-medium rounded-lg hover:bg-amber-700 transition">
+                            Marcar incompleta
+                        </button>
+
+                        <button type="submit"
+                                name="estado"
+                                value="{{ EstadoInscripcion::Aceptada->value }}"
+                                class="px-4 py-2 bg-green-700 text-white text-sm font-medium rounded-lg hover:bg-green-800 transition">
+                            Aceptar inscripción
+                        </button>
+
+                        <button type="submit"
+                                class="px-5 py-2 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 transition">
                             Guardar cambios
                         </button>
                     </div>
