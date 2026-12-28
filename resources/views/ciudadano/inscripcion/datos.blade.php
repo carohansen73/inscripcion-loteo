@@ -6,14 +6,22 @@
             <ul class="list-disc space-y-1 pl-5">
                 <li>Para inscribirte tenés que tener entre 18 y 65 años.</li>
                 <li>Tenés que vivir en el distrito de Tres Arroyos hace 5 años o más.</li>
-                <li>La residencia se demuestra con el DNI actualizado. Si no alcanza, presentá dos de estos comprobantes con tu domicilio, juntos en un PDF: licencia de conducir, contrato de alquiler, resumen de tarjeta, teléfono, luz, gas, cable o internet.</li>
+                <li>La residencia se demuestra con el DNI actualizado. Si tu DNI no la acredita, subí dos comprobantes en «Constancia de residencia».</li>
             </ul>
         </x-inscripcion.ayuda>
 
         <form novalidate class="mt-8 space-y-8">
             <x-inscripcion.persona />
-            <x-inscripcion.documentos formatos=".jpg,.jpeg,.png,.pdf"
-                :documentos="['dni_frente' => 'DNI (frente)', 'dni_dorso' => 'DNI (dorso)', 'residencia' => 'Constancia de residencia']" />
+            {{-- La residencia (pliego, punto 3.2) se pide solo si el DNI no alcanza: dos comprobantes distintos. --}}
+            <x-inscripcion.documentos formatos=".jpg,.jpeg,.png,.pdf" :documentos="[
+                'dni_frente' => 'DNI (frente)',
+                'dni_dorso' => 'DNI (dorso)',
+                'residencia' => [
+                    'nombre' => 'Constancia de residencia (solo si tu DNI no la acredita)',
+                    'ayuda' => 'Subí dos comprobantes distintos que muestren tu domicilio: licencia de conducir, contrato de alquiler, resumen de tarjeta, teléfono, luz, gas, cable o internet.',
+                    'cantidad' => 2,
+                ],
+            ]" />
             <x-inscripcion.botones :paso="$paso" />
         </form>
     </x-inscripcion.marco>

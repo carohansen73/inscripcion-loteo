@@ -1,10 +1,11 @@
 {{--
-    Sección "Documentos" de un paso: un recuadro por documento para adjuntar su archivo. Todavía no sube nada.
+    Sección "Documentos" de un paso: un recuadro por documento para adjuntar sus archivos. Todavía no sube nada.
 
     Uso:  <x-inscripcion.documentos :documentos="['dni_frente' => 'DNI (frente)']" />
     La clave es el código del tipo de documento (database/seeders/TipoDocumentoSeeder.php).
+    El valor es el nombre, o un array con `nombre`, `ayuda` (opcional) y `cantidad` (cuántos archivos admite, 1 si no se pone).
     `formatos`: extensiones aceptadas. El tope de las fotos sale de config/loteo.php; el de los PDF es `maxPdfKb`.
-    El comportamiento (nombre del archivo, control de formato y peso, quitar) está en resources/js/documentos.js.
+    El comportamiento (lista de archivos, control de formato y peso, quitar) está en resources/js/documentos.js.
 --}}
 @props(['documentos', 'formatos' => '.pdf', 'maxPdfKb' => 5120])
 
@@ -20,31 +21,42 @@
 
 <section class="space-y-3">
     <h3 class="text-lg font-semibold text-slate-800">Documentos</h3>
-    <p class="text-sm text-slate-500">{{ $requisitos }}.</p>
 
     <ul class="space-y-3">
-        @foreach ($documentos as $codigo => $nombre)
-            <li data-adjunto class="rounded-xl border border-slate-200 p-4 data-[cargado]:border-brand data-[cargado]:bg-blue-50">
-                <input id="doc_{{ $codigo }}" name="{{ $codigo }}" type="file" accept="{{ $formatos }}" class="peer sr-only"
-                       data-max-pdf="{{ $maxPdfKb }}" data-max-foto="{{ $maxFotoKb }}" aria-describedby="doc_{{ $codigo }}_error">
+        @foreach ($documentos as $codigo => $documento)
+            @php
+                $documento = is_array($documento) ? $documento : ['nombre' => $documento];
+                $cantidad = $documento['cantidad'] ?? 1;
+            @endphp
 
-                <div class="flex flex-wrap items-center gap-3 peer-focus-visible:[&_label]:ring-2 peer-focus-visible:[&_label]:ring-brand/40">
-                    <img data-adjunto-vista alt="" hidden class="size-12 shrink-0 rounded-lg object-cover">
-                    <span data-adjunto-icono class="flex size-12 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
-                        <x-icons.document-plus class="size-6" />
-                    </span>
+            <li data-adjunto class="rounded-xl border border-slate-200 p-4">
+                <p class="font-medium text-slate-800">{{ $documento['nombre'] }}</p>
+                @isset($documento['ayuda'])
+                    <p class="mt-1 text-sm text-slate-600">{{ $documento['ayuda'] }}</p>
+                @endisset
 
-                    <div class="min-w-0 flex-1">
-                        <p class="font-medium text-slate-800">{{ $nombre }}</p>
-                        <p data-adjunto-estado class="truncate text-sm text-slate-500">Sin archivo</p>
-                    </div>
+                <input id="doc_{{ $codigo }}" name="{{ $codigo }}{{ $cantidad > 1 ? '[]' : '' }}" type="file" accept="{{ $formatos }}" class="peer sr-only"
+                       data-max-pdf="{{ $maxPdfKb }}" data-max-foto="{{ $maxFotoKb }}" data-cantidad="{{ $cantidad }}"
+                       @if ($cantidad > 1) multiple @endif aria-describedby="doc_{{ $codigo }}_error">
 
-                    <div class="flex items-center gap-3">
-                        <label for="doc_{{ $codigo }}" data-adjunto-elegir
-                               class="cursor-pointer rounded-lg border border-brand bg-white px-4 py-2 text-sm font-medium text-brand hover:bg-brand-soft">Adjuntar</label>
-                        <button type="button" data-adjunto-quitar hidden class="cursor-pointer text-sm text-slate-500 underline hover:text-red-600">Quitar</button>
-                    </div>
-                </div>
+                <ul data-adjunto-lista class="mt-3 space-y-2 empty:hidden"></ul>
+
+                <template data-adjunto-fila>
+                    <li class="flex flex-wrap items-center gap-3 rounded-lg border border-brand bg-blue-50 p-3">
+                        <img data-fila-vista alt="" hidden class="size-10 shrink-0 rounded object-cover">
+                        <x-icons.check-circle data-fila-icono class="size-6 shrink-0 text-brand" />
+                        <p data-fila-nombre class="min-w-0 flex-1 truncate text-sm text-slate-700"></p>
+                        <button type="button" data-adjunto-quitar class="cursor-pointer text-sm text-slate-500 underline hover:text-red-600">Quitar</button>
+                    </li>
+                </template>
+
+                {{-- Recuadro punteado: se ve mientras quede lugar para otro archivo --}}
+                <label for="doc_{{ $codigo }}" data-adjunto-zona
+                       class="mt-3 flex cursor-pointer flex-col items-center gap-1 rounded-lg border-2 border-dashed border-slate-300 px-4 py-5 text-center hover:border-brand hover:bg-blue-50 peer-focus-visible:border-brand peer-focus-visible:bg-blue-50">
+                    <x-icons.document-plus class="size-7 text-brand" />
+                    <span data-adjunto-accion class="text-sm font-medium text-brand">{{ $cantidad > 1 ? 'Elegir '.$cantidad.' archivos' : 'Elegir archivo' }}</span>
+                    <span class="text-xs text-slate-500">{{ $requisitos }}</span>
+                </label>
 
                 <p id="doc_{{ $codigo }}_error" data-adjunto-error role="alert" hidden class="mt-2 text-sm text-red-600"></p>
             </li>
