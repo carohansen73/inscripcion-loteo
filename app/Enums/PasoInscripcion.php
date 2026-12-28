@@ -30,10 +30,10 @@ enum PasoInscripcion: string
         return match ($this) {
             self::Datos => 'usuario',
             self::GrupoFamiliar => 'usuarios',
-            self::Ingresos => 'clipboard-check',
-            self::Fiador => 'check-circle',
+            self::Ingresos => 'billete',
+            self::Fiador => 'escudo',
             self::Declaraciones => 'pencil-square',
-            self::Revisar => 'document-plus',
+            self::Revisar => 'avion-papel',
         };
     }
 

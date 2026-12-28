@@ -1,0 +1,196 @@
+@use('App\Enums\EstadoInscripcion')
+@use('App\Enums\UserPermission')
+
+<x-app-layout>
+    <x-slot name="header">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <a href="{{ route('admin.inscripciones.index') }}" class="text-sm text-gray-500 hover:text-gray-700">
+                    ← Volver a Inscripciones
+                </a>
+                <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+                    Inscripción #{{ $inscripcion->id }} — {{ $inscripcion->solicitante?->nombre_completo ?? 'Sin datos' }}
+                </h2>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                @if ($inscripcion->numero_sorteo)
+                    <span class="px-3 py-1.5 rounded-full text-sm font-semibold bg-green-100 text-green-800">
+                        N.° de sorteo: {{ $inscripcion->numero_sorteo }}
+                    </span>
+                @elseif ($inscripcion->estado === EstadoInscripcion::Aceptada)
+                    @can(UserPermission::RevisarInscripciones->value)
+                        <form method="POST" action="{{ route('admin.inscripciones.asignar-numero', $inscripcion) }}">
+                            @csrf
+                            <button type="submit"
+                                    class="px-4 py-2 bg-green-700 text-white text-sm font-medium rounded-lg hover:bg-green-800 transition">
+                                Asignar número de sorteo
+                            </button>
+                        </form>
+                    @endcan
+                @endif
+
+                @can(UserPermission::ExportarListados->value)
+                    <a href="{{ route('admin.inscripciones.pdf', $inscripcion) }}"
+                       class="px-4 py-2 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 transition">
+                        Descargar planilla PDF
+                    </a>
+                @endcan
+            </div>
+        </div>
+    </x-slot>
+
+    <div class="py-12">
+        <div class="max-w-5xl mx-auto px-5 sm:px-6 lg:px-8 space-y-6">
+            @if (session('status'))
+                <div class="p-4 bg-green-50 border border-green-200 rounded-lg text-sm text-green-800">
+                    {{ session('status') }}
+                </div>
+            @endif
+
+            <form method="POST"
+                  action="{{ route('admin.inscripciones.update', $inscripcion) }}"
+                  class="p-6 bg-white shadow-sm rounded-lg space-y-6">
+                @csrf
+                @method('PATCH')
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Estado</label>
+                        <select name="estado" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                            @foreach ($estados as $estado)
+                                <option value="{{ $estado->value }}" @selected($inscripcion->estado === $estado)>
+                                    {{ $estado->etiqueta() }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Canal</label>
+                        <p class="mt-2 text-sm text-gray-800 uppercase">{{ $inscripcion->canal?->value }}</p>
+                    </div>
+
+                    <div class="flex items-end pb-2">
+                        <label class="inline-flex items-center gap-2 text-sm text-gray-700">
+                            <input type="checkbox" name="revisar_duplicado" value="1"
+                                   @checked($inscripcion->revisar_duplicado)
+                                   class="rounded border-gray-300">
+                            Marcar para revisar duplicado
+                        </label>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-gray-200 pt-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Nombre</label>
+                        <input type="text" name="solicitante[nombre]"
+                               value="{{ old('solicitante.nombre', $inscripcion->solicitante?->nombre) }}"
+                               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Apellido</label>
+                        <input type="text" name="solicitante[apellido]"
+                               value="{{ old('solicitante.apellido', $inscripcion->solicitante?->apellido) }}"
+                               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">DNI</label>
+                        <input type="text" name="solicitante[dni]"
+                               value="{{ old('solicitante.dni', $inscripcion->solicitante?->dni) }}"
+                               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">CUIL</label>
+                        <input type="text" name="solicitante[cuil]"
+                               value="{{ old('solicitante.cuil', $inscripcion->solicitante?->cuil) }}"
+                               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Teléfono</label>
+                        <input type="text" name="solicitante[telefono]"
+                               value="{{ old('solicitante.telefono', $inscripcion->solicitante?->telefono) }}"
+                               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Email</label>
+                        <input type="email" name="solicitante[email]"
+                               value="{{ old('solicitante.email', $inscripcion->solicitante?->email) }}"
+                               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Localidad</label>
+                        <input type="text" name="solicitante[localidad]"
+                               value="{{ old('solicitante.localidad', $inscripcion->solicitante?->localidad) }}"
+                               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="col-span-2">
+                            <label class="block text-sm font-medium text-gray-700">Calle</label>
+                            <input type="text" name="solicitante[calle]"
+                                   value="{{ old('solicitante.calle', $inscripcion->solicitante?->calle) }}"
+                                   class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">N.°</label>
+                            <input type="text" name="solicitante[numero]"
+                                   value="{{ old('solicitante.numero', $inscripcion->solicitante?->numero) }}"
+                                   class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Mensaje / observaciones de la oficina</label>
+                    <textarea name="mensaje_oficina" rows="3"
+                              class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">{{ old('mensaje_oficina', $inscripcion->mensaje_oficina) }}</textarea>
+                </div>
+
+                @can(UserPermission::RevisarInscripciones->value)
+                    <div class="flex justify-end">
+                        <button type="submit"
+                                class="px-5 py-2.5 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 transition">
+                            Guardar cambios
+                        </button>
+                    </div>
+                @endcan
+            </form>
+
+                      <div class="p-6 bg-white shadow-sm rounded-lg space-y-3">
+                <h3 class="font-semibold text-gray-900">Documentación cargada</h3>
+
+                @forelse ($inscripcion->documentos as $documento)
+                    <div class="flex flex-wrap items-center justify-between gap-2 py-2 border-b border-gray-100 text-sm">
+                        <div>
+                            <p class="font-medium text-gray-800">{{ $documento->nombre_original }}</p>
+                            <p class="text-xs text-gray-500">
+                                {{ $documento->tamano_kb }} KB
+                                @if ($documento->estado)
+                                    · Estado: {{ $documento->estado->value }}
+                                @endif
+                            </p>
+                        </div>
+
+                        <a href="{{ route('admin.inscripciones.documentos.descargar', [$inscripcion, $documento]) }}"
+                           class="px-3 py-1.5 bg-gray-100 text-gray-800 rounded-md hover:bg-gray-200 transition">
+                            Descargar
+                        </a>
+                    </div>
+                @empty
+                    <p class="text-sm text-gray-500">
+                        Todavía no hay documentos adjuntos en esta inscripción.
+                    </p>
+                @endforelse
+            </div>
+        </div>
+    </div>
+</x-app-layout>
+
+

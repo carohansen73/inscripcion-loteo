@@ -14,9 +14,9 @@ class TipoDocumentoSeeder extends Seeder
     public function run(): void
     {
         $tipos = [
-            ['dni_frente', 'DNI (frente)', 'jpg,png', null],
-            ['dni_dorso', 'DNI (dorso)', 'jpg,png', null],
-            ['residencia', 'Constancia de residencia', 'pdf', 'DNI actualizado o dos comprobantes de domicilio en el distrito.'],
+            ['dni_frente', 'DNI (frente)', 'jpg,png,pdf', null],
+            ['dni_dorso', 'DNI (dorso)', 'jpg,png,pdf', null],
+            ['residencia', 'Constancia de residencia', 'jpg,png,pdf', 'DNI actualizado o dos comprobantes de domicilio en el distrito.'],
             ['alumno_regular', 'Constancia de alumno regular', 'pdf', null],
             ['ddjj_excepcion', 'Declaración jurada de excepción de inscripción', 'pdf', 'Para un menor que forma parte de más de un grupo familiar.'],
             ['ddjj_inmuebles', 'Declaración jurada de bienes inmuebles', 'pdf', null],

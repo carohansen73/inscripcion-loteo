@@ -1,5 +1,5 @@
 {{--
-    "Mi panel": estado de la inscripción, avance, fechas, documentación y contacto.
+    "Mi panel": estado de la inscripción, plano de pasos, documentación, fechas y contacto.
     Todavía no se guarda la inscripción, así que los pasos se muestran siempre como pendientes.
 --}}
 @php
@@ -30,79 +30,97 @@
 @endphp
 
 <x-app-layout>
-    <div class="bg-gradient-to-b from-sky-100 to-slate-50">
-        <div class="mx-auto max-w-6xl px-5 py-10 sm:px-6 lg:px-8">
+    {{-- Encabezado: estado de la inscripción y qué hacer ahora. --}}
+    <div class="bg-secondary text-white">
+        <div class="mx-auto max-w-6xl px-5 pt-10 sm:px-6 lg:px-8 {{ $puedeCargar ? 'pb-24' : 'pb-12' }}">
+            <p class="text-blue-200">Hola{{ $nombre ? ', '.$nombre : '' }}</p>
+            <h1 class="mt-2 max-w-2xl text-balance font-display text-2xl font-extrabold leading-tight sm:text-4xl">{{ $texto }}</h1>
 
-            <h1 class="font-display text-3xl font-black text-secondary">Hola{{ $nombre ? ', '.$nombre : '' }}</h1>
-            <p class="mt-1 text-slate-600">Este es el estado de tu inscripción al sorteo de lotes municipales.</p>
-
-            <div class="mt-8 grid items-start gap-6 lg:grid-cols-3">
-                <div class="space-y-6 lg:col-span-2">
-
-                    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                        <span class="inline-block rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-800">{{ $estado?->etiqueta() ?? 'Sin comenzar' }}</span>
-                        <p class="mt-3 text-lg text-slate-800">{{ $texto }}</p>
-
-                        @if ($inscripcion?->numero)
-                            <p class="mt-2 text-sm text-slate-600">Tu número de inscripción: <span class="font-bold text-secondary">{{ $inscripcion->numero }}</span></p>
-                        @endif
-
-                        @if ($estado && $inscripcion->mensaje_oficina)
-                            <p class="mt-4 whitespace-pre-line rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-slate-800">{{ $inscripcion->mensaje_oficina }}</p>
-                        @endif
-
-                        @if ($boton)
-                            <x-ui.button :href="route('inscripcion.paso', 'datos')" class="mt-5 inline-block">{{ $boton }} →</x-ui.button>
-                        @endif
-                    </section>
-
-                    @if ($puedeCargar)
-                        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                            <h2 class="text-lg font-semibold text-slate-800">Tu avance</h2>
-
-                            <ul class="mt-3 divide-y divide-slate-100">
-                                @foreach ($pasos as $paso)
-                                    <li>
-                                        <a href="{{ route('inscripcion.paso', $paso) }}" class="group flex items-center gap-3 py-3">
-                                            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sky-100 text-brand">
-                                                <x-dynamic-component :component="'icons.'.$paso->icono()" class="h-5 w-5" />
-                                            </span>
-                                            <span class="flex-1 font-medium text-slate-800 group-hover:text-brand">{{ $paso->titulo() }}</span>
-                                            <span class="text-sm text-slate-500">Pendiente</span>
-                                            <span class="text-brand" aria-hidden="true">→</span>
-                                        </a>
-                                    </li>
-                                @endforeach
-                            </ul>
-                        </section>
-                    @endif
+            <dl class="mt-5 flex flex-wrap gap-x-8 gap-y-2 text-sm">
+                <div class="flex gap-2">
+                    <dt class="text-blue-300">Estado</dt>
+                    <dd class="font-semibold">{{ $estado?->etiqueta() ?? 'Sin comenzar' }}</dd>
                 </div>
+                @if ($inscripcion?->numero)
+                    <div class="flex gap-2">
+                        <dt class="text-blue-300">Número de inscripción</dt>
+                        <dd class="font-semibold">{{ $inscripcion->numero }}</dd>
+                    </div>
+                @endif
+            </dl>
 
-                <div class="space-y-6">
-                    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                        <h2 class="text-lg font-semibold text-slate-800">Fechas importantes</h2>
-                        <dl class="mt-3 space-y-3 text-sm">
-                            @foreach ($fechas as $fecha)
-                                <div class="flex justify-between gap-3">
-                                    <dt class="text-slate-600">{{ $fecha }}</dt>
-                                    <dd class="font-semibold text-secondary">A confirmar</dd>
-                                </div>
-                            @endforeach
-                        </dl>
-                    </section>
+            @if ($estado && $inscripcion->mensaje_oficina)
+                <p class="mt-5 max-w-2xl whitespace-pre-line rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-slate-800">{{ $inscripcion->mensaje_oficina }}</p>
+            @endif
 
-                    @if ($puedeCargar)
-                        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                            <h2 class="text-lg font-semibold text-slate-800">Antes de empezar, tené a mano</h2>
-                            <ul class="mt-3 list-disc space-y-2 pl-5 text-sm text-slate-600">
-                                @foreach ($documentos as $documento)
-                                    <li>{{ $documento }}</li>
-                                @endforeach
-                            </ul>
-                        </section>
-                    @endif
-                </div>
-            </div>
+            @if ($boton)
+                <x-ui.button variant="libre" :href="route('inscripcion.paso', 'datos')" class="mt-7 bg-white text-secondary hover:bg-blue-100 focus-visible:ring-offset-secondary">{{ $boton }}</x-ui.button>
+            @endif
+        </div>
+    </div>
+
+    <div class="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8">
+
+        {{-- Plano: cada paso es una parcela de la manzana y "Revisar y enviar" la cierra. --}}
+        @if ($puedeCargar)
+            <section aria-labelledby="titulo-pasos" class="-mt-14 rounded-2xl bg-white p-3 shadow-lg shadow-blue-950/10 sm:p-4">
+                <h2 id="titulo-pasos" class="sr-only">Pasos de tu inscripción</h2>
+
+                <ol class="grid gap-2 lg:grid-cols-5">
+                    @foreach ($pasos as $paso)
+                        <li>
+                            <a href="{{ route('inscripcion.paso', $paso) }}"
+                               class="group flex h-full items-center gap-4 rounded-lg border-2 border-dashed border-blue-300 p-4 transition-colors hover:border-solid hover:border-brand hover:bg-blue-50 focus:outline-hidden focus-visible:border-solid focus-visible:border-brand focus-visible:bg-blue-50 lg:min-h-32 lg:flex-col lg:items-start lg:justify-between">
+                                <span>
+                                    <span class="block w-7 font-display text-3xl font-extrabold text-brand">{{ $paso->numero() }}</span>
+                                </span>
+                                <span class="min-w-0">
+                                    <span class="block font-semibold text-secondary">{{ $paso->titulo() }}</span>
+                                    <span class="block text-sm text-slate-500">Pendiente</span>
+                                </span>
+                            </a>
+                        </li>
+                    @endforeach
+                </ol>
+
+                <a href="{{ route('inscripcion.paso', \App\Enums\PasoInscripcion::Revisar) }}"
+                   class="mt-2 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 rounded-lg bg-blue-50 px-4 py-3 transition-colors hover:bg-blue-100 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand">
+                    <span class="font-semibold text-secondary">{{ \App\Enums\PasoInscripcion::Revisar->titulo() }}</span>
+                    <span class="text-sm text-slate-600">Cuando completes los {{ count($pasos) }} pasos. Podés cargarlos de a poco.</span>
+                </a>
+            </section>
+        @endif
+
+        <div class="grid gap-12 py-12 lg:grid-cols-5">
+            @if ($puedeCargar)
+                <section class="lg:col-span-3">
+                    <h2 class="font-display text-xl font-bold text-secondary">Antes de empezar, tené a mano</h2>
+                    <ul class="mt-4 divide-y divide-slate-200 border-y border-slate-200">
+                        @foreach ($documentos as $documento)
+                            <li class="flex items-start gap-3 py-3 text-slate-700">
+                                <x-icons.circulo-punteado class="mt-0.5 h-5 w-5 shrink-0 text-blue-400" />
+                                {{ $documento }}
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
+
+            <section class="{{ $puedeCargar ? 'lg:col-span-2' : 'lg:col-span-5' }}">
+                <h2 class="font-display text-xl font-bold text-secondary">Fechas importantes</h2>
+                <ol class="mt-5">
+                    @foreach ($fechas as $fecha)
+                        <li class="relative pb-7 pl-8 last:pb-0">
+                            @unless ($loop->last)
+                                <span class="absolute left-[7px] top-5 h-full w-0.5 bg-blue-200" aria-hidden="true"></span>
+                            @endunless
+                            <span class="absolute left-0 top-1 h-4 w-4 rounded-full border-2 border-brand bg-white" aria-hidden="true"></span>
+                            <p class="font-semibold text-slate-800">{{ $fecha }}</p>
+                            <p class="text-sm text-slate-500">A confirmar</p>
+                        </li>
+                    @endforeach
+                </ol>
+            </section>
         </div>
     </div>
 

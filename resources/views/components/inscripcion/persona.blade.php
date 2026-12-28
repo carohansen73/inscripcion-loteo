@@ -16,7 +16,7 @@
 @endphp
 
 <fieldset class="grid gap-4 sm:grid-cols-2">
-    <legend class="sr-only">Datos personales</legend>
+    <legend class="mb-4 font-display text-lg font-bold text-secondary sm:col-span-2">Datos personales</legend>
 
     @if ($bloqueado('dni'))
         <x-ui.field :name="$nombre('dni')" label="DNI" required :hint="$avisoBloqueado">
@@ -81,8 +81,8 @@
 </fieldset>
 
 @if ($domicilio)
-    <fieldset class="grid gap-4 sm:grid-cols-6">
-        <legend class="mb-2 text-lg font-semibold text-slate-800 sm:col-span-6">Domicilio</legend>
+    <fieldset class="grid gap-4 border-t border-slate-200 pt-6 sm:grid-cols-6">
+        <legend class="float-left mb-0 font-display text-lg font-bold text-secondary sm:col-span-6">Domicilio</legend>
 
         <x-ui.field :name="$nombre('calle')" label="Calle" required class="sm:col-span-4">
             <x-ui.input :id="$nombre('calle')" :name="$nombre('calle')" :value="$valor('calle')" maxlength="150" />

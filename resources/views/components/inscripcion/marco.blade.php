@@ -1,29 +1,30 @@
 {{--
     Marco de todas las pantallas del formulario: encabezado, barra de progreso y el contenido del paso ($slot).
 
-    Uso:  <x-inscripcion.marco :paso="$paso"> ...formulario del paso... </x-inscripcion.marco>
+    Uso:  <x-inscripcion.marco :paso="$paso">
+              <x-slot:ayuda> <x-inscripcion.ayuda ...> </x-slot:ayuda>   (opcional, va al costado en pantallas grandes)
+              ...formulario del paso...
+          </x-inscripcion.marco>
 
     Qué pasos hay, su título y su ícono: App\Enums\PasoInscripcion.
 --}}
-@props(['paso'])
+@props(['paso', 'ayuda' => null])
 
 @php
     $pasos = \App\Enums\PasoInscripcion::cases();
     $total = count($pasos);
 @endphp
 
-<x-ui.section class="bg-slate-100 pb-10">
+<div class="pb-4">
 
-    <div class="bg-gradient-to-r from-brand-strong to-brand-light pb-24 pt-10 text-white">
-        <div class="mx-auto max-w-4xl px-5 sm:px-6 lg:px-8">
-            <a href="{{ route('panel') }}" class="inline-block text-sm text-slate-200 hover:text-white">← Volver a Mi inscripción</a>
-            <p class="mt-1 text-sm opacity-80">Mi Lote – Mi Casa</p>
-            <h1 class="mt-1 text-3xl font-bold">Formulario de inscripción</h1>
-            <p class="mt-1 opacity-90">Completá los {{ $total }} pasos.</p>
+    <div class="bg-secondary pb-20 pt-8 text-white">
+        <div class="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8">
+            <a href="{{ route('panel') }}" class="text-sm text-blue-200 underline-offset-4 hover:text-white hover:underline">Volver a Mi panel</a>
+            <h1 class="mt-4 font-display text-3xl font-extrabold sm:text-4xl">{{ $paso->titulo() }}</h1>
         </div>
     </div>
 
-    <div class="mx-auto -mt-16 max-w-4xl space-y-6 px-5 sm:px-6 lg:px-8">
+    <div class="mx-auto -mt-12 max-w-6xl px-5 sm:px-6 lg:px-8">
 
         <nav aria-label="Progreso de la inscripción" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
             <p class="text-sm font-medium text-brand">Paso {{ $paso->numero() }} de {{ $total }}</p>
@@ -49,10 +50,16 @@
             </ol>
         </nav>
 
-        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
-            <h2 class="text-3xl font-bold text-slate-800">{{ $paso->titulo() }}</h2>
+        <div class="mt-8 grid items-start gap-6 lg:grid-cols-3">
+            @if ($ayuda)
+                <div class="lg:sticky lg:top-6 lg:order-last">{{ $ayuda }}</div>
+            @endif
 
-            {{ $slot }}
+            <div class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-8 {{ $ayuda ? 'lg:col-span-2' : 'lg:col-span-3' }}">
+                {{ $slot }}
+            </div>
         </div>
     </div>
-</x-ui.section>
+</div>
+
+<x-contact-form mapa />
