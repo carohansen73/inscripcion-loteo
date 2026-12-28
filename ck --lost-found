@@ -1,0 +1,20 @@
+[33m39e209c[m[33m ([m[1;36mHEAD -> [m[1;32mmain[m[33m)[m HEAD@{0}: reset: moving to HEAD~1
+[33mdab8fbf[m HEAD@{1}: commit (merge): Merge branch 'main' of https://github.com/carohansen73/inscripcion-loteo
+[33m39e209c[m[33m ([m[1;36mHEAD -> [m[1;32mmain[m[33m)[m HEAD@{2}: reset: moving to HEAD
+[33m39e209c[m[33m ([m[1;36mHEAD -> [m[1;32mmain[m[33m)[m HEAD@{3}: reset: moving to HEAD
+[33m39e209c[m[33m ([m[1;36mHEAD -> [m[1;32mmain[m[33m)[m HEAD@{4}: checkout: moving from front/footer-y-guia to main
+[33maeccdd0[m[33m ([m[1;31morigin/front/footer-y-guia[m[33m)[m HEAD@{5}: checkout: moving from main to front/footer-y-guia
+[33m39e209c[m[33m ([m[1;36mHEAD -> [m[1;32mmain[m[33m)[m HEAD@{6}: pull: Merge made by the 'ort' strategy.
+[33maeccdd0[m[33m ([m[1;31morigin/front/footer-y-guia[m[33m)[m HEAD@{7}: checkout: moving from front/footer-y-guia to main
+[33maeccdd0[m[33m ([m[1;31morigin/front/footer-y-guia[m[33m)[m HEAD@{8}: checkout: moving from main to front/footer-y-guia
+[33maeccdd0[m[33m ([m[1;31morigin/front/footer-y-guia[m[33m)[m HEAD@{9}: merge front/footer-y-guia: Fast-forward
+[33m14e55c5[m HEAD@{10}: checkout: moving from front/footer-y-guia to main
+[33maeccdd0[m[33m ([m[1;31morigin/front/footer-y-guia[m[33m)[m HEAD@{11}: commit: pasos Declaraciones y Revisar
+[33m3f81ad7[m HEAD@{12}: commit: pasos Datos, Ingresos y Fiador
+[33m14e55c5[m HEAD@{13}: merge main: Fast-forward
+[33m1031a19[m HEAD@{14}: checkout: moving from front/footer-y-guia to front/footer-y-guia
+[33m1031a19[m HEAD@{15}: checkout: moving from main to front/footer-y-guia
+[33m14e55c5[m HEAD@{16}: pull: Fast-forward
+[33m1031a19[m HEAD@{17}: merge front/footer-y-guia: Fast-forward
+[33m0c4dd3c[m HEAD@{18}: checkout: moving from front/footer-y-guia to main
+[33m1031a19[m HEAD@{19}: commit: pantalla principal, registro y autenticacion por rol
