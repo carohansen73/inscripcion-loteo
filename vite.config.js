@@ -10,6 +10,7 @@ export default defineConfig({
                 'resources/js/app.js',
                 'resources/js/pages/datos.js',
                 'resources/js/pages/grupo-familiar.js',
+                'resources/js/pages/ingresos.js',
                 'resources/js/pages/revisar.js',
             ],
             refresh: true,

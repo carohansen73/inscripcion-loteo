@@ -3,8 +3,8 @@
 namespace App\Http\Requests;
 
 use App\Enums\EstadoCivil;
-use App\Enums\TipoIngreso;
 use App\Enums\Vinculo;
+use App\Models\Ingreso;
 use App\Models\Persona;
 use App\Rules\Cuil;
 use Illuminate\Foundation\Http\FormRequest;
@@ -27,14 +27,10 @@ class GrupoFamiliarRequest extends FormRequest
                 return $integrante;
             }
 
-            $ingresos = collect($integrante['ingresos'] ?? [])->map(fn ($ingreso) => array_merge((array) $ingreso, [
-                'monto_mensual' => str_replace(['.', ','], ['', '.'], (string) ($ingreso['monto_mensual'] ?? '')),
-            ]))->values()->all();
-
             return array_merge($integrante, [
                 'dni' => preg_replace('/[\s.]/', '', (string) ($integrante['dni'] ?? '')),
                 'cuil' => preg_replace('/\D/', '', (string) ($integrante['cuil'] ?? '')),
-                'ingresos' => $ingresos,
+                'ingresos' => Ingreso::normalizarLista($integrante['ingresos'] ?? []),
             ]);
         })->values()->all();
 
@@ -68,10 +64,7 @@ class GrupoFamiliarRequest extends FormRequest
             $reglas["integrantes.$i.telefono"] = [$mayor ? 'required' : 'nullable', 'string', 'max:20'];
 
             if ($aporta) {
-                $reglas["integrantes.$i.ingresos"] = ['required', 'array', 'max:5'];
-                $reglas["integrantes.$i.ingresos.*.tipo"] = ['required', Rule::enum(TipoIngreso::class)];
-                $reglas["integrantes.$i.ingresos.*.monto_mensual"] = ['required', 'numeric', 'min:1', 'max:999999999'];
-                $reglas["integrantes.$i.ingresos.*.antiguedad_meses"] = ['required', 'integer', 'min:0', 'max:999'];
+                $reglas += Ingreso::reglas("integrantes.$i.ingresos");
             }
         }
 

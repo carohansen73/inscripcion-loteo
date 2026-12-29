@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Api\Concerns\UsaInscripcionEnCurso;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GrupoFamiliarRequest;
-use App\Models\Convocatoria;
 use App\Models\Inscripcion;
 use App\Models\Persona;
 use Illuminate\Http\JsonResponse;
@@ -15,6 +15,8 @@ use Illuminate\Support\Facades\Storage;
 /** API del paso "Grupo familiar": leer y guardar la lista de integrantes. */
 class GrupoFamiliarController extends Controller
 {
+    use UsaInscripcionEnCurso;
+
     /** Datos de la persona que se cargan en cada integrante. */
     private const CAMPOS_PERSONA = [
         'dni', 'cuil', 'nombre', 'apellido', 'fecha_nacimiento', 'nacionalidad', 'estado_civil', 'telefono', 'email',
@@ -41,8 +43,7 @@ class GrupoFamiliarController extends Controller
     {
         $inscripcion = $this->inscripcion($request);
 
-        abort_if(! $inscripcion->convocatoria->estaAbierta(), 409, 'La inscripción no está abierta en este momento.');
-        abort_if(! $inscripcion->estado->admiteCambios(), 409, 'Tu inscripción ya fue enviada y no se puede modificar.');
+        $this->controlarQueSePuedaEditar($inscripcion);
 
         DB::transaction(function () use ($request, $inscripcion) {
             $enLaLista = [];
@@ -102,18 +103,6 @@ class GrupoFamiliarController extends Controller
         return $persona;
     }
 
-    /** La inscripción en curso. Se crea al guardar "Tus datos". */
-    private function inscripcion(Request $request): Inscripcion
-    {
-        $inscripcion = $request->user()->persona?->inscripciones()
-            ->where('convocatoria_id', Convocatoria::vigente()?->id)
-            ->first();
-
-        abort_if($inscripcion === null, 409, 'Primero completá y guardá el paso "Tus datos".');
-
-        return $inscripcion;
-    }
-
     private function respuesta(Inscripcion $inscripcion): JsonResponse
     {
         $ingresos = $inscripcion->ingresos()->orderBy('id')->get()->groupBy('persona_id');
@@ -125,12 +114,7 @@ class GrupoFamiliarController extends Controller
             return $datos + [
                 'vinculo' => $integrante->vinculo->value,
                 'aporta_ingresos' => $integrante->aporta_ingresos,
-                'ingresos' => $ingresos->get($integrante->persona_id, collect())->map(fn ($ingreso) => [
-                    'tipo' => $ingreso->tipo->value,
-                    // Con coma decimal, como se escribe en el formulario.
-                    'monto_mensual' => str_replace(',00', '', number_format((float) $ingreso->monto_mensual, 2, ',', '')),
-                    'antiguedad_meses' => $ingreso->antiguedad_meses,
-                ])->values(),
+                'ingresos' => $ingresos->get($integrante->persona_id, collect())->map->paraFormulario()->values(),
             ];
         });
 

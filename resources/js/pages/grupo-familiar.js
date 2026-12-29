@@ -5,15 +5,13 @@
  */
 import { http } from '../lib/http';
 import { clearErrors, hideMessage, setBusy, setFormEnabled, showErrors, showMessage } from '../lib/form';
+import { agregarIngreso, bloquesDeIngreso, controlDeIngreso, leerIngresos, numerarIngresos } from '../lib/ingresos';
 
 /** Campos de texto de cada tarjeta (el checkbox "Tiene ingresos" va aparte). */
 const CAMPOS = [
     'vinculo', 'dni', 'cuil', 'nombre', 'apellido', 'fecha_nacimiento', 'nacionalidad', 'estado_civil',
     'telefono', 'email',
 ];
-
-/** Campos de cada ingreso de un integrante. */
-const CAMPOS_INGRESO = ['tipo', 'monto_mensual', 'antiguedad_meses'];
 
 const formulario = document.querySelector('[data-grupo-familiar]');
 const url = '/api/inscripcion/grupo-familiar';
@@ -124,9 +122,7 @@ function control(tarjeta, campo) {
 function leer(tarjeta) {
     const datos = Object.fromEntries(CAMPOS.map((campo) => [campo, control(tarjeta, campo).value]));
     datos.aporta_ingresos = control(tarjeta, 'aporta_ingresos').checked;
-    datos.ingresos = datos.aporta_ingresos
-        ? bloquesDeIngreso(tarjeta).map((bloque) => Object.fromEntries(CAMPOS_INGRESO.map((campo) => [campo, control(bloque, campo).value])))
-        : [];
+    datos.ingresos = datos.aporta_ingresos ? leerIngresos(tarjeta) : [];
 
     return datos;
 }
@@ -137,10 +133,7 @@ function completar(integrante) {
 
     CAMPOS.forEach((campo) => (control(tarjeta, campo).value = integrante[campo] ?? ''));
     control(tarjeta, 'aporta_ingresos').checked = integrante.aporta_ingresos;
-    integrante.ingresos.forEach((ingreso) => {
-        const bloque = agregarIngreso(tarjeta);
-        CAMPOS_INGRESO.forEach((campo) => (control(bloque, campo).value = ingreso[campo] ?? ''));
-    });
+    integrante.ingresos.forEach((ingreso) => agregarIngreso(tarjeta, ingreso));
     mostrarIngresos(tarjeta);
     resumir(tarjeta);
     tarjeta.open = false;
@@ -163,7 +156,7 @@ function mostrarErrores(tarjetas, errores) {
         let afectado = control(tarjeta, campo);
 
         if (campo === 'ingresos') {
-            afectado = campoIngreso ? control(bloquesDeIngreso(tarjeta)[posicionIngreso], campoIngreso) : null;
+            afectado = campoIngreso ? controlDeIngreso(bloquesDeIngreso(tarjeta)[posicionIngreso], campoIngreso) : null;
         }
 
         if (afectado) {
@@ -174,25 +167,6 @@ function mostrarErrores(tarjetas, errores) {
     });
 
     showErrors(formulario, porNombre);
-}
-
-function bloquesDeIngreso(tarjeta) {
-    return [...tarjeta.querySelectorAll('[data-ingreso]')];
-}
-
-function agregarIngreso(tarjeta) {
-    const lista = tarjeta.querySelector('[data-lista-ingresos]');
-    const numero = Number(tarjeta.dataset.proximoIngreso ?? 0);
-    tarjeta.dataset.proximoIngreso = numero + 1;
-
-    lista.insertAdjacentHTML('beforeend', tarjeta.querySelector('[data-plantilla-ingreso]').innerHTML.replaceAll('__j__', numero));
-    numerarIngresos(tarjeta);
-
-    return lista.lastElementChild;
-}
-
-function numerarIngresos(tarjeta) {
-    bloquesDeIngreso(tarjeta).forEach((bloque, i) => (bloque.querySelector('[data-titulo-ingreso]').textContent = `Ingreso ${i + 1}`));
 }
 
 function agregar() {
