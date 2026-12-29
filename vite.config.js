@@ -8,6 +8,7 @@ export default defineConfig({
                 'resources/css/app.css',
                 'resources/scss/app.scss',
                 'resources/js/app.js',
+                'resources/js/pages/datos.js',
                 'resources/js/pages/grupo-familiar.js',
                 'resources/js/pages/revisar.js',
             ],

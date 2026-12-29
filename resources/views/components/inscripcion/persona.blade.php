@@ -2,13 +2,13 @@
     Campos de una persona (solicitante, integrante o fiador). Los nombres coinciden con las columnas de `personas`.
     `prefijo` y `sufijo` evitan nombres repetidos (ej. "fiador_dni" o "integrantes[0][dni]"). Con `domicilio` pide además dónde vive.
 --}}
-@props(['prefijo' => '', 'sufijo' => '', 'domicilio' => true])
+@props(['prefijo' => '', 'sufijo' => '', 'domicilio' => true, 'cuentaBloqueada' => false])
 
 <fieldset class="grid gap-4 sm:grid-cols-2">
     <legend class="mb-4 font-display text-lg font-bold text-secondary sm:col-span-2">Datos personales</legend>
 
     <x-ui.field :name="$prefijo.'dni'.$sufijo" label="DNI" required hint="Solo números, sin puntos.">
-        <x-ui.input :id="$prefijo.'dni'.$sufijo" :name="$prefijo.'dni'.$sufijo" inputmode="numeric" maxlength="10" />
+        <x-ui.input :id="$prefijo.'dni'.$sufijo" :name="$prefijo.'dni'.$sufijo" inputmode="numeric" maxlength="10" :disabled="$cuentaBloqueada" :bloqueado="$cuentaBloqueada" />
     </x-ui.field>
 
     <x-ui.field :name="$prefijo.'cuil'.$sufijo" label="CUIL" required hint="Con o sin guiones. Tiene que coincidir con el DNI.">
@@ -45,7 +45,7 @@
     </x-ui.field>
 
     <x-ui.field :name="$prefijo.'email'.$sufijo" label="Email" class="sm:col-span-2">
-        <x-ui.input :id="$prefijo.'email'.$sufijo" :name="$prefijo.'email'.$sufijo" type="email" maxlength="255" />
+        <x-ui.input :id="$prefijo.'email'.$sufijo" :name="$prefijo.'email'.$sufijo" type="email" maxlength="255" :disabled="$cuentaBloqueada" :bloqueado="$cuentaBloqueada" />
     </x-ui.field>
 </fieldset>
 

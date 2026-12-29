@@ -12,8 +12,15 @@
             </x-inscripcion.ayuda>
         </x-slot:ayuda>
 
-        <form novalidate class="mt-8 space-y-8">
-            <x-inscripcion.persona />
+        <form novalidate class="mt-8 space-y-8" data-datos data-siguiente="{{ route('inscripcion.paso', $paso->siguiente()) }}">
+            <p data-form-message role="alert" hidden class="rounded-lg p-3 text-sm"></p>
+
+            <fieldset data-form-body class="space-y-8">
+                <x-inscripcion.persona cuenta-bloqueada />
+            </fieldset>
+
+            {{-- Los archivos todavía no se guardan. --}}
+            <div data-no-enviar>
             {{-- La residencia (pliego, punto 3.2) se pide solo si el DNI no alcanza: dos comprobantes distintos. --}}
             <x-inscripcion.documentos formatos=".jpg,.jpeg,.png,.pdf" :documentos="[
                 'dni_frente' => 'DNI (frente)',
@@ -24,7 +31,13 @@
                     'cantidad' => 2,
                 ],
             ]" />
-            <x-inscripcion.botones :paso="$paso" />
+            </div>
+
+            <x-inscripcion.botones :paso="$paso" guardar />
         </form>
     </x-inscripcion.marco>
+
+    @push('scripts')
+        @vite('resources/js/pages/datos.js')
+    @endpush
 </x-app-layout>
