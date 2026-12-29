@@ -40,6 +40,9 @@ class DatosController extends Controller
             $persona->inscripciones()->create(['convocatoria_id' => $convocatoria->id]);
         }
 
+        // Puede que un familiar ya la haya cargado en su grupo.
+        $persona->marcarSiEstaRepetida();
+
         return $this->respuesta($persona);
     }
 

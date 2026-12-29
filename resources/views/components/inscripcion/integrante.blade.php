@@ -37,24 +37,13 @@
         <fieldset data-ingresos hidden disabled class="space-y-4">
             <legend class="sr-only">Ingresos del integrante</legend>
 
-            <div class="grid gap-4 sm:grid-cols-2">
-                <x-ui.field :name="$base.'[tipo]'" label="Tipo de ingreso" required class="sm:col-span-2">
-                    <x-ui.select :id="$base.'[tipo]'" :name="$base.'[tipo]'">
-                        <option value="">Seleccioná una opción</option>
-                        @foreach (\App\Enums\TipoIngreso::cases() as $tipo)
-                            <option value="{{ $tipo->value }}">{{ $tipo->etiqueta() }}</option>
-                        @endforeach
-                    </x-ui.select>
-                </x-ui.field>
+            <div data-lista-ingresos class="space-y-4"></div>
 
-                <x-ui.field :name="$base.'[monto_mensual]'" label="Ingreso mensual (en pesos)" required hint="Solo números.">
-                    <x-ui.input :id="$base.'[monto_mensual]'" :name="$base.'[monto_mensual]'" inputmode="decimal" maxlength="14" />
-                </x-ui.field>
+            <template data-plantilla-ingreso>
+                <x-inscripcion.ingreso :base="$base.'[ingresos][__j__]'" />
+            </template>
 
-                <x-ui.field :name="$base.'[antiguedad_meses]'" label="Antigüedad (en meses)" required>
-                    <x-ui.input :id="$base.'[antiguedad_meses]'" :name="$base.'[antiguedad_meses]'" inputmode="numeric" maxlength="4" />
-                </x-ui.field>
-            </div>
+            <x-ui.button type="button" variant="outline" data-agregar-ingreso>+ Agregar otro ingreso</x-ui.button>
 
             <x-inscripcion.documentos :documentos="[$base.'[certificacion_ingresos]' => 'Certificación de ingresos', $base.'[planilla_testigos]' => 'Planilla de testigos (solo trabajadores informales)']" />
         </fieldset>

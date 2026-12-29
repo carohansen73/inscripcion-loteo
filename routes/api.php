@@ -1,15 +1,14 @@
 <?php
 
-use Illuminate\Http\Request;
+use App\Http\Controllers\Api\DatosController;
+use App\Http\Controllers\Api\GrupoFamiliarController;
 use Illuminate\Support\Facades\Route;
 
-use App\Http\Controllers\Api\DatosController;
-
-Route::get('/user', function (Request $request) {
-    return $request->user();
-})->middleware('auth:sanctum');
-
+/* API de los pasos de la inscripción. Todas estas rutas empiezan solas con /api. */
 Route::middleware(['auth:sanctum', 'enabled', 'verified'])->group(function () {
     Route::get('/inscripcion/datos', [DatosController::class, 'show']);
     Route::put('/inscripcion/datos', [DatosController::class, 'update']);
+
+    Route::get('/inscripcion/grupo-familiar', [GrupoFamiliarController::class, 'show']);
+    Route::put('/inscripcion/grupo-familiar', [GrupoFamiliarController::class, 'update']);
 });
