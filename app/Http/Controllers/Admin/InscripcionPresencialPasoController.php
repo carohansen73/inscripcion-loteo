@@ -1,12 +1,12 @@
 <?php
 
 namespace App\Http\Controllers\Admin;
-
 use App\Enums\EstadoInscripcion;
 use App\Enums\PasoInscripcion;
 use App\Http\Controllers\Controller;
 use App\Models\Convocatoria;
 use App\Models\Inscripcion;
+use App\Models\Persona;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -14,21 +14,26 @@ use Illuminate\View\View;
 
 class InscripcionPresencialPasoController extends Controller
 {
-    public function crear(): RedirectResponse
+   public function crear(): RedirectResponse
     {
         $convocatoria = Convocatoria::vigente();
         abort_unless($convocatoria, 422, 'No hay una convocatoria vigente.');
 
-        $inscripcion = Inscripcion::create([
-    'convocatoria_id' => $convocatoria->id,
-    'solicitante_id'  => null,
-    'canal'           => 'presencial',
-    'estado'          => 'incompleta',
-]);
+        $inscripcion = Inscripcion::firstOrCreate(
+            [
+                'convocatoria_id' => $convocatoria->id,
+                'canal'           => 'presencial',
+                'estado'          => 'incompleta',
+                'solicitante_id'  => null,
+            ],
+            [
+                'cargada_por' => auth()->id(),
+            ]
+        );
 
         $primerPaso = PasoInscripcion::cases()[0];
 
-       return redirect()->route('admin.inscripciones.presencial.paso', [$inscripcion, $primerPaso]);
+        return redirect()->route('admin.inscripciones.presencial.paso', [$inscripcion, $primerPaso]);
     }
 
     public function show(Inscripcion $inscripcion, PasoInscripcion $paso): View
@@ -43,38 +48,49 @@ class InscripcionPresencialPasoController extends Controller
 
         return view('admin.inscripciones.presencial.pasos', [
             'inscripcion' => $inscripcion,
-            'paso' => $paso,
-            'pasos' => PasoInscripcion::cases(),
+            'paso'        => $paso,
+            'pasos'       => PasoInscripcion::cases(),
         ]);
     }
 
     public function update(Request $request, Inscripcion $inscripcion, PasoInscripcion $paso): RedirectResponse
     {
-        DB::transaction(function () use ($request, $inscripcion) {
-            // 1. Guardar datos del solicitante (solo si vinieron en este paso)
-            if ($request->filled('dni') || $request->filled('nombre')) {
-                $datosSolicitante = $request->only([
-                    'dni', 'cuil', 'nombre', 'apellido',
-                    'fecha_nacimiento', 'nacionalidad', 'estado_civil',
-                    'telefono', 'email', 'calle', 'numero', 'piso',
-                    'departamento', 'localidad',
-                ]);
+        $avisoPersona = null;
 
+        DB::transaction(function () use ($request, $inscripcion, &$avisoPersona) {
+            $camposPersona = [
+                'dni', 'cuil', 'nombre', 'apellido',
+                'fecha_nacimiento', 'nacionalidad', 'estado_civil',
+                'telefono', 'email', 'calle', 'numero', 'piso',
+                'departamento', 'localidad',
+            ];
+
+            $datosSolicitante = collect($request->only($camposPersona))
+                ->map(fn ($v) => is_string($v) && trim($v) === '' ? null : $v)
+                ->all();
+
+            $hayAlgoDePersona = collect($datosSolicitante)
+                ->filter(fn ($v) => ! is_null($v))
+                ->isNotEmpty();
+
+            if ($hayAlgoDePersona) {
                 if ($inscripcion->solicitante) {
                     $inscripcion->solicitante->update($datosSolicitante);
+                } elseif (! empty($datosSolicitante['dni'])) {
+                    $persona = Persona::create($datosSolicitante);
+                    $inscripcion->update(['solicitante_id' => $persona->id]);
                 } else {
-                    $inscripcion->solicitante()->create($datosSolicitante);
+                    $avisoPersona = 'Se guardaron las observaciones, pero para crear el solicitante necesitás cargar al menos el DNI.';
                 }
             }
 
-            // 2. Guardar observaciones si vinieron
             if ($request->has('mensaje_oficina')) {
+                $mensaje = $request->input('mensaje_oficina');
                 $inscripcion->update([
-                    'mensaje_oficina' => $request->input('mensaje_oficina'),
+                    'mensaje_oficina' => is_string($mensaje) && trim($mensaje) === '' ? null : $mensaje,
                 ]);
             }
 
-            // 3. Guardar documentos adjuntos de forma incremental (sin borrar los anteriores)
             foreach ($request->file('documentos', []) as $tipoDocumentoId => $archivo) {
                 if (! $archivo) {
                     continue;
@@ -85,22 +101,24 @@ class InscripcionPresencialPasoController extends Controller
                 $inscripcion->documentos()->updateOrCreate(
                     ['tipo_documento_id' => $tipoDocumentoId],
                     [
-                        'disco' => 'local',
-                        'ruta' => $ruta,
+                        'disco'           => 'local',
+                        'ruta'            => $ruta,
                         'nombre_original' => $archivo->getClientOriginalName(),
-                        'tamano_kb' => (int) ceil($archivo->getSize() / 1024),
+                        'tamano_kb'       => (int) ceil($archivo->getSize() / 1024),
                     ]
                 );
             }
         });
 
-        // Si tocó "Guardar y seguir" vamos al siguiente paso; si tocó "Guardar borrador", queda en el mismo
+        $mensajeFlash = $avisoPersona ?? 'Borrador guardado correctamente.';
+        $tipoFlash    = $avisoPersona ? 'error' : 'status';
+
         if ($request->input('accion') === 'continuar' && $paso->siguiente()) {
             return redirect()
                 ->route('admin.inscripciones.presencial.paso', [$inscripcion, $paso->siguiente()])
-                ->with('status', 'Paso guardado. Podés continuar o retomar más tarde.');
+                ->with($tipoFlash, $avisoPersona ?? 'Paso guardado. Podés continuar o retomar más tarde.');
         }
 
-        return back()->with('status', 'Borrador guardado correctamente.');
+        return back()->with($tipoFlash, $mensajeFlash);
     }
 }

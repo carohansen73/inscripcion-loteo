@@ -2,7 +2,7 @@
     <x-inscripcion.marco
         :paso="$paso"
         :inscripcion="$inscripcion"
-        :volver-url="route('admin.inscripciones.show', $inscripcion)"
+        :volver-url="route('admin.inscripciones.index')"
         volver-texto="← Volver a la inscripción">
 
         @if (session('status'))
