@@ -28,7 +28,7 @@ class InscripcionPresencialPasoController extends Controller
 
         $primerPaso = PasoInscripcion::cases()[0];
 
-       return redirect()->route('admin.inscripciones.presencial.pasos', [$inscripcion, $primerPaso]);
+       return redirect()->route('admin.inscripciones.presencial.paso', [$inscripcion, $primerPaso]);
     }
 
     public function show(Inscripcion $inscripcion, PasoInscripcion $paso): View
