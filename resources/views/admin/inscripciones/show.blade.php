@@ -1,3 +1,4 @@
+
 @use('App\Enums\EstadoInscripcion')
 @use('App\Enums\UserPermission')
 
@@ -18,13 +19,61 @@
                     <span class="px-3 py-1.5 rounded-full text-sm font-semibold bg-green-100 text-green-800">
                         N.° de sorteo: {{ $inscripcion->numero_sorteo }}
                     </span>
-                @elseif ($inscripcion->estado === EstadoInscripcion::Aceptada)
+
+                    @if ($inscripcion->estado !== EstadoInscripcion::Aceptada)
+                        @can(UserPermission::RevisarInscripciones->value)
+                            <form id="form-liberar-numero"
+                                  method="POST"
+                                  action="{{ route('admin.inscripciones.liberar-numero', $inscripcion) }}">
+                                @csrf
+                                <button type="button"
+                                        onclick="document.getElementById('modal-liberar-numero').showModal()"
+                                        class="inline-flex items-center px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 text-xs font-medium hover:bg-amber-100 transition">
+                                    Liberar número
+                                </button>
+                            </form>
+
+                            <dialog id="modal-liberar-numero"
+                                    onclick="if (event.target === this) this.close()"
+                                    class="m-auto w-full max-w-md rounded-2xl border border-slate-200 bg-white p-0 shadow-2xl backdrop:bg-slate-900/50 backdrop:backdrop-blur-xs">
+                                <div class="p-6">
+                                    <div class="flex items-start gap-3.5">
+                                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700 font-semibold">
+                                            !
+                                        </div>
+                                        <div>
+                                            <h3 class="text-base font-semibold text-slate-900">
+                                                Liberar N.° de sorteo {{ $inscripcion->numero_sorteo }}
+                                            </h3>
+                                            <p class="mt-1.5 text-sm leading-relaxed text-slate-600">
+                                                Quedará disponible para reasignar a otra inscripción. Esta acción se registrará en el panel.
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div class="mt-6 flex items-center justify-end gap-2.5">
+                                        <button type="button"
+                                                onclick="document.getElementById('modal-liberar-numero').close()"
+                                                class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition">
+                                            Cancelar
+                                        </button>
+                                        <button type="button"
+                                                onclick="const f = document.getElementById('form-liberar-numero'); this.disabled = true; f.requestSubmit();"
+                                                class="rounded-lg bg-amber-600 px-4 py-2 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-60 transition">
+                                            Sí, liberar número
+                                        </button>
+                                    </div>
+                                </div>
+                            </dialog>
+                        @endcan
+                    @endif
+                @elseif (in_array($inscripcion->estado, [EstadoInscripcion::Aceptada], true))
                     @can(UserPermission::RevisarInscripciones->value)
                         <form method="POST" action="{{ route('admin.inscripciones.asignar-numero', $inscripcion) }}">
                             @csrf
                             <button type="submit"
                                     class="px-4 py-2 bg-green-700 text-white text-sm font-medium rounded-lg hover:bg-green-800 transition">
-                                Asignar número de sorteo
+                                {{ $inscripcion->numero_asignado_at ? 'Volver a asignar número' : 'Asignar número de sorteo' }}
                             </button>
                         </form>
                     @endcan
@@ -48,7 +97,13 @@
                 </div>
             @endif
 
-              @php
+            @if (session('error'))
+                <div class="p-4 bg-red-50 border border-red-200 rounded-lg text-sm text-red-800">
+                    {{ session('error') }}
+                </div>
+            @endif
+
+            @php
                 $usuario = $inscripcion->solicitante?->usuario;
             @endphp
 
@@ -201,7 +256,7 @@
                               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">{{ old('mensaje_oficina', $inscripcion->mensaje_oficina) }}</textarea>
                 </div>
 
-               @can(UserPermission::RevisarInscripciones->value)
+                @can(UserPermission::RevisarInscripciones->value)
                     <div class="flex flex-wrap items-center justify-end gap-2 border-t border-gray-200 pt-4">
                         <button type="submit"
                                 name="estado"
@@ -232,7 +287,7 @@
                 @endcan
             </form>
 
-                      <div class="p-6 bg-white shadow-sm rounded-lg space-y-3">
+            <div class="p-6 bg-white shadow-sm rounded-lg space-y-3">
                 <h3 class="font-semibold text-gray-900">Documentación cargada</h3>
 
                 @forelse ($inscripcion->documentos as $documento)
@@ -261,5 +316,4 @@
         </div>
     </div>
 </x-app-layout>
-
 

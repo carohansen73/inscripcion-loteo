@@ -7,7 +7,7 @@
     `formatos`: extensiones aceptadas. El tope de las fotos sale de config/loteo.php; el de los PDF es `maxPdfKb`.
     El comportamiento (lista de archivos, control de formato y peso, quitar) está en resources/js/documentos.js.
 --}}
-@props(['documentos', 'formatos' => '.pdf', 'maxPdfKb' => 5120])
+@props(['documentos', 'formatos' => '.pdf', 'maxPdfKb' => 5120, 'existentes' => []])
 
 @php
     $maxFotoKb = (int) config('loteo.documentos.foto_max_kb');
@@ -34,6 +34,31 @@
                 @isset($documento['ayuda'])
                     <p class="mt-1 text-sm text-slate-600">{{ $documento['ayuda'] }}</p>
                 @endisset
+
+                @php
+    $docsGuardados = collect($existentes)->filter(function ($doc) use ($codigo) {
+        $codigoDoc = data_get($doc, 'tipoDocumento.codigo')
+            ?? data_get($doc, 'tipo_documento.codigo')
+            ?? data_get($doc, 'codigo');
+
+        return $codigoDoc === $codigo;
+    });
+@endphp
+
+@if ($docsGuardados->isNotEmpty())
+    <div class="mt-3 space-y-1.5 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900">
+        <p class="font-medium">Ya cargado en una visita anterior:</p>
+        <ul class="space-y-1">
+            @foreach ($docsGuardados as $docGuardado)
+                <li class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="truncate">{{ $docGuardado->nombre_original }}</span>
+                    <span class="text-emerald-700">{{ $docGuardado->tamano_kb }} KB</span>
+                </li>
+            @endforeach
+        </ul>
+        <p class="text-[11px] text-emerald-700">Seleccioná un archivo abajo solo si querés reemplazarlo.</p>
+    </div>
+@endif
 
                 <input id="doc_{{ $codigo }}" name="{{ $codigo }}{{ $cantidad > 1 ? '[]' : '' }}" type="file" accept="{{ $formatos }}" class="peer sr-only"
                        data-max-pdf="{{ $maxPdfKb }}" data-max-foto="{{ $maxFotoKb }}" data-cantidad="{{ $cantidad }}"

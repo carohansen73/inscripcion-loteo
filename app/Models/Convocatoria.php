@@ -21,6 +21,7 @@ class Convocatoria extends Model
         'cerrada_manualmente',
         'listado_publicado',
         'listado_publicado_at',
+        'listado_estados' => 'array',
     ];
 
     protected function casts(): array

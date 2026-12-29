@@ -57,19 +57,19 @@
                 <th>Estado</th>
             </tr>
         </thead>
-        <tbody>
-            @forelse ($inscripcion->documentos as $documento)
-                <tr>
-                    <td>{{ $documento->nombre_original }}</td>
-                    <td>{{ $documento->tamano_kb }} KB</td>
-                    <td>{{ $documento->estado?->value ?? 'Pendiente' }}</td>
-                </tr>
-            @empty
-                <tr>
-                    <td colspan="3">Sin documentos adjuntos.</td>
-                </tr>
-            @endforelse
-        </tbody>
+       <tbody>
+    @forelse ($inscripcion->documentos as $documento)
+        <tr>
+            <td>{{ $documento->nombre_original }}</td>
+            <td>{{ $documento->tamano_kb }} KB</td>
+            <td>Adjunto en sistema</td>
+        </tr>
+    @empty
+        <tr>
+            <td colspan="3">Sin documentos adjuntos.</td>
+        </tr>
+    @endforelse
+</tbody>
     </table>
 
     @if ($inscripcion->mensaje_oficina)

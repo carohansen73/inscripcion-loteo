@@ -8,7 +8,7 @@
 
     Qué pasos hay, su título y su ícono: App\Enums\PasoInscripcion.
 --}}
-@props(['paso', 'ayuda' => null])
+@props(['paso', 'ayuda' => null, 'volverUrl' => null, 'volverTexto' => 'Volver a Mi panel', 'inscripcion' => null])
 
 @php
     $pasos = \App\Enums\PasoInscripcion::cases();
@@ -19,7 +19,7 @@
 
     <div class="bg-secondary pb-20 pt-8 text-white">
         <div class="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8">
-            <a href="{{ route('panel') }}" class="text-sm text-blue-200 underline-offset-4 hover:text-white hover:underline">Volver a Mi panel</a>
+<a href="{{ $volverUrl ?? route('panel') }}" class="text-sm text-blue-200 underline-offset-4 hover:text-white hover:underline">{{ $volverTexto }}</a>
             <h1 class="mt-4 font-display text-3xl font-extrabold sm:text-4xl">{{ $paso->titulo() }}</h1>
         </div>
     </div>
@@ -37,7 +37,7 @@
             <ol class="mt-4 flex items-start justify-between gap-1">
                 @foreach ($pasos as $item)
                     <li class="min-w-0 flex-1 text-center">
-                        <a href="{{ route('inscripcion.paso', $item) }}" class="group flex flex-col items-center gap-1.5"
+                       <a href="{{ $inscripcion ? route('admin.inscripciones.presencial.paso', [$inscripcion, $item]) : route('inscripcion.paso', $item) }}" class="group flex flex-col items-center gap-1.5"
                            @if ($item === $paso) aria-current="step" @endif>
                             <span class="grid h-10 w-10 place-items-center rounded-full {{ $item === $paso ? 'bg-brand text-white' : 'bg-slate-100 text-slate-400 group-hover:text-brand' }}">
                                 <x-dynamic-component :component="'icons.'.$item->icono()" class="h-5 w-5" />
@@ -62,4 +62,6 @@
     </div>
 </div>
 
-<x-contact-form mapa />
+@unless ($inscripcion)
+    <x-contact-form mapa />
+@endunless

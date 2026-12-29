@@ -82,19 +82,40 @@ public function update(Request $request, Inscripcion $inscripcion): RedirectResp
         'solicitante.numero' => ['nullable', 'string', 'max:20'],
     ]);
 
-    DB::transaction(function () use ($inscripcion, $datos, $request) {
-        $inscripcion->update([
-            'estado' => $datos['estado'],
+    $nuevoEstado = EstadoInscripcion::from($datos['estado']);
+    $seQuitoNumero = false;
+
+    DB::transaction(function () use ($inscripcion, $datos, $request, $nuevoEstado, &$seQuitoNumero) {
+        $inscripcion->fill([
+            'estado' => $nuevoEstado->value,
             'mensaje_oficina' => $datos['mensaje_oficina'] ?? null,
             'revisar_duplicado' => $request->boolean('revisar_duplicado'),
         ]);
+
+       if (
+            in_array($nuevoEstado, [EstadoInscripcion::Rechazada, EstadoInscripcion::Incompleta], true)
+            && $inscripcion->numero_sorteo !== null
+        ) {
+            $inscripcion->forceFill([
+                'numero_sorteo' => null,
+                'numero_asignado_at' => null,
+                'numero_asignado_por' => null,
+            ]);
+            $seQuitoNumero = true;
+        }
+
+        $inscripcion->save();
 
         if ($inscripcion->solicitante) {
             $inscripcion->solicitante->update($datos['solicitante']);
         }
     });
 
-    return back()->with('status', 'Inscripción actualizada correctamente.');
+    $mensaje = $seQuitoNumero
+        ? 'Inscripción actualizada correctamente. Se quitó el número de sorteo asignado.'
+        : 'Inscripción actualizada correctamente.';
+
+    return back()->with('status', $mensaje);
 }
 
 public function asignarNumero(
@@ -118,7 +139,39 @@ public function pdf(Inscripcion $inscripcion)
         ->download("planilla-inscripcion-{$inscripcion->id}.pdf");
 }
 
+public function liberarNumero(Inscripcion $inscripcion): RedirectResponse
+{
+    $liberado = DB::transaction(function () use ($inscripcion) {
+        Convocatoria::query()
+            ->whereKey($inscripcion->convocatoria_id)
+            ->lockForUpdate()
+            ->firstOrFail();
 
+        $inscripcion->refresh();
+
+        if ($inscripcion->numero_sorteo === null) {
+            return false;
+        }
+
+        if ($inscripcion->estado === EstadoInscripcion::Aceptada) {
+            return false;
+        }
+
+        $inscripcion->forceFill([
+            'numero_sorteo' => null,
+            'numero_asignado_at' => null,
+            'numero_asignado_por' => null,
+        ])->save();
+
+        return true;
+    });
+
+    if (! $liberado) {
+        return back()->with('error', 'Solo se puede liberar el número si está asignado y la inscripción no está aceptada.');
+    }
+
+    return back()->with('status', 'Número de sorteo liberado. Ya puede reasignarse.');
+}
 
 
 public function descargarDocumento(Inscripcion $inscripcion, Documento $documento): StreamedResponse
@@ -133,19 +186,24 @@ public function descargarDocumento(Inscripcion $inscripcion, Documento $document
 
 public function exportar(Request $request): StreamedResponse
     {
-        $convocatoria = Convocatoria::vigente();
-        $estado = EstadoInscripcion::tryFrom((string) $request->query('estado', ''));
+       $convocatoria = Convocatoria::vigente();
         $busqueda = trim((string) $request->query('q', ''));
         $desde = (string) $request->query('desde', '');
         $hasta = (string) $request->query('hasta', '');
 
+        $estados = $this->resolverEstados($request);
+
         $inscripciones = $convocatoria
-            ? $this->consultaFiltrada($convocatoria, $estado, $busqueda, $desde, $hasta)
+            ? $this->consultaFiltrada($convocatoria, $estados, $busqueda, $desde, $hasta)
                 ->orderByRaw('numero_sorteo IS NULL, numero_sorteo ASC, id ASC')
                 ->get()
             : collect();
 
-        $nombreArchivo = 'inscripciones-'.now()->format('Y-m-d-His').'.csv';
+        $sufijo = empty($estados)
+            ? 'todas'
+            : implode('-', array_map(fn (EstadoInscripcion $e) => $e->value, $estados));
+
+        $nombreArchivo = "inscripciones-{$sufijo}-".now()->format('Y-m-d-His').'.csv';
 
         return response()->streamDownload(function () use ($inscripciones) {
             $salida = fopen('php://output', 'w');
@@ -185,19 +243,50 @@ public function exportar(Request $request): StreamedResponse
         ]);
     }
 
+   /**
+     * Devuelve un array de EstadoInscripcion o [] si se pidieron todas.
+     * @return list<EstadoInscripcion>
+     */
+    private function resolverEstados(Request $request): array
+    {
+        if ($request->boolean('todos')) {
+            return [];
+        }
+
+        $estadosInput = $request->query('estados', []);
+        if (is_array($estadosInput) && count($estadosInput) > 0) {
+            return array_values(array_filter(
+                array_map(fn ($v) => EstadoInscripcion::tryFrom((string) $v), $estadosInput)
+            ));
+        }
+
+        $estadoUnico = EstadoInscripcion::tryFrom((string) $request->query('estado', ''));
+
+        return $estadoUnico ? [$estadoUnico] : [];
+    }
+
+    /**
+     * @param  EstadoInscripcion|list<EstadoInscripcion>|null  $estado
+     */
     private function consultaFiltrada(
         Convocatoria $convocatoria,
-        ?EstadoInscripcion $estado,
+        EstadoInscripcion|array|null $estado,
         string $busqueda,
         string $desde,
         string $hasta
     ): Builder {
+        $estadosValores = match (true) {
+            $estado instanceof EstadoInscripcion => [$estado->value],
+            is_array($estado) => array_map(fn (EstadoInscripcion $e) => $e->value, $estado),
+            default => [],
+        };
+
         return Inscripcion::query()
             ->with(['solicitante.usuario'])
             ->where('convocatoria_id', $convocatoria->id)
             ->when(
-                $estado,
-                fn (Builder $query, EstadoInscripcion $e) => $query->where('estado', $e->value)
+                count($estadosValores) > 0,
+                fn (Builder $query) => $query->whereIn('estado', $estadosValores)
             )
             ->when($busqueda !== '', function (Builder $query) use ($busqueda) {
                 $termino = '%'.$busqueda.'%';

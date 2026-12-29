@@ -13,14 +13,91 @@
             </div>
 
             <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
-                @can(UserPermission::ExportarListados->value)
-                    <a href="{{ route('admin.inscripciones.exportar', request()->only(['estado', 'q', 'desde', 'hasta'])) }}" class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 text-gray-800 text-sm font-medium rounded-lg hover:bg-gray-50 transition">
-                        Exportar listado (CSV)
-                    </a>
-                @endcan
+              {{-- Modal: Exportar listado (CSV) --}}
+<div x-data="{
+        openExport: false,
+        todos: {{ $estadoSeleccionado ? 'false' : 'true' }},
+        estados: {{ $estadoSeleccionado ? json_encode([$estadoSeleccionado->value]) : '[]' }}
+     }">
+    <button type="button"
+            @click="openExport = true"
+            class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 text-gray-800 text-sm font-medium rounded-lg hover:bg-gray-50 transition">
+        Exportar listado (CSV)
+    </button>
+
+    <div x-show="openExport"
+         x-cloak
+         @keydown.escape.window="openExport = false"
+         class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+         role="dialog"
+         aria-modal="true">
+        <div @click.outside="openExport = false"
+             class="w-full max-w-md rounded-xl bg-white p-6 shadow-xl text-left">
+            <h3 class="text-lg font-semibold text-gray-900">Exportar listado (CSV)</h3>
+            <p class="mt-1 text-sm text-gray-600">Elegí qué estados querés incluir en la descarga.</p>
+
+            <form method="GET"
+                  action="{{ route('admin.inscripciones.exportar') }}"
+                  @submit="openExport = false"
+                  class="mt-4 space-y-3">
+
+                @if ($busqueda !== '')
+                    <input type="hidden" name="q" value="{{ $busqueda }}">
+                @endif
+                @if ($desde !== '')
+                    <input type="hidden" name="desde" value="{{ $desde }}">
+                @endif
+                @if ($hasta !== '')
+                    <input type="hidden" name="hasta" value="{{ $hasta }}">
+                @endif
+
+                <label class="flex items-center gap-2 text-sm font-medium text-gray-800">
+                    <input type="checkbox"
+                           name="todos"
+                           value="1"
+                           x-model="todos"
+                           class="rounded border-gray-300 text-gray-900 shadow-sm">
+                    Todas las inscripciones
+                </label>
+
+                <div class="border-t pt-3 space-y-2" :class="todos ? 'opacity-50 pointer-events-none' : ''">
+                    @foreach ($estados as $estado)
+                        <label class="flex items-center gap-2 text-sm text-gray-700">
+                            <input type="checkbox"
+                                   name="estados[]"
+                                   value="{{ $estado->value }}"
+                                   x-model="estados"
+                                   :disabled="todos"
+                                   class="rounded border-gray-300 text-gray-900 shadow-sm">
+                            {{ $estado->etiqueta() }}
+                        </label>
+                    @endforeach
+                </div>
+
+                @if ($busqueda !== '' || $desde !== '' || $hasta !== '')
+                    <p class="text-xs text-gray-500 pt-1">
+                        Se aplicarán también los filtros activos de búsqueda y/o fechas.
+                    </p>
+                @endif
+
+                <div class="flex justify-end gap-2 pt-3">
+                    <button type="button"
+                            @click="openExport = false"
+                            class="px-4 py-2 bg-gray-100 text-gray-800 text-sm font-medium rounded-lg hover:bg-gray-200 transition">
+                        Cancelar
+                    </button>
+                    <button type="submit"
+                            class="px-4 py-2 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 transition">
+                        Descargar CSV
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 
                 @can(UserPermission::CargarPresenciales->value)
-                    <a href="{{ route('admin.inscripciones.presencial.create') }}" class="inline-flex items-center px-4 py-2 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 transition">
+                    <a href="{{route('admin.inscripciones.presencial.pasos.crear') }}" class="inline-flex items-center px-4 py-2 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 transition">
                         Cargar presencial
                     </a>
                 @endcan

@@ -13,8 +13,9 @@ use App\Http\Controllers\Admin\ConvocatoriaFechasController;
 use App\Http\Controllers\Admin\InscripcionController as AdminInscripcionController;
 use App\Http\Controllers\Admin\InscripcionPresencialController;
 use App\Http\Controllers\Admin\ListadoPublicacionController;
-
-
+use App\Http\Controllers\Admin\CiudadanoController as AdminCiudadanoController;
+use App\Http\Controllers\Admin\InscripcionController;
+use App\Http\Controllers\Admin\InscripcionPresencialPasoController;
 
 /* Página pública (con sesión redirige a "Mi inscripción") */
 Route::get('/', InicioController::class)->name('home');
@@ -36,6 +37,7 @@ Route::middleware(['auth', 'verified', 'permission:'.UserPermission::AccederAlPa
 
         Route::get('/', AdminInicioController::class)->name('inicio');
 
+        /* Convocatoria */
         Route::patch('/convocatoria/{convocatoria}/estado', ConvocatoriaEstadoController::class)
             ->middleware('permission:'.UserPermission::GestionarConvocatorias->value)
             ->name('convocatoria.estado');
@@ -48,14 +50,20 @@ Route::middleware(['auth', 'verified', 'permission:'.UserPermission::AccederAlPa
             ->middleware('permission:'.UserPermission::ExportarListados->value)
             ->name('convocatoria.publicacion');
 
-        Route::get('/inscripciones', [AdminInscripcionController::class, 'index'])
+        /* Ciudadanos */
+        Route::get('/ciudadanos', [AdminCiudadanoController::class, 'index'])
             ->middleware('permission:'.UserPermission::VerInscripciones->value)
-            ->name('inscripciones.index');
+            ->name('ciudadanos.index');
 
-        Route::get('/inscripciones-exportar', [AdminInscripcionController::class, 'exportar'])
+        Route::get('/ciudadanos-exportar', [AdminCiudadanoController::class, 'exportar'])
             ->middleware('permission:'.UserPermission::ExportarListados->value)
-            ->name('inscripciones.exportar');
+            ->name('ciudadanos.exportar');
 
+        Route::get('/ciudadanos/{ciudadano}', [AdminCiudadanoController::class, 'show'])
+            ->middleware('permission:'.UserPermission::VerInscripciones->value)
+            ->name('ciudadanos.show');
+
+        /* Inscripciones — carga presencial (flujo clásico en 1 vista) */
         Route::get('/inscripciones/presencial/crear', [InscripcionPresencialController::class, 'create'])
             ->middleware('permission:'.UserPermission::CargarPresenciales->value)
             ->name('inscripciones.presencial.create');
@@ -63,6 +71,26 @@ Route::middleware(['auth', 'verified', 'permission:'.UserPermission::AccederAlPa
         Route::post('/inscripciones/presencial', [InscripcionPresencialController::class, 'store'])
             ->middleware('permission:'.UserPermission::CargarPresenciales->value)
             ->name('inscripciones.presencial.store');
+
+        /* Inscripciones — carga presencial por pasos (borrador incremental) */
+
+           Route::prefix('inscripciones/presencial/pasos')
+    ->name('inscripciones.presencial.')
+    ->middleware('permission:'.UserPermission::CargarPresenciales->value)
+    ->group(function () {
+        Route::get('/crear', [InscripcionPresencialPasoController::class, 'crear'])->name('pasos.crear');
+        Route::get('/{inscripcion}/paso/{paso}', [InscripcionPresencialPasoController::class, 'show'])->name('paso');
+        Route::post('/{inscripcion}/paso/{paso}', [InscripcionPresencialPasoController::class, 'update'])->name('paso.guardar');
+    });
+
+        /* Inscripciones — listado, exportación y detalle */
+        Route::get('/inscripciones', [AdminInscripcionController::class, 'index'])
+            ->middleware('permission:'.UserPermission::VerInscripciones->value)
+            ->name('inscripciones.index');
+
+        Route::get('/inscripciones-exportar', [AdminInscripcionController::class, 'exportar'])
+            ->middleware('permission:'.UserPermission::ExportarListados->value)
+            ->name('inscripciones.exportar');
 
         Route::get('/inscripciones/{inscripcion}', [AdminInscripcionController::class, 'show'])
             ->middleware('permission:'.UserPermission::VerInscripciones->value)
@@ -75,6 +103,10 @@ Route::middleware(['auth', 'verified', 'permission:'.UserPermission::AccederAlPa
         Route::post('/inscripciones/{inscripcion}/asignar-numero', [AdminInscripcionController::class, 'asignarNumero'])
             ->middleware('permission:'.UserPermission::RevisarInscripciones->value)
             ->name('inscripciones.asignar-numero');
+
+        Route::post('/inscripciones/{inscripcion}/liberar-numero', [AdminInscripcionController::class, 'liberarNumero'])
+            ->middleware('permission:'.UserPermission::RevisarInscripciones->value)
+            ->name('inscripciones.liberar-numero');
 
         Route::get('/inscripciones/{inscripcion}/pdf', [AdminInscripcionController::class, 'pdf'])
             ->middleware('permission:'.UserPermission::ExportarListados->value)

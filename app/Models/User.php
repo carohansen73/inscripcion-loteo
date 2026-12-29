@@ -1,7 +1,5 @@
 <?php
-
 namespace App\Models;
-
 use App\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -10,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
 
 class User extends Authenticatable implements MustVerifyEmail
 {
@@ -71,4 +71,11 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->persona?->nombre_completo ?? $this->email;
     }
+
+
+
+public function personas(): HasMany
+{
+    return $this->hasMany(Persona::class, 'usuario_id');
+}
 }

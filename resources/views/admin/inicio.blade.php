@@ -109,24 +109,142 @@
                     @endcan
                 @endif
 
-                @can(UserPermission::ExportarListados->value)
-                    <a href="{{ route('admin.inscripciones.exportar') }}"
-                       class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 text-gray-800 text-sm font-medium rounded-lg hover:bg-gray-50 transition">
-                        Exportar listado
-                    </a>
+              @can(UserPermission::ExportarListados->value)
+                    {{-- Modal: Exportar listado --}}
+                    <div x-data="{ openExport: false }">
+                        <button type="button"
+                                @click="openExport = true"
+                                class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 text-gray-800 text-sm font-medium rounded-lg hover:bg-gray-50 transition">
+                            Exportar listado
+                        </button>
+
+                        <div x-show="openExport"
+                             x-cloak
+                             @keydown.escape.window="openExport = false"
+                             class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+                             role="dialog"
+                             aria-modal="true">
+                            <div @click.outside="openExport = false"
+                                 class="w-full max-w-md rounded-xl bg-white p-6 shadow-xl text-left">
+                                <h3 class="text-lg font-semibold text-gray-900">Exportar listado (CSV)</h3>
+                                <p class="mt-1 text-sm text-gray-600">Elegí qué estados querés incluir en la descarga.</p>
+
+                                <form method="GET"
+                                      action="{{ route('admin.inscripciones.exportar') }}"
+                                      @submit="openExport = false"
+                                      x-data="{ todos: true }"
+                                      class="mt-4 space-y-3">
+                                    <label class="flex items-center gap-2 text-sm font-medium text-gray-800">
+                                        <input type="checkbox"
+                                               name="todos"
+                                               value="1"
+                                               x-model="todos"
+                                               class="rounded border-gray-300 text-gray-900 shadow-sm">
+                                        Todas las inscripciones
+                                    </label>
+
+                                    <div class="border-t pt-3 space-y-2" :class="todos ? 'opacity-50 pointer-events-none' : ''">
+                                        @foreach (EstadoInscripcion::cases() as $estado)
+                                            <label class="flex items-center gap-2 text-sm text-gray-700">
+                                                <input type="checkbox"
+                                                       name="estados[]"
+                                                       value="{{ $estado->value }}"
+                                                       :disabled="todos"
+                                                       class="rounded border-gray-300 text-gray-900 shadow-sm">
+                                                {{ $estado->etiqueta() }}
+                                            </label>
+                                        @endforeach
+                                    </div>
+
+                                    <div class="flex justify-end gap-2 pt-3">
+                                        <button type="button"
+                                                @click="openExport = false"
+                                                class="px-4 py-2 bg-gray-100 text-gray-800 text-sm font-medium rounded-lg hover:bg-gray-200 transition">
+                                            Cancelar
+                                        </button>
+                                        <button type="submit"
+                                                class="px-4 py-2 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 transition">
+                                            Descargar CSV
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
 
                     @if ($estadisticas['convocatoria_id'])
-                        <form method="POST"
-                              action="{{ route('admin.convocatoria.publicacion', $estadisticas['convocatoria_id']) }}">
-                            @csrf
-                            @method('PATCH')
-                            <input type="hidden" name="publicar" value="{{ $estadisticas['listado_publicado'] ? 0 : 1 }}">
+                        @if ($estadisticas['listado_publicado'])
+                            <form method="POST"
+                                  action="{{ route('admin.convocatoria.publicacion', $estadisticas['convocatoria_id']) }}">
+                                @csrf
+                                @method('PATCH')
+                                <input type="hidden" name="publicar" value="0">
 
-                            <button type="submit"
-                                    class="inline-flex items-center px-4 py-2 text-sm font-medium rounded-lg transition {{ $estadisticas['listado_publicado'] ? 'bg-amber-600 text-white hover:bg-amber-700' : 'bg-blue-700 text-white hover:bg-blue-800' }}">
-                                {{ $estadisticas['listado_publicado'] ? 'Ocultar listado' : 'Publicar listado' }}
-                            </button>
-                        </form>
+                                <button type="submit"
+                                        class="inline-flex items-center px-4 py-2 text-sm font-medium rounded-lg transition bg-amber-600 text-white hover:bg-amber-700">
+                                    Ocultar listado
+                                </button>
+                            </form>
+                        @else
+                            {{-- Modal: Publicar listado --}}
+                            <div x-data="{ openPublish: {{ $errors->has('estados') ? 'true' : 'false' }} }">
+                                <button type="button"
+                                        @click="openPublish = true"
+                                        class="inline-flex items-center px-4 py-2 text-sm font-medium rounded-lg transition bg-blue-700 text-white hover:bg-blue-800">
+                                    Publicar listado
+                                </button>
+
+                                <div x-show="openPublish"
+                                     x-cloak
+                                     @keydown.escape.window="openPublish = false"
+                                     class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+                                     role="dialog"
+                                     aria-modal="true">
+                                    <div @click.outside="openPublish = false"
+                                         class="w-full max-w-md rounded-xl bg-white p-6 shadow-xl text-left">
+                                        <h3 class="text-lg font-semibold text-gray-900">Publicar listado</h3>
+                                        <p class="mt-1 text-sm text-gray-600">Seleccioná qué estados serán visibles en el listado público.</p>
+
+                                        <form method="POST"
+                                              action="{{ route('admin.convocatoria.publicacion', $estadisticas['convocatoria_id']) }}"
+                                              class="mt-4 space-y-3">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="publicar" value="1">
+
+                                            <div class="space-y-2">
+                                                @foreach (EstadoInscripcion::cases() as $estado)
+                                                    <label class="flex items-center gap-2 text-sm text-gray-700">
+                                                        <input type="checkbox"
+                                                               name="estados[]"
+                                                               value="{{ $estado->value }}"
+                                                               @checked($estado === EstadoInscripcion::Aceptada)
+                                                               class="rounded border-gray-300 text-blue-700 shadow-sm">
+                                                        {{ $estado->etiqueta() }}
+                                                    </label>
+                                                @endforeach
+                                            </div>
+
+                                            @error('estados')
+                                                <p class="text-xs text-red-600">{{ $message }}</p>
+                                            @enderror
+
+                                            <div class="flex justify-end gap-2 pt-3">
+                                                <button type="button"
+                                                        @click="openPublish = false"
+                                                        class="px-4 py-2 bg-gray-100 text-gray-800 text-sm font-medium rounded-lg hover:bg-gray-200 transition">
+                                                    Cancelar
+                                                </button>
+                                                <button type="submit"
+                                                        class="px-4 py-2 bg-blue-700 text-white text-sm font-medium rounded-lg hover:bg-blue-800 transition">
+                                                    Confirmar publicación
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        @endif
                     @endif
                 @endcan
 
@@ -215,12 +333,12 @@
                     @endcan
                 @endforeach
 
-                <div class="p-6 bg-white shadow-sm rounded-lg sm:col-span-2">
+                  <a href="{{ route('admin.ciudadanos.index') }}"  class="p-6 bg-white shadow-sm rounded-lg sm:col-span-2">
                     <p class="text-sm text-gray-500">Ciudadanos registrados</p>
                     <p class="mt-2 text-3xl font-semibold text-gray-900">
                         {{ $estadisticas['total_vecinos_registrados'] }}
                     </p>
-                </div>
+                </a>
             </div>
         </div>
     </div>

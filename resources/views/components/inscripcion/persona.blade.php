@@ -5,15 +5,39 @@
     `bloqueados`: campos que se muestran pero no se editan (por ahora 'dni' y/o 'email', que vienen del registro).
     Los bloqueados llevan data-no-enviar: no viajan con el formulario.
 --}}
-@props(['prefijo' => '', 'sufijo' => '', 'domicilio' => true, 'persona' => null, 'bloqueados' => []])
+@props([
+    'prefijo' => '',
+    'sufijo' => '',
+    'domicilio' => true,
+    'persona' => null,
+    'bloqueados' => [],
+])
 
 @php
-    $nombre = fn (string $campo) => $prefijo.$campo.$sufijo;
-    $valor = fn (string $campo) => old($nombre($campo), $persona?->{$campo});
-    $bloqueado = fn (string $campo) => in_array($campo, $bloqueados, true);
-    $fecha = $persona?->fecha_nacimiento?->format('Y-m-d');
-    $avisoBloqueado = 'Viene de tu registro y no se puede cambiar acá. Si está mal, escribinos por WhatsApp.';
+    $listaBloqueados = is_array($bloqueados) ? $bloqueados : [];
+
+    $nombre = function (string $campo) use ($prefijo, $sufijo): string {
+        $base = $prefijo !== '' ? $prefijo . '_' . $campo : $campo;
+        return $sufijo !== '' ? $base . '_' . $sufijo : $base;
+    };
+
+    $bloqueado = fn (string $campo): bool => in_array($campo, $listaBloqueados, true);
+
+    $claveOld = fn (string $campo): string => trim(
+        str_replace(['][', '[', ']'], ['.', '.', ''], $nombre($campo)),
+        '.'
+    );
+
+    $valor = fn (string $campo) => old($claveOld($campo), $persona?->{$campo});
+
+    $avisoBloqueado = 'Este campo no se puede modificar desde este formulario.';
+
+    $fechaRaw = $persona?->fecha_nacimiento;
+    $fecha = $fechaRaw instanceof \Carbon\CarbonInterface
+        ? $fechaRaw->format('Y-m-d')
+        : (is_string($fechaRaw) ? substr($fechaRaw, 0, 10) : null);
 @endphp
+
 
 <fieldset class="grid gap-4 sm:grid-cols-2">
     <legend class="mb-4 font-display text-lg font-bold text-secondary sm:col-span-2">Datos personales</legend>
@@ -45,7 +69,7 @@
     </x-ui.field>
 
     <x-ui.field :name="$nombre('fecha_nacimiento')" label="Fecha de nacimiento" required>
-        <x-ui.input :id="$nombre('fecha_nacimiento')" :name="$nombre('fecha_nacimiento')" :value="old($nombre('fecha_nacimiento'), $fecha)" type="date" />
+       <x-ui.input :id="$nombre('fecha_nacimiento')" :name="$nombre('fecha_nacimiento')" :value="old($claveOld('fecha_nacimiento'), $fecha)" type="date" />
     </x-ui.field>
 
     <x-ui.field :name="$nombre('nacionalidad')" label="Nacionalidad" required>
