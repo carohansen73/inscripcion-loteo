@@ -92,11 +92,15 @@
             @if ($paso === PasoInscripcion::Fiador && $inscripcion->garante_id)
                 <p class="text-sm text-slate-600">
                     ¿Es otra persona? Primero
-                    <button type="submit" name="accion" value="quitar_fiador"
-                            onclick="return confirm('¿Quitar el fiador? También se quitan sus documentos de esta inscripción.')"
+                    <button type="button" onclick="document.getElementById('modal-quitar-fiador').showModal()"
                             class="cursor-pointer font-medium text-red-700 underline">quitá este fiador</button>
                     y después cargá el nuevo.
                 </p>
+
+                <x-inscripcion.confirmar id="modal-quitar-fiador" titulo="¿Quitar el fiador?">
+                    También se quitan sus documentos de esta inscripción.
+                    <x-slot:accion type="submit" name="accion" value="quitar_fiador">Sí, quitar</x-slot:accion>
+                </x-inscripcion.confirmar>
             @endif
         </form>
     </x-inscripcion.marco>

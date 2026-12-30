@@ -22,3 +22,8 @@
 </template>
 
 <x-ui.button type="button" variant="outline" data-agregar>+ Agregar integrante</x-ui.button>
+
+<x-inscripcion.confirmar data-modal-quitar titulo="¿Quitar este integrante?">
+    Se pierde lo que cargaste.
+    <x-slot:accion data-confirmar-quitar>Sí, quitar</x-slot:accion>
+</x-inscripcion.confirmar>

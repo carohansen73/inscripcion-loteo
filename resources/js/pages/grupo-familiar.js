@@ -7,8 +7,10 @@ const formulario = document.querySelector('[data-grupo-familiar]');
 if (formulario) {
     const lista = formulario.querySelector('[data-lista]');
     const plantilla = formulario.querySelector('[data-plantilla]');
+    const ventana = formulario.querySelector('[data-modal-quitar]');
     const sinIntegrantes = formulario.querySelector('[data-sin-integrantes]');
     let proximo = Number(formulario.dataset.proximo ?? 0); // en el panel ya puede haber integrantes cargados
+    let porQuitar = null; // la tarjeta que espera confirmación
 
     formulario.querySelector('[data-agregar]').addEventListener('click', () => {
         lista.querySelectorAll('[data-integrante]').forEach((tarjeta) => (tarjeta.open = false));
@@ -27,10 +29,17 @@ if (formulario) {
         const tarjeta = boton.closest('[data-integrante]');
         const tieneDatos = [...tarjeta.querySelectorAll('input, select')].some((c) => (c.type === 'checkbox' ? c.checked : c.value));
 
-        if (!tieneDatos || window.confirm('¿Quitar este integrante? Se pierde lo que cargaste.')) {
-            tarjeta.remove();
-            numerar();
+        if (tieneDatos) {
+            porQuitar = tarjeta;
+            ventana.showModal();
+        } else {
+            quitar(tarjeta);
         }
+    });
+
+    ventana.querySelector('[data-confirmar-quitar]').addEventListener('click', () => {
+        ventana.close();
+        quitar(porQuitar);
     });
 
     lista.addEventListener('change', (evento) => {
@@ -58,6 +67,11 @@ if (formulario) {
         numerar();
 
         return lista.lastElementChild;
+    }
+
+    function quitar(tarjeta) {
+        tarjeta.remove();
+        numerar();
     }
 
     function numerar() {
