@@ -61,7 +61,13 @@ lista.addEventListener('click', (evento) => {
 lista.addEventListener('change', (evento) => {
     const tarjeta = evento.target.closest('[data-integrante]');
 
+    // Con otro DNI es otra persona: se vuelve a saber al guardar.
+    if (evento.target === control(tarjeta, 'dni')) {
+        delete tarjeta.dataset.excepcion;
+    }
+
     mostrarIngresos(tarjeta);
+    mostrarDeMenor(tarjeta);
     resumir(tarjeta);
 });
 
@@ -106,8 +112,17 @@ async function saveData(evento) {
     const tarjetas = [...lista.querySelectorAll('[data-integrante]')];
 
     try {
-        await http.put(url, { integrantes: tarjetas.map(leer) });
+        const { data } = await http.put(url, { integrantes: tarjetas.map(leer) });
+        const nuevas = pedirExcepciones(tarjetas, data);
         await subirDocumentos(formulario);
+
+        // Recién al guardar se sabe: se muestra el pedido antes de seguir.
+        if (nuevas) {
+            showMessage(formulario, 'Guardamos tu grupo familiar. Falta la declaración de excepción de un menor: subila o continuá y hacelo después.', 'error');
+            setBusy(formulario, false);
+            return;
+        }
+
         window.location.href = formulario.dataset.siguiente;
     } catch (error) {
         showMessage(formulario, error.errors?.integrantes?.[0] ?? error.message, 'error');
@@ -137,7 +152,9 @@ function completar(integrante) {
     CAMPOS.forEach((campo) => (control(tarjeta, campo).value = integrante[campo] ?? ''));
     control(tarjeta, 'aporta_ingresos').checked = integrante.aporta_ingresos;
     integrante.ingresos.forEach((ingreso) => agregarIngreso(tarjeta, ingreso));
+    tarjeta.dataset.excepcion = integrante.pide_excepcion ? '1' : '';
     mostrarIngresos(tarjeta);
+    mostrarDeMenor(tarjeta);
     resumir(tarjeta);
     tarjeta.open = false;
 }
@@ -186,6 +203,47 @@ function numerar() {
 
     tarjetas.forEach((tarjeta, i) => (tarjeta.querySelector('[data-titulo]').textContent = `Integrante ${i + 1}`));
     sinIntegrantes.hidden = tarjetas.length > 0;
+}
+
+/** Muestra los documentos que solo se piden a menores. */
+function mostrarDeMenor(tarjeta) {
+    const fecha = control(tarjeta, 'fecha_nacimiento').value;
+    const nacimiento = new Date(`${fecha}T00:00`);
+    /** ¿Ya cumplió esa cantidad de años? */
+    const cumplio = (anios) => {
+        const limite = new Date();
+        limite.setFullYear(limite.getFullYear() - Number(anios));
+
+        return nacimiento <= limite;
+    };
+    const esMenor = fecha !== '' && !cumplio(formulario.dataset.mayoria);
+
+    [
+        ['[data-solo-menor]', esMenor && cumplio(formulario.dataset.edadEscolar)],
+        ['[data-excepcion]', esMenor && tarjeta.dataset.excepcion === '1'],
+    ].forEach(([selector, visible]) => {
+        const grupo = tarjeta.querySelector(selector);
+        grupo.hidden = grupo.disabled = !visible;
+    });
+}
+
+/** Muestra el pedido de excepción a quien corresponda. Devuelve true si apareció alguno que no estaba. */
+function pedirExcepciones(tarjetas, integrantes) {
+    let aparecio = false;
+
+    tarjetas.forEach((tarjeta) => {
+        const dni = control(tarjeta, 'dni').value.replace(/[\s.]/g, '');
+        const integrante = integrantes.find((i) => i.dni === dni);
+
+        if (integrante?.pide_excepcion && tarjeta.dataset.excepcion !== '1') {
+            tarjeta.dataset.excepcion = '1';
+            tarjeta.open = true;
+            mostrarDeMenor(tarjeta);
+            aparecio = true;
+        }
+    });
+
+    return aparecio;
 }
 
 /** Los ingresos se ven solo si está marcado "Tiene ingresos", y arrancan con uno vacío. */

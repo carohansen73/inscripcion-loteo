@@ -14,7 +14,7 @@ class Inscripcion extends Model
     protected $table = 'inscripciones';
 
     protected $fillable = [
-        'convocatoria_id', 'solicitante_id', 'garante_id', 'estado', 'canal', 'cargada_por',
+        'numero', 'convocatoria_id', 'solicitante_id', 'garante_id', 'estado', 'canal', 'cargada_por',
         'fecha_aceptacion_pliego', 'fecha_envio', 'mensaje_oficina', 'revisar_duplicado',
     ];
 

@@ -115,6 +115,30 @@ class Persona extends Model
         return $this->usuario_id !== null || $this->estaEnOtraInscripcion($inscripcionId);
     }
 
+    public function esMenor(): bool
+    {
+        return $this->fecha_nacimiento !== null && $this->edad() < config('loteo.mayoria_de_edad');
+    }
+
+    /** ¿Figura además en otra inscripción de la misma convocatoria? */
+    public function estaEnOtraDeLaConvocatoria(Inscripcion $inscripcion): bool
+    {
+        return Inscripcion::whereKey($this->idsDeInscripciones())
+            ->whereKeyNot($inscripcion->id)
+            ->where('convocatoria_id', $inscripcion->convocatoria_id)
+            ->exists();
+    }
+
+    /** Los documentos de menores: alumno regular, y la excepción si además está en otra inscripción. */
+    public function admiteDocumento(string $codigo, Inscripcion $inscripcion): bool
+    {
+        return match ($codigo) {
+            'alumno_regular' => $this->esMenor() && $this->edad() >= config('loteo.edad_escolar'),
+            'ddjj_excepcion' => $this->esMenor() && $this->estaEnOtraDeLaConvocatoria($inscripcion),
+            default => true,
+        };
+    }
+
     /** Edad en años cumplidos hoy, o null si no tiene fecha de nacimiento. */
     public function edad(): ?int
     {

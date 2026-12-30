@@ -61,6 +61,10 @@ class DocumentoController extends Controller
         $de = $request->validated('de');
         $persona = $this->persona($inscripcion, $de, $request->validated('dni'));
         $tipo = TipoDocumento::where('codigo', $request->validated('tipo'))->firstOrFail();
+        if (! $persona->admiteDocumento($tipo->codigo, $inscripcion)) {
+            throw ValidationException::withMessages(['archivo' => 'Ese documento no corresponde para esta persona.']);
+        }
+
         $maximo = config("loteo.documentos.por_persona.$de.{$tipo->codigo}");
         $archivo = $request->file('archivo');
 

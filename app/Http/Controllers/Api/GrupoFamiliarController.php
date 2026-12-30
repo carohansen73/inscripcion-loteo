@@ -87,12 +87,13 @@ class GrupoFamiliarController extends Controller
     {
         $ingresos = $inscripcion->ingresos()->orderBy('id')->get()->groupBy('persona_id');
 
-        $integrantes = $inscripcion->integrantes()->with('persona')->orderBy('id')->get()->map(function ($integrante) use ($ingresos) {
+        $integrantes = $inscripcion->integrantes()->with('persona')->orderBy('id')->get()->map(function ($integrante) use ($ingresos, $inscripcion) {
             $datos = $integrante->persona->only(self::CAMPOS_PERSONA);
             $datos['fecha_nacimiento'] = $integrante->persona->fecha_nacimiento?->format('Y-m-d');
 
             return $datos + [
                 'vinculo' => $integrante->vinculo->value,
+                'pide_excepcion' => $integrante->persona->admiteDocumento('ddjj_excepcion', $inscripcion),
                 'aporta_ingresos' => $integrante->aporta_ingresos,
                 'ingresos' => $ingresos->get($integrante->persona_id, collect())->map->paraFormulario()->values(),
             ];

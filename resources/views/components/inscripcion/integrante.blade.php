@@ -29,6 +29,15 @@
         <x-inscripcion.documentos de="integrante" id="___i__" formatos=".jpg,.jpeg,.png,.pdf"
             :documentos="['dni_frente' => 'DNI (frente)', 'dni_dorso' => 'DNI (dorso)']" />
 
+        {{-- Los muestra resources/js/pages/grupo-familiar.js cuando corresponden. --}}
+        <fieldset data-solo-menor hidden disabled>
+            <x-inscripcion.documentos titulo="Por ser menor" de="integrante" id="___i__" :documentos="['alumno_regular' => 'Constancia de alumno regular']" />
+        </fieldset>
+
+        <fieldset data-excepcion hidden disabled>
+            <x-inscripcion.documentos titulo="Menor en más de un grupo familiar" de="integrante" id="___i__" :documentos="['ddjj_excepcion' => 'Declaración jurada de excepción de inscripción']" />
+        </fieldset>
+
         <label class="flex items-center gap-3 text-sm font-medium text-slate-700">
             <input type="checkbox" name="{{ $base }}[aporta_ingresos]" value="1" data-tiene-ingresos class="rounded border-slate-300 text-brand">
             Tiene ingresos

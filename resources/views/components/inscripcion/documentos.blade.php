@@ -8,14 +8,14 @@
     `id`: distingue los recuadros cuando la sección se repite (tarjetas de integrantes).
     Los archivos se suben al guardar el paso: resources/js/documentos.js.
 --}}
-@props(['documentos', 'formatos' => '.pdf', 'maxPdfKb' => 5120, 'de' => 'solicitante', 'id' => ''])
+@props(['documentos', 'formatos' => '.pdf', 'maxPdfKb' => 5120, 'de' => 'solicitante', 'id' => '', 'titulo' => 'Documentos'])
 
 @php
     $maxFotoKb = (int) config('loteo.documentos.foto_max_kb');
 @endphp
 
 <section class="space-y-4 border-t border-slate-200 pt-6">
-    <h3 class="font-display text-lg font-bold text-secondary">Documentos</h3>
+    <h3 class="font-display text-lg font-bold text-secondary">{{ $titulo }}</h3>
 
     <ul class="space-y-3">
         @foreach ($documentos as $codigo => $documento)
