@@ -33,7 +33,8 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Sin ruta web propia: los archivos solo salen por DocumentoDescargaController.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

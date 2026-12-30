@@ -16,30 +16,30 @@
             </x-inscripcion.ayuda>
         </x-slot:ayuda>
 
-        <form novalidate class="space-y-8">
-            <fieldset class="grid gap-4 sm:grid-cols-2">
+        <form novalidate class="space-y-8" data-paso-ingresos data-siguiente="{{ route('inscripcion.paso', $paso->siguiente()) }}">
+            <p data-form-message role="alert" hidden class="rounded-lg p-3 text-sm"></p>
+
+            <p class="text-slate-600">Cargá todos tus trabajos o actividades, cada uno por separado.</p>
+
+            <fieldset data-form-body class="space-y-4">
                 <legend class="sr-only">Ingresos</legend>
 
-                <x-ui.field name="tipo" label="Tipo de ingreso" required class="sm:col-span-2">
-                    <x-ui.select id="tipo" name="tipo">
-                        <option value="">Seleccioná una opción</option>
-                        @foreach (\App\Enums\TipoIngreso::cases() as $tipo)
-                            <option value="{{ $tipo->value }}">{{ $tipo->etiqueta() }}</option>
-                        @endforeach
-                    </x-ui.select>
-                </x-ui.field>
+                <div data-lista-ingresos class="space-y-4"></div>
 
-                <x-ui.field name="monto_mensual" label="Ingreso mensual (en pesos)" required hint="Solo números.">
-                    <x-ui.input id="monto_mensual" name="monto_mensual" inputmode="decimal" maxlength="14" />
-                </x-ui.field>
+                <template data-plantilla-ingreso>
+                    <x-inscripcion.ingreso base="ingresos[__j__]" />
+                </template>
 
-                <x-ui.field name="antiguedad_meses" label="Antigüedad (en meses)" required>
-                    <x-ui.input id="antiguedad_meses" name="antiguedad_meses" inputmode="numeric" maxlength="4" />
-                </x-ui.field>
+                <x-ui.button type="button" variant="outline" data-agregar-ingreso>+ Agregar otro ingreso</x-ui.button>
             </fieldset>
 
             <x-inscripcion.documentos :documentos="['certificacion_ingresos' => 'Certificación de ingresos', 'planilla_testigos' => 'Planilla de testigos (solo trabajadores informales)']" />
-            <x-inscripcion.botones :paso="$paso" />
+
+            <x-inscripcion.botones :paso="$paso" guardar />
         </form>
     </x-inscripcion.marco>
+
+    @push('scripts')
+        @vite('resources/js/pages/ingresos.js')
+    @endpush
 </x-app-layout>

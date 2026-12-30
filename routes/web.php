@@ -3,6 +3,7 @@
 use App\Enums\UserPermission;
 use App\Http\Controllers\Admin\InicioController as AdminInicioController;
 use App\Http\Controllers\ContactoController;
+use App\Http\Controllers\DocumentoDescargaController;
 use App\Http\Controllers\InicioController;
 use App\Http\Controllers\InscripcionPasoController;
 use App\Http\Controllers\PanelController;
@@ -24,6 +25,7 @@ Route::get('/', InicioController::class)->name('home');
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/panel', PanelController::class)->name('panel');
     Route::get('/inscripcion/{paso}', InscripcionPasoController::class)->name('inscripcion.paso');
+    Route::get('/documentos/{documento}', DocumentoDescargaController::class)->whereNumber('documento')->name('documentos.ver');
 });
 
 /* ----------------------  PANEL DE ADMINISTRACIÓN --------------------- */

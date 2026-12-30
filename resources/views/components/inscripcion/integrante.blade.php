@@ -26,8 +26,17 @@
 
         <x-inscripcion.persona :prefijo="$base.'['" sufijo="]" :domicilio="false" />
 
-        <x-inscripcion.documentos formatos=".jpg,.jpeg,.png,.pdf"
-            :documentos="[$base.'[dni_frente]' => 'DNI (frente)', $base.'[dni_dorso]' => 'DNI (dorso)']" />
+        <x-inscripcion.documentos de="integrante" id="___i__" formatos=".jpg,.jpeg,.png,.pdf"
+            :documentos="['dni_frente' => 'DNI (frente)', 'dni_dorso' => 'DNI (dorso)']" />
+
+        {{-- Los muestra resources/js/pages/grupo-familiar.js cuando corresponden. --}}
+        <fieldset data-solo-menor hidden disabled>
+            <x-inscripcion.documentos titulo="Por ser menor" de="integrante" id="___i__" :documentos="['alumno_regular' => 'Constancia de alumno regular']" />
+        </fieldset>
+
+        <fieldset data-excepcion hidden disabled>
+            <x-inscripcion.documentos titulo="Menor en más de un grupo familiar" de="integrante" id="___i__" :documentos="['ddjj_excepcion' => 'Declaración jurada de excepción de inscripción']" />
+        </fieldset>
 
         <label class="flex items-center gap-3 text-sm font-medium text-slate-700">
             <input type="checkbox" name="{{ $base }}[aporta_ingresos]" value="1" data-tiene-ingresos class="rounded border-slate-300 text-brand">
@@ -37,26 +46,15 @@
         <fieldset data-ingresos hidden disabled class="space-y-4">
             <legend class="sr-only">Ingresos del integrante</legend>
 
-            <div class="grid gap-4 sm:grid-cols-2">
-                <x-ui.field :name="$base.'[tipo]'" label="Tipo de ingreso" required class="sm:col-span-2">
-                    <x-ui.select :id="$base.'[tipo]'" :name="$base.'[tipo]'">
-                        <option value="">Seleccioná una opción</option>
-                        @foreach (\App\Enums\TipoIngreso::cases() as $tipo)
-                            <option value="{{ $tipo->value }}">{{ $tipo->etiqueta() }}</option>
-                        @endforeach
-                    </x-ui.select>
-                </x-ui.field>
+            <div data-lista-ingresos class="space-y-4"></div>
 
-                <x-ui.field :name="$base.'[monto_mensual]'" label="Ingreso mensual (en pesos)" required hint="Solo números.">
-                    <x-ui.input :id="$base.'[monto_mensual]'" :name="$base.'[monto_mensual]'" inputmode="decimal" maxlength="14" />
-                </x-ui.field>
+            <template data-plantilla-ingreso>
+                <x-inscripcion.ingreso :base="$base.'[ingresos][__j__]'" />
+            </template>
 
-                <x-ui.field :name="$base.'[antiguedad_meses]'" label="Antigüedad (en meses)" required>
-                    <x-ui.input :id="$base.'[antiguedad_meses]'" :name="$base.'[antiguedad_meses]'" inputmode="numeric" maxlength="4" />
-                </x-ui.field>
-            </div>
+            <x-ui.button type="button" variant="outline" data-agregar-ingreso>+ Agregar otro ingreso</x-ui.button>
 
-            <x-inscripcion.documentos :documentos="[$base.'[certificacion_ingresos]' => 'Certificación de ingresos', $base.'[planilla_testigos]' => 'Planilla de testigos (solo trabajadores informales)']" />
+            <x-inscripcion.documentos de="integrante" id="___i__" :documentos="['certificacion_ingresos' => 'Certificación de ingresos', 'planilla_testigos' => 'Planilla de testigos (solo trabajadores informales)']" />
         </fieldset>
 
         <button type="button" data-quitar class="text-sm text-slate-500 underline hover:text-red-600">Quitar este integrante</button>

@@ -11,7 +11,7 @@
 /**
  * Controles con nombre que se envían. Quedan afuera los deshabilitados (DNI y email son solo de
  * lectura) y los que están dentro de algo marcado con `data-no-enviar` (se guardan por otra API,
- * como la lista de hijos).
+ * como los archivos).
  */
 function sendableControls(form) {
     return [...form.elements].filter(

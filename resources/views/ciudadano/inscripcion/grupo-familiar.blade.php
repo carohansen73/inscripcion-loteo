@@ -17,7 +17,10 @@
             </x-inscripcion.ayuda>
         </x-slot:ayuda>
 
-        <form novalidate class="mt-8 space-y-6" data-grupo-familiar data-obligatorio="{{ config('loteo.grupo_familiar_obligatorio') ? 1 : 0 }}">
+        <form novalidate class="mt-8 space-y-6" data-grupo-familiar data-mayoria="{{ config('loteo.mayoria_de_edad') }}" data-edad-escolar="{{ config('loteo.edad_escolar') }}" data-siguiente="{{ route('inscripcion.paso', $paso->siguiente()) }}" data-obligatorio="{{ config('loteo.grupo_familiar_obligatorio') ? 1 : 0 }}">
+            <p data-form-message role="alert" hidden class="rounded-lg p-3 text-sm"></p>
+
+            <fieldset data-form-body class="space-y-6">
             <p data-sin-integrantes class="text-sm text-slate-500">Todavía no cargaste integrantes.</p>
 
             <div data-lista class="space-y-4"></div>
@@ -27,8 +30,9 @@
             </template>
 
             <x-ui.button type="button" variant="outline" data-agregar>+ Agregar integrante</x-ui.button>
+            </fieldset>
 
-            <x-inscripcion.botones :paso="$paso" />
+            <x-inscripcion.botones :paso="$paso" guardar />
         </form>
     </x-inscripcion.marco>
 

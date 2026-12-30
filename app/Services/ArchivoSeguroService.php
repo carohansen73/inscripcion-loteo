@@ -2,8 +2,8 @@
 
 namespace App\Services;
 
-use App\Models\DocumentType;
 use App\Models\Inscripcion;
+use App\Models\TipoDocumento;
 use finfo;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -27,12 +27,12 @@ use Throwable;
  *
  * Dónde tocar:
  *  - Tamaños, calidad, disco y carpeta base: config/loteo.php (clave `documentos`). Cómo se arman las subcarpetas: `carpetaDe`.
- *  - Formatos permitidos y tope de los PDF de cada documento: tabla `document_types`.
+ *  - Formatos permitidos y tope de los PDF de cada documento: tabla `tipos_documento`.
  *  - Qué formatos se entienden: FORMATOS.
  */
 class ArchivoSeguroService
 {
-    /** extensión permitida en `document_types.allowed_formats` => tipo real (MIME) */
+    /** extensión permitida en `tipos_documento.formatos` => tipo real (MIME) */
     private const FORMATOS = [
         'pdf' => 'application/pdf',
         'jpg' => 'image/jpeg',
@@ -46,11 +46,11 @@ class ArchivoSeguroService
      * @param  int|null  $ladoMaxFoto  lado mayor (px) al que se achican las fotos de este archivo; si no se pasa,
      *                                 el de `config/loteo.php` (`documentos.foto_lado_max`)
      * @param  string  $subcarpeta  dónde va dentro de la carpeta base (ver `carpetaDe`); vacío = directo en la base
-     * @return array{disk: string, path: string, mime: string, size_kb: int}
+     * @return array{disco: string, ruta: string, mime: string, tamano_kb: int}
      *
      * @throws ValidationException con el error en el campo `archivo`
      */
-    public function guardar(UploadedFile $archivo, DocumentType $tipo, ?int $ladoMaxFoto = null, string $subcarpeta = ''): array
+    public function guardar(UploadedFile $archivo, TipoDocumento $tipo, ?int $ladoMaxFoto = null, string $subcarpeta = ''): array
     {
         $ruta = $archivo->getRealPath();
 
@@ -70,9 +70,9 @@ class ArchivoSeguroService
     }
 
     /**
-     * @return array{disk: string, path: string, mime: string, size_kb: int}
+     * @return array{disco: string, ruta: string, mime: string, tamano_kb: int}
      */
-    private function guardarPdf(UploadedFile $archivo, DocumentType $tipo, string $subcarpeta): array
+    private function guardarPdf(UploadedFile $archivo, TipoDocumento $tipo, string $subcarpeta): array
     {
         $tamanioKb = (int) ceil($archivo->getSize() / 1024);
 
@@ -84,15 +84,30 @@ class ArchivoSeguroService
         $carpeta = $this->carpeta($subcarpeta);
         $ruta = $carpeta.'/'.Str::uuid().'.pdf';
 
-        Storage::disk($disco)->putFileAs($carpeta, $archivo, basename($ruta));
+        $this->rechazarPdfConContenidoActivo((string) $archivo->getRealPath());
 
-        return ['disk' => $disco, 'path' => $ruta, 'mime' => 'application/pdf', 'size_kb' => $tamanioKb];
+        if (! Storage::disk($disco)->putFileAs($carpeta, $archivo, basename($ruta))) {
+            $this->rechazar('No pudimos guardar el archivo. Probá de nuevo.');
+        }
+
+        return ['disco' => $disco, 'ruta' => $ruta, 'mime' => 'application/pdf', 'tamano_kb' => $tamanioKb];
     }
 
     /**
-     * @return array{disk: string, path: string, mime: string, size_kb: int}
+     * Un comprobante escaneado no necesita programas ni archivos adentro: si los trae, se rechaza.
+     * Es un control básico (no ve lo que esté comprimido dentro del PDF) y no reemplaza a un antivirus.
      */
-    private function guardarFoto(string $rutaTemporal, DocumentType $tipo, ?int $ladoMaxFoto, string $subcarpeta): array
+    private function rechazarPdfConContenidoActivo(string $ruta): void
+    {
+        if (preg_match('~/(JavaScript|Launch|EmbeddedFile)\b~', (string) file_get_contents($ruta))) {
+            $this->rechazar('Ese PDF tiene contenido que no está permitido. Volvé a escanearlo o imprimilo como PDF.');
+        }
+    }
+
+    /**
+     * @return array{disco: string, ruta: string, mime: string, tamano_kb: int}
+     */
+    private function guardarFoto(string $rutaTemporal, TipoDocumento $tipo, ?int $ladoMaxFoto, string $subcarpeta): array
     {
         $tamanioKb = (int) ceil(filesize($rutaTemporal) / 1024);
         $maximoKb = (int) config('loteo.documentos.foto_max_kb');
@@ -123,17 +138,19 @@ class ArchivoSeguroService
         $disco = $this->disco();
         $ruta = $this->carpeta($subcarpeta).'/'.Str::uuid().'.jpg';
 
-        Storage::disk($disco)->put($ruta, $contenido);
+        if (! Storage::disk($disco)->put($ruta, $contenido)) {
+            $this->rechazar('No pudimos guardar el archivo. Probá de nuevo.');
+        }
 
-        return ['disk' => $disco, 'path' => $ruta, 'mime' => 'image/jpeg', 'size_kb' => (int) ceil(strlen($contenido) / 1024)];
+        return ['disco' => $disco, 'ruta' => $ruta, 'mime' => 'image/jpeg', 'tamano_kb' => (int) ceil(strlen($contenido) / 1024)];
     }
 
     /**
-     * Los tipos reales (MIME) que acepta este documento, según `allowed_formats` ("pdf,jpg,png").
+     * Los tipos reales (MIME) que acepta este documento, según `formatos` ("pdf,jpg,png").
      *
      * @return list<string>
      */
-    private function mimesPermitidos(DocumentType $tipo): array
+    private function mimesPermitidos(TipoDocumento $tipo): array
     {
         $mimes = [];
 
@@ -149,12 +166,12 @@ class ArchivoSeguroService
     /**
      * @return list<string>
      */
-    private function extensionesPermitidas(DocumentType $tipo): array
+    private function extensionesPermitidas(TipoDocumento $tipo): array
     {
-        return array_values(array_filter(array_map('trim', explode(',', strtolower($tipo->allowed_formats)))));
+        return array_values(array_filter(array_map('trim', explode(',', strtolower($tipo->formatos)))));
     }
 
-    private function formatosPermitidos(DocumentType $tipo): string
+    private function formatosPermitidos(TipoDocumento $tipo): string
     {
         $nombres = array_map(
             fn (string $extension) => $extension === 'jpeg' ? 'JPG' : strtoupper($extension),

@@ -1,8 +1,7 @@
 {{--
-    Paso Revisar y enviar.
-    - "Enviar inscripción" queda deshabilitado: se habilita solo con todos los pasos completos y el pliego aceptado.
-      Como los pasos todavía no guardan (B2/B3), no hay forma de saber si están completos. Se conecta en B4.
-    - El texto del pliego va en la ventana <dialog> (resources/js/pages/revisar.js). Todavía falta cargarlo.
+    Paso Revisar y enviar (resources/js/pages/revisar.js).
+    - Cada paso muestra lo que falta; "Enviar inscripción" se habilita con todo completo y el pliego aceptado.
+    - El texto del pliego va en la ventana <dialog>. Todavía falta cargarlo.
 --}}
 <x-app-layout>
     <x-inscripcion.marco :paso="$paso">
@@ -23,15 +22,19 @@
         <ul class="mt-8 space-y-3">
             @foreach (\App\Enums\PasoInscripcion::cases() as $item)
                 @continue($item === $paso)
-                <li class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border-2 border-dashed border-blue-300 p-4">
+                <li data-paso="{{ $item->value }}" class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border-2 border-dashed border-blue-300 p-4">
                     <span class="w-6 font-display text-2xl font-extrabold text-brand" aria-hidden="true">{{ $item->numero() }}</span>
                     <p class="flex-1 font-semibold text-secondary">{{ $item->titulo() }}</p>
+                    <span data-estado class="text-sm font-medium"></span>
                     <a href="{{ route('inscripcion.paso', $item) }}" class="text-sm font-medium text-brand underline">Ir a este paso</a>
+                    <ul data-faltantes class="w-full list-disc space-y-1 pl-14 text-sm text-slate-600 empty:hidden"></ul>
                 </li>
             @endforeach
         </ul>
 
-        <form novalidate class="mt-8 space-y-6">
+        <form novalidate class="mt-8 space-y-6" data-revisar data-siguiente="{{ route('panel') }}">
+            <p data-form-message role="alert" hidden class="rounded-lg p-3 text-sm"></p>
+
             <div class="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
                 <input id="acepta_pliego" type="checkbox" name="acepta_pliego" value="1" class="mt-0.5 size-4 rounded border-slate-300 text-brand focus:ring-brand">
                 <p>
@@ -42,7 +45,7 @@
 
             <div class="flex flex-wrap justify-between gap-3 border-t border-slate-200 pt-6">
                 <x-ui.button :href="route('inscripcion.paso', $paso->anterior())" variant="outline">Anterior</x-ui.button>
-                <x-ui.button type="button" disabled class="disabled:cursor-not-allowed disabled:opacity-50">Enviar inscripción</x-ui.button>
+                <x-ui.button type="submit" data-enviar disabled class="disabled:cursor-not-allowed disabled:opacity-50">Enviar inscripción</x-ui.button>
             </div>
             <p class="text-right text-xs text-slate-500">Para enviar tenés que completar todos los pasos y aceptar el pliego.</p>
         </form>

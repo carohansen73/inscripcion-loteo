@@ -1,0 +1,104 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Api\Concerns\UsaInscripcionEnCurso;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\GrupoFamiliarRequest;
+use App\Models\Inscripcion;
+use App\Models\Persona;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+/** API del paso "Grupo familiar": leer y guardar la lista de integrantes. */
+class GrupoFamiliarController extends Controller
+{
+    use UsaInscripcionEnCurso;
+
+    /** Datos de la persona que se cargan en cada integrante. */
+    private const CAMPOS_PERSONA = [
+        'dni', 'cuil', 'nombre', 'apellido', 'fecha_nacimiento', 'nacionalidad', 'estado_civil', 'telefono', 'email',
+    ];
+
+    /**
+     * GET /api/inscripcion/grupo-familiar
+     * Devuelve los integrantes guardados.
+     *
+     * Errores: 401 sin sesión · 409 falta completar "Tus datos".
+     */
+    public function show(Request $request): JsonResponse
+    {
+        return $this->respuesta($this->inscripcion($request));
+    }
+
+    /**
+     * PUT /api/inscripcion/grupo-familiar
+     * Guarda la lista completa: agrega, actualiza y quita.
+     *
+     * Errores: 401 sin sesión · 409 sin datos, cerrada o ya enviada · 422 datos inválidos.
+     */
+    public function update(GrupoFamiliarRequest $request): JsonResponse
+    {
+        $inscripcion = $this->inscripcion($request);
+
+        $this->controlarQueSePuedaEditar($inscripcion);
+
+        DB::transaction(function () use ($request, $inscripcion) {
+            $enLaLista = [];
+
+            foreach ($request->validated('integrantes') as $datos) {
+                $persona = Persona::guardarDeFamiliar($datos, $inscripcion->id);
+                $enLaLista[] = $persona->id;
+
+                $inscripcion->integrantes()->updateOrCreate(
+                    ['persona_id' => $persona->id],
+                    ['vinculo' => $datos['vinculo'], 'aporta_ingresos' => $datos['aporta_ingresos']],
+                );
+
+                $persona->marcarSiEstaRepetida();
+
+                // Se reemplazan todos sus ingresos por los que llegaron.
+                $inscripcion->ingresos()->where('persona_id', $persona->id)->delete();
+
+                foreach ($datos['ingresos'] ?? [] as $ingreso) {
+                    $inscripcion->ingresos()->create(['persona_id' => $persona->id] + $ingreso);
+                }
+            }
+
+            $this->quitarLosQueNoEstan($inscripcion, $enLaLista);
+        });
+
+        return $this->respuesta($inscripcion);
+    }
+
+    /** Quita a los que ya no están en la lista, con sus ingresos y archivos. */
+    private function quitarLosQueNoEstan(Inscripcion $inscripcion, array $enLaLista): void
+    {
+        $quitados = $inscripcion->integrantes()->with('persona')->whereNotIn('persona_id', $enLaLista)->get();
+
+        foreach ($quitados as $integrante) {
+            $integrante->delete();
+            $inscripcion->borrarDatosDe($integrante->persona);
+        }
+    }
+
+    private function respuesta(Inscripcion $inscripcion): JsonResponse
+    {
+        $ingresos = $inscripcion->ingresos()->orderBy('id')->get()->groupBy('persona_id');
+
+        $integrantes = $inscripcion->integrantes()->with('persona')->orderBy('id')->get()->map(function ($integrante) use ($ingresos, $inscripcion) {
+            $datos = $integrante->persona->only(self::CAMPOS_PERSONA);
+            $datos['fecha_nacimiento'] = $integrante->persona->fecha_nacimiento?->format('Y-m-d');
+
+            return $datos + [
+                'vinculo' => $integrante->vinculo->value,
+                'pide_excepcion' => $integrante->persona->admiteDocumento('ddjj_excepcion', $inscripcion),
+                'aporta_ingresos' => $integrante->aporta_ingresos,
+                'ingresos' => $ingresos->get($integrante->persona_id, collect())->map->paraFormulario()->values(),
+            ];
+        });
+
+        return response()->json(['data' => $integrantes]);
+    }
+}

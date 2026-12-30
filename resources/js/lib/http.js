@@ -1,12 +1,12 @@
 /**
  * Cliente HTTP para hablar con la API (/api/...) desde nuestras pantallas.
  *
- * Usa la sesión del ciudadano (cookies) y el token CSRF, que Laravel deja en la cookie XSRF-TOKEN:
- * Sanctum en modo SPA, sin tokens de API. Ver "Agregar un endpoint JSON" en docs/GUIA-DESARROLLO.md.
+ * Usa la sesión del ciudadano (cookies) y el token CSRF, que Laravel deja en la cookie XSRF-TOKEN.
+ * Las rutas están en routes/web.php.
  *
  * Uso:
- *     const { data } = await http.get('/api/inscription/identity');
- *     await http.put('/api/inscription/identity', { first_name: 'Ana' });
+ *     const { data } = await http.get('/api/inscripcion/datos');
+ *     await http.put('/api/inscripcion/datos', { nombre: 'Ana' });
  *
  * Si el servidor responde con error, lanza un ApiError (ver más abajo).
  */
@@ -65,7 +65,7 @@ async function readJson(response) {
  * Hace el pedido y devuelve el JSON de la respuesta (null si no trae cuerpo).
  *
  * @param {string} method GET, PUT, POST o DELETE
- * @param {string} url Ruta de la API, ej. '/api/inscription/identity'
+ * @param {string} url Ruta de la API, ej. '/api/inscripcion/datos'
  * @param {object|FormData|null} body Datos a enviar: JSON, o FormData para subir archivos
  */
 async function request(method, url, body = null) {
@@ -100,7 +100,8 @@ async function request(method, url, body = null) {
     if (!response.ok) {
         const message = response.status === 422
             ? DEFAULT_MESSAGES[422]
-            : DEFAULT_MESSAGES[response.status] ?? GENERIC_ERROR_MESSAGE;
+            // El 409 trae un aviso nuestro (ej. inscripción cerrada).
+            : (response.status === 409 && json?.message) || (DEFAULT_MESSAGES[response.status] ?? GENERIC_ERROR_MESSAGE);
 
         throw new ApiError(response.status, message, json?.errors ?? {});
     }
