@@ -226,63 +226,53 @@
                                 </button>
                             </form>
                         @else
-                            {{-- Modal: Publicar listado --}}
-                            <div x-data="{ openPublish: {{ $errors->has('estados') ? 'true' : 'false' }} }">
-                                <button type="button"
-                                        @click="openPublish = true"
+                            {{-- Publicar listado: solo aceptadas (punto 9 del pliego) --}}
+                            @php
+                                $aceptadas = \App\Models\Inscripcion::query()
+                                    ->where('convocatoria_id', $estadisticas['convocatoria_id'])
+                                    ->where('estado', EstadoInscripcion::Aceptada)
+                                    ->count();
+                            @endphp
+                            <div>
+                                <button type="button" onclick="this.nextElementSibling.showModal()"
                                         class="inline-flex items-center px-4 py-2 text-sm font-medium rounded-lg transition bg-blue-700 text-white hover:bg-blue-800">
                                     Publicar listado
                                 </button>
 
-                                <div x-show="openPublish"
-                                     x-cloak
-                                     @keydown.escape.window="openPublish = false"
-                                     class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-                                     role="dialog"
-                                     aria-modal="true">
-                                    <div @click.outside="openPublish = false"
-                                         class="w-full max-w-md rounded-xl bg-white p-6 shadow-xl text-left">
-                                        <h3 class="text-lg font-semibold text-gray-900">Publicar listado</h3>
-                                        <p class="mt-1 text-sm text-gray-600">Seleccioná qué estados serán visibles en el listado público.</p>
+                                <dialog aria-labelledby="titulo-publicar" onclick="if (event.target === this) this.close()"
+                                        class="m-auto w-full max-w-md rounded-2xl border border-slate-200 bg-white p-0 shadow-2xl backdrop:bg-slate-900/50 backdrop:backdrop-blur-xs">
+                                    <form method="POST"
+                                          action="{{ route('admin.convocatoria.publicacion', $estadisticas['convocatoria_id']) }}"
+                                          onsubmit="this.querySelector('[type=submit]').disabled = true"
+                                          class="p-6 text-left">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="hidden" name="publicar" value="1">
 
-                                        <form method="POST"
-                                              action="{{ route('admin.convocatoria.publicacion', $estadisticas['convocatoria_id']) }}"
-                                              class="mt-4 space-y-3">
-                                            @csrf
-                                            @method('PATCH')
-                                            <input type="hidden" name="publicar" value="1">
+                                        <h3 id="titulo-publicar" class="text-base font-semibold text-slate-900">¿Publicar el listado de aprobados?</h3>
+                                        <p class="mt-1.5 text-sm leading-relaxed text-slate-600">
+                                            Incluye solo las inscripciones aceptadas, con número de inscripción, apellido, nombre y DNI.
+                                        </p>
+                                        <p class="mt-4 rounded-lg bg-slate-50 px-3 py-2.5 text-sm text-slate-700">
+                                            @if ($aceptadas > 0)
+                                                Inscripciones aceptadas: <strong>{{ $aceptadas }}</strong>.
+                                            @else
+                                                Todavía no hay inscripciones aceptadas: el listado saldría vacío.
+                                            @endif
+                                        </p>
 
-                                            <div class="space-y-2">
-                                                @foreach (EstadoInscripcion::cases() as $estado)
-                                                    <label class="flex items-center gap-2 text-sm text-gray-700">
-                                                        <input type="checkbox"
-                                                               name="estados[]"
-                                                               value="{{ $estado->value }}"
-                                                               @checked($estado === EstadoInscripcion::Aceptada)
-                                                               class="rounded border-gray-300 text-blue-700 shadow-sm">
-                                                        {{ $estado->etiqueta() }}
-                                                    </label>
-                                                @endforeach
-                                            </div>
-
-                                            @error('estados')
-                                                <p class="text-xs text-red-600">{{ $message }}</p>
-                                            @enderror
-
-                                            <div class="flex justify-end gap-2 pt-3">
-                                                <button type="button"
-                                                        @click="openPublish = false"
-                                                        class="px-4 py-2 bg-gray-100 text-gray-800 text-sm font-medium rounded-lg hover:bg-gray-200 transition">
-                                                    Cancelar
-                                                </button>
-                                                <button type="submit"
-                                                        class="px-4 py-2 bg-blue-700 text-white text-sm font-medium rounded-lg hover:bg-blue-800 transition">
-                                                    Confirmar publicación
-                                                </button>
-                                            </div>
-                                        </form>
-                                    </div>
-                                </div>
+                                        <div class="mt-6 flex justify-end gap-2.5">
+                                            <button type="button" autofocus onclick="this.closest('dialog').close()"
+                                                    class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50">
+                                                Cancelar
+                                            </button>
+                                            <button type="submit"
+                                                    class="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-800 disabled:opacity-60">
+                                                Sí, publicar
+                                            </button>
+                                        </div>
+                                    </form>
+                                </dialog>
                             </div>
                         @endif
                     @endif
