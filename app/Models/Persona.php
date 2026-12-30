@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 
 /**
@@ -83,6 +84,29 @@ class Persona extends Model
         if (! $seUsa) {
             $this->delete();
         }
+    }
+
+    /** Crea o actualiza a un integrante o fiador. Si sus datos son de otro, no se pisan. */
+    public static function guardarDeFamiliar(array $datos, int $inscripcionId): self
+    {
+        $persona = static::firstOrNew(['dni' => $datos['dni']]);
+
+        if (! $persona->exists || ! $persona->esAjena($inscripcionId)) {
+            $persona->fill(Arr::only($datos, $persona->getFillable()))->save();
+        }
+
+        return $persona;
+    }
+
+    /** ¿Ese DNI es de otro y la fecha de nacimiento cargada no es la que figura? */
+    public static function fechaNoCoincide(string $dni, string $fecha, ?int $inscripcionId): bool
+    {
+        $persona = static::where('dni', $dni)->first();
+
+        return $persona !== null
+            && $persona->esAjena($inscripcionId)
+            && $persona->fecha_nacimiento !== null
+            && $persona->fecha_nacimiento->format('Y-m-d') !== $fecha;
     }
 
     /** ¿Sus datos son de otro? (tiene cuenta propia o figura en otra inscripción): no se deben pisar. */

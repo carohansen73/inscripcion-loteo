@@ -10,7 +10,6 @@ use App\Models\Persona;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 /** API del paso "Grupo familiar": leer y guardar la lista de integrantes. */
 class GrupoFamiliarController extends Controller
@@ -49,7 +48,7 @@ class GrupoFamiliarController extends Controller
             $enLaLista = [];
 
             foreach ($request->validated('integrantes') as $datos) {
-                $persona = $this->guardarPersona($datos, $inscripcion);
+                $persona = Persona::guardarDeFamiliar($datos, $inscripcion->id);
                 $enLaLista[] = $persona->id;
 
                 $inscripcion->integrantes()->updateOrCreate(
@@ -79,28 +78,9 @@ class GrupoFamiliarController extends Controller
         $quitados = $inscripcion->integrantes()->with('persona')->whereNotIn('persona_id', $enLaLista)->get();
 
         foreach ($quitados as $integrante) {
-            $inscripcion->ingresos()->where('persona_id', $integrante->persona_id)->delete();
-
-            foreach ($inscripcion->documentos()->withTrashed()->where('persona_id', $integrante->persona_id)->get() as $documento) {
-                Storage::disk($documento->disco)->delete($documento->ruta);
-                $documento->forceDelete();
-            }
-
             $integrante->delete();
-            $integrante->persona->borrarSiQuedoSuelta();
+            $inscripcion->borrarDatosDe($integrante->persona);
         }
-    }
-
-    /** Crea o actualiza la persona. Si ya tiene cuenta o figura en otra inscripción NO se pisan sus datos. */
-    private function guardarPersona(array $datos, Inscripcion $inscripcion): Persona
-    {
-        $persona = Persona::firstOrNew(['dni' => $datos['dni']]);
-
-        if (! $persona->exists || ! $persona->esAjena($inscripcion->id)) {
-            $persona->fill(array_intersect_key($datos, array_flip(self::CAMPOS_PERSONA)))->save();
-        }
-
-        return $persona;
     }
 
     private function respuesta(Inscripcion $inscripcion): JsonResponse

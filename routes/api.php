@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\DatosController;
+use App\Http\Controllers\Api\FiadorController;
 use App\Http\Controllers\Api\GrupoFamiliarController;
 use App\Http\Controllers\Api\IngresosController;
 use Illuminate\Support\Facades\Route;
@@ -15,4 +16,7 @@ Route::middleware(['auth:sanctum', 'enabled', 'verified'])->group(function () {
 
     Route::get('/inscripcion/ingresos', [IngresosController::class, 'show']);
     Route::put('/inscripcion/ingresos', [IngresosController::class, 'update']);
+
+    Route::get('/inscripcion/fiador', [FiadorController::class, 'show']);
+    Route::put('/inscripcion/fiador', [FiadorController::class, 'update']);
 });

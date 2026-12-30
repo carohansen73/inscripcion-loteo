@@ -42,3 +42,32 @@ export function leerIngresos(contenedor) {
         Object.fromEntries(CAMPOS.map((campo) => [campo, controlDeIngreso(bloque, campo).value])),
     );
 }
+
+/** Botones "+ Agregar otro ingreso" y "Quitar ingreso" de un formulario con una sola lista. */
+export function activarIngresos(formulario) {
+    formulario.querySelector('[data-agregar-ingreso]').addEventListener('click', () => {
+        agregarIngreso(formulario).querySelector('select').focus();
+    });
+
+    formulario.addEventListener('click', (evento) => {
+        const boton = evento.target.closest('[data-quitar-ingreso]');
+
+        if (boton) {
+            boton.closest('[data-ingreso]').remove();
+            numerarIngresos(formulario);
+        }
+    });
+}
+
+/** El servidor responde "ingresos.1.tipo" (posición): se cambia por el name de ese campo. El resto queda igual. */
+export function erroresDeIngresos(formulario, errores) {
+    const bloques = bloquesDeIngreso(formulario);
+
+    return Object.fromEntries(
+        Object.entries(errores).map(([clave, mensajes]) => {
+            const [campo, posicion, campoIngreso] = clave.split('.');
+
+            return [campo === 'ingresos' && campoIngreso ? controlDeIngreso(bloques[posicion], campoIngreso).name : clave, mensajes];
+        }),
+    );
+}

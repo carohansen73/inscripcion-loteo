@@ -44,7 +44,7 @@ class GrupoFamiliarRequest extends FormRequest
         $reglas = [
             'integrantes' => [$obligatorio ? 'required' : 'present', 'array', 'max:20'],
             'integrantes.*.vinculo' => ['required', Rule::enum(Vinculo::class)],
-            'integrantes.*.dni' => ['required', 'regex:/^\d{7,8}$/', 'distinct', Rule::notIn([$this->user()->persona->dni])],
+            'integrantes.*.dni' => ['required', 'regex:/^\d{7,8}$/', 'distinct', Rule::notIn([$this->user()->persona->dni]), Rule::notIn(array_filter([$this->dniDelFiador()]))],
             'integrantes.*.nombre' => ['required', 'string', 'max:100'],
             'integrantes.*.apellido' => ['required', 'string', 'max:100'],
             'integrantes.*.fecha_nacimiento' => ['required', 'date_format:Y-m-d', 'after:1900-01-01', 'before_or_equal:today'],
@@ -90,11 +90,7 @@ class GrupoFamiliarRequest extends FormRequest
                 $inscripcionId = $persona->inscripciones()->latest('id')->value('id');
 
                 foreach ($integrantes as $i => $integrante) {
-                    $existente = Persona::where('dni', $integrante['dni'])->first();
-
-                    if ($existente?->esAjena($inscripcionId)
-                        && $existente->fecha_nacimiento !== null
-                        && $existente->fecha_nacimiento->format('Y-m-d') !== $integrante['fecha_nacimiento']) {
+                    if (Persona::fechaNoCoincide($integrante['dni'], $integrante['fecha_nacimiento'], $inscripcionId)) {
                         $validator->errors()->add("integrantes.$i.fecha_nacimiento", 'No pudimos validar los datos de esta persona. Revisalos o consultá en la oficina.');
                     }
                 }
@@ -109,7 +105,7 @@ class GrupoFamiliarRequest extends FormRequest
             'integrantes.*.ingresos.required' => 'Si tiene ingresos, cargá al menos uno.',
             'integrantes.*.dni.regex' => 'El DNI debe tener 7 u 8 números.',
             'integrantes.*.dni.distinct' => 'Este DNI está repetido.',
-            'integrantes.*.dni.not_in' => 'Ese es tu DNI: no hace falta que te cargues como integrante.',
+            'integrantes.*.dni.not_in' => 'No podés cargar tu DNI ni el de tu fiador.',
         ];
     }
 
@@ -124,6 +120,12 @@ class GrupoFamiliarRequest extends FormRequest
             'integrantes.*.ingresos.*.monto_mensual' => 'ingreso mensual',
             'integrantes.*.ingresos.*.antiguedad_meses' => 'antigüedad',
         ];
+    }
+
+    /** El fiador no puede estar además en el grupo familiar. */
+    private function dniDelFiador(): ?string
+    {
+        return $this->user()->persona->inscripciones()->latest('id')->first()?->garante?->dni;
     }
 
     private function esMayor(?string $fecha): bool
