@@ -11,6 +11,7 @@ use App\Models\Inscripcion;
 use App\Services\AsignacionNumeroSorteoService;
 use App\Services\AvisosPorMailService;
 use App\Services\CargaInscripcionService;
+use App\Services\CsvService;
 use App\Services\EliminacionService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use DomainException;
@@ -21,6 +22,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use LogicException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class InscripcionController extends Controller
@@ -83,13 +85,20 @@ public function update(Request $request, Inscripcion $inscripcion, AvisosPorMail
 
     $nuevoEstado = EstadoInscripcion::from($datos['estado']);
     $seQuitoNumero = false;
-    [$estadoAnterior, $mensajeAnterior] = [$inscripcion->estado, $inscripcion->mensaje_oficina];
+    $estadoAnterior = $mensajeAnterior = null;
 
     if ($inscripcion->solicitante_id === null && ! $nuevoEstado->admiteCambios()) {
         return back()->with('error', 'Primero cargá los datos del solicitante.');
     }
 
-    DB::transaction(function () use ($inscripcion, $datos, $request, $nuevoEstado, &$seQuitoNumero) {
+    DB::transaction(function () use ($inscripcion, $datos, $request, $nuevoEstado, &$seQuitoNumero, &$estadoAnterior, &$mensajeAnterior) {
+        // El mismo bloqueo que usa la asignación del número: así no queda una rechazada con número de sorteo.
+        Convocatoria::whereKey($inscripcion->convocatoria_id)->lockForUpdate()->firstOrFail();
+        $inscripcion->refresh();
+
+        [$estadoAnterior, $mensajeAnterior] = [$inscripcion->estado, $inscripcion->mensaje_oficina];
+        $numeroAnterior = $inscripcion->numero_sorteo;
+
         $inscripcion->fill([
             'estado' => $nuevoEstado->value,
             'mensaje_oficina' => $datos['mensaje_oficina'] ?? null,
@@ -108,7 +117,17 @@ public function update(Request $request, Inscripcion $inscripcion, AvisosPorMail
             $seQuitoNumero = true;
         }
 
+        $cambios = array_keys($inscripcion->getDirty());
         $inscripcion->save();
+
+        if ($cambios !== []) {
+            // El texto de la observación no se guarda: puede tener datos personales.
+            $this->auditar($request, 'inscripcion_revisada', $inscripcion, [
+                'desde' => $estadoAnterior->value,
+                'hasta' => $nuevoEstado->value,
+                'campos' => $cambios,
+            ] + ($seQuitoNumero ? ['numero_quitado' => $numeroAnterior] : []));
+        }
     });
 
     $mensaje = $seQuitoNumero
@@ -135,9 +154,13 @@ public function asignarNumero(
     Inscripcion $inscripcion,
     AsignacionNumeroSorteoService $asignador
 ): RedirectResponse {
-    $asignador->asignar($inscripcion, $request->user());
+    try {
+        $asignador->asignar($inscripcion, $request->user());
+    } catch (LogicException $motivo) {
+        return back()->with('error', $motivo->getMessage());
+    }
 
-    return back()->with('status', 'Número de sorteo asignado: '.$inscripcion->fresh()->numero_sorteo);
+    return back()->with('status', 'Número de sorteo asignado: '.$inscripcion->numero_sorteo);
 }
 
 public function pdf(Request $request, Inscripcion $inscripcion)
@@ -156,9 +179,9 @@ public function pdf(Request $request, Inscripcion $inscripcion)
         ->download("planilla-inscripcion-{$inscripcion->id}.pdf");
 }
 
-public function liberarNumero(Inscripcion $inscripcion): RedirectResponse
+public function liberarNumero(Request $request, Inscripcion $inscripcion): RedirectResponse
 {
-    $liberado = DB::transaction(function () use ($inscripcion) {
+    $liberado = DB::transaction(function () use ($request, $inscripcion) {
         Convocatoria::query()
             ->whereKey($inscripcion->convocatoria_id)
             ->lockForUpdate()
@@ -173,6 +196,8 @@ public function liberarNumero(Inscripcion $inscripcion): RedirectResponse
         if ($inscripcion->estado === EstadoInscripcion::Aceptada) {
             return false;
         }
+
+        $this->auditar($request, 'numero_liberado', $inscripcion, ['numero' => $inscripcion->numero_sorteo]);
 
         $inscripcion->forceFill([
             'numero_sorteo' => null,
@@ -191,9 +216,13 @@ public function liberarNumero(Inscripcion $inscripcion): RedirectResponse
 }
 
 
-public function descargarDocumento(Inscripcion $inscripcion, Documento $documento): StreamedResponse
+public function descargarDocumento(Request $request, Inscripcion $inscripcion, Documento $documento): StreamedResponse
 {
     abort_unless($documento->inscripcion_id === $inscripcion->id, 404);
+
+    abort_unless(Storage::disk($documento->disco)->exists($documento->ruta), 404);
+
+    $this->auditar($request, 'documento_descargado', $inscripcion, ['documento_id' => $documento->id]);
 
     return Storage::disk($documento->disco)->download(
         $documento->ruta,
@@ -201,7 +230,7 @@ public function descargarDocumento(Inscripcion $inscripcion, Documento $document
     );
 }
 
-public function exportar(Request $request): StreamedResponse
+public function exportar(Request $request, CsvService $csv): StreamedResponse
     {
        $convocatoria = Convocatoria::vigente();
         $busqueda = trim((string) $request->query('q', ''));
@@ -229,41 +258,37 @@ public function exportar(Request $request): StreamedResponse
             'datos' => ['cantidad' => $inscripciones->count(), 'estados' => $sufijo, 'con_busqueda' => $busqueda !== ''],
         ]);
 
-        return response()->streamDownload(function () use ($inscripciones) {
-            $salida = fopen('php://output', 'w');
-            fwrite($salida, "\xEF\xBB\xBF");
+        return $csv->descargar($nombreArchivo, [
+            'ID',
+            'N° Sorteo',
+            'Estado',
+            'Canal',
+            'Apellido y nombre',
+            'DNI',
+            'CUIL',
+            'Teléfono',
+            'Email',
+            'Fecha envío',
+        ], $inscripciones->map(fn (Inscripcion $inscripcion) => [
+            (string) $inscripcion->id,
+            (string) $inscripcion->numero_sorteo,
+            $inscripcion->estado->etiqueta(),
+            (string) $inscripcion->canal?->value,
+            (string) $inscripcion->solicitante?->nombre_completo,
+            (string) $inscripcion->solicitante?->dni,
+            (string) $inscripcion->solicitante?->cuil,
+            (string) $inscripcion->solicitante?->telefono,
+            (string) $inscripcion->solicitante?->email,
+            (string) $inscripcion->fecha_envio?->format('d/m/Y H:i'),
+        ]));
+    }
 
-            fputcsv($salida, [
-                'ID',
-                'N° Sorteo',
-                'Estado',
-                'Canal',
-                'Apellido y nombre',
-                'DNI',
-                'CUIL',
-                'Teléfono',
-                'Email',
-                'Fecha envío',
-            ], ';');
-
-            foreach ($inscripciones as $inscripcion) {
-                fputcsv($salida, [
-                    $inscripcion->id,
-                    $inscripcion->numero_sorteo ?? '',
-                    $inscripcion->estado->etiqueta(),
-                    $inscripcion->canal?->value ?? '',
-                    $inscripcion->solicitante?->nombre_completo ?? '',
-                    $inscripcion->solicitante?->dni ?? '',
-                    $inscripcion->solicitante?->cuil ?? '',
-                    $inscripcion->solicitante?->telefono ?? '',
-                    $inscripcion->solicitante?->email ?? '',
-                    $inscripcion->fecha_envio?->format('d/m/Y H:i') ?? '',
-                ], ';');
-            }
-
-            fclose($salida);
-        }, $nombreArchivo, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
+    /** Quién hizo qué, sin datos personales. */
+    private function auditar(Request $request, string $evento, Inscripcion $inscripcion, array $datos): void
+    {
+        Auditoria::create([
+            'actor_id' => $request->user()->id, 'evento' => $evento,
+            'sujeto_tipo' => 'inscripcion', 'sujeto_id' => $inscripcion->id, 'datos' => $datos,
         ]);
     }
 

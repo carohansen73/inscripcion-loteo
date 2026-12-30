@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\EstadoInscripcion;
+use App\Models\Auditoria;
 use App\Models\Convocatoria;
 use App\Models\Inscripcion;
 use App\Models\User;
@@ -50,6 +51,11 @@ class AsignacionNumeroSorteoService
                 'numero_asignado_at' => now(),
                 'numero_asignado_por' => $admin->id,
             ])->save();
+
+            Auditoria::create([
+                'actor_id' => $admin->id, 'evento' => 'numero_asignado',
+                'sujeto_tipo' => 'inscripcion', 'sujeto_id' => $inscripcion->id, 'datos' => ['numero' => $siguiente],
+            ]);
 
             return $inscripcion;
         });

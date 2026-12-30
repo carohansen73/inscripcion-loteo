@@ -9,6 +9,7 @@ use App\Models\Convocatoria;
 use App\Models\Inscripcion;
 use App\Models\Persona;
 use App\Models\User;
+use App\Services\CsvService;
 use App\Services\EliminacionService;
 use DomainException;
 use Illuminate\Database\Eloquent\Builder;
@@ -87,7 +88,7 @@ public function show(User $ciudadano): View
         return redirect()->route('admin.ciudadanos.index')->with('status', 'Ciudadano eliminado.');
     }
 
-    public function exportar(Request $request): StreamedResponse
+    public function exportar(Request $request, CsvService $csv): StreamedResponse
     {
         $convocatoriaVigente = Convocatoria::vigente();
         $busqueda = trim((string) $request->query('q', ''));
@@ -108,40 +109,29 @@ public function show(User $ciudadano): View
             'datos' => ['cantidad' => $ciudadanos->count(), 'con_busqueda' => $busqueda !== ''],
         ]);
 
-        return response()->streamDownload(function () use ($ciudadanos, $inscripcionesPorUsuario) {
-            $salida = fopen('php://output', 'w');
-            fwrite($salida, "\xEF\xBB\xBF");
+        return $csv->descargar($nombreArchivo, [
+            'N° Inscripción',
+            'N° Sorteo',
+            'Nombre',
+            'Email',
+            'DNI',
+            'Email verificado',
+            'Estado inscripción',
+            'Fecha registro',
+        ], $ciudadanos->map(function (User $ciudadano) use ($inscripcionesPorUsuario) {
+            $inscripcion = $inscripcionesPorUsuario[$ciudadano->id] ?? null;
 
-            fputcsv($salida, [
-                'N° Inscripción',
-                'N° Sorteo',
-                'Nombre',
-                'Email',
-                'DNI',
-                'Email verificado',
-                'Estado inscripción',
-                'Fecha registro',
-            ], ';');
-
-            foreach ($ciudadanos as $ciudadano) {
-                $inscripcion = $inscripcionesPorUsuario[$ciudadano->id] ?? null;
-
-                fputcsv($salida, [
-                    $inscripcion?->id ?? '',
-                    $inscripcion?->numero_sorteo ?? '',
-                    $inscripcion?->solicitante?->nombre_completo ?? ($ciudadano->name ?? ''),
-                    $ciudadano->email ?? '',
-                    $inscripcion?->solicitante?->dni ?? '',
-                    $ciudadano->email_verified_at ? 'Verificado' : 'Pendiente',
-                    $inscripcion?->estado?->etiqueta() ?? 'Sin inscripción',
-                    $ciudadano->created_at?->format('d/m/Y H:i') ?? '',
-                ], ';');
-            }
-
-            fclose($salida);
-        }, $nombreArchivo, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-        ]);
+            return [
+                (string) $inscripcion?->id,
+                (string) $inscripcion?->numero_sorteo,
+                (string) ($inscripcion?->solicitante?->nombre_completo ?? $ciudadano->name),
+                (string) $ciudadano->email,
+                (string) $inscripcion?->solicitante?->dni,
+                $ciudadano->email_verified_at ? 'Verificado' : 'Pendiente',
+                $inscripcion?->estado?->etiqueta() ?? 'Sin inscripción',
+                (string) $ciudadano->created_at?->format('d/m/Y H:i'),
+            ];
+        }));
     }
 
     private function personasSinCuenta(string $busqueda, string $desde, string $hasta): Builder

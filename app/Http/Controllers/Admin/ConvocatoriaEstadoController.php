@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Auditoria;
 use App\Models\Convocatoria;
 use App\Services\AvisosPorMailService;
 use Illuminate\Http\RedirectResponse;
@@ -21,6 +22,10 @@ class ConvocatoriaEstadoController extends Controller
 
         if (! $datos['habilitar']) {
             $convocatoria->update(['cerrada_manualmente' => true]);
+            Auditoria::create([
+                'actor_id' => $request->user()->id, 'evento' => 'convocatoria_cerrada',
+                'sujeto_tipo' => 'convocatoria', 'sujeto_id' => $convocatoria->id,
+            ]);
 
             return back()->with('status', 'Inscripciones cerradas en la web.'.$avisos->convocatoriaCambiada($convocatoria, $estabaAbierta, $request->user()));
         }
@@ -37,6 +42,10 @@ class ConvocatoriaEstadoController extends Controller
             'cerrada_manualmente' => false,
             'apertura' => now()->lt($convocatoria->apertura) ? now() : $convocatoria->apertura,
             'cierre' => $nuevoCierre,
+        ]);
+        Auditoria::create([
+            'actor_id' => $request->user()->id, 'evento' => 'convocatoria_habilitada',
+            'sujeto_tipo' => 'convocatoria', 'sujeto_id' => $convocatoria->id, 'datos' => $convocatoria->only(['apertura', 'cierre']),
         ]);
 
         return back()->with('status', 'Inscripciones habilitadas en la web.'.$avisos->convocatoriaCambiada($convocatoria, $estabaAbierta, $request->user()));

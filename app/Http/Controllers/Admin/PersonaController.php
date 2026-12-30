@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\PersonaRequest;
+use App\Models\Auditoria;
 use App\Models\Convocatoria;
 use App\Models\Persona;
 use App\Models\User;
@@ -47,7 +48,19 @@ class PersonaController extends Controller
 
     public function update(PersonaRequest $request, Persona $persona): RedirectResponse
     {
-        $persona->update($request->validated());
+        DB::transaction(function () use ($request, $persona) {
+            $persona->fill($request->validated());
+            $campos = array_keys($persona->getDirty());
+            $persona->save();
+
+            if ($campos !== []) {
+                // Solo qué campos cambiaron, no los datos.
+                Auditoria::create([
+                    'actor_id' => $request->user()->id, 'evento' => 'persona_editada',
+                    'sujeto_tipo' => 'persona', 'sujeto_id' => $persona->id, 'datos' => ['campos' => $campos],
+                ]);
+            }
+        });
 
         return redirect()->route('admin.personas.show', $persona)->with('status', 'Datos del ciudadano actualizados.');
     }
@@ -82,13 +95,18 @@ class PersonaController extends Controller
             'password' => ['exclude_unless:modo,clave', 'required', 'string', ReglaDeClave::defaults()],
         ], ['email.unique' => 'Ya hay una cuenta con ese email.'], ['password' => 'clave inicial']);
 
-        DB::transaction(function () use ($datos, $persona) {
+        DB::transaction(function () use ($request, $datos, $persona) {
             $usuario = User::create(['email' => $datos['email'], 'password' => $datos['password'] ?? Str::random(40)]);
             $usuario->forceFill(['email_verified_at' => now()])->save();
             $usuario->assignRole(UserRole::Ciudadano);
 
             $persona->email ??= $datos['email'];
             $persona->usuario()->associate($usuario)->save();
+
+            Auditoria::create([
+                'actor_id' => $request->user()->id, 'evento' => 'cuenta_creada',
+                'sujeto_tipo' => 'persona', 'sujeto_id' => $persona->id, 'datos' => ['usuario_id' => $usuario->id, 'modo' => $datos['modo']],
+            ]);
         });
 
         $conClave = $datos['modo'] === 'clave';

@@ -7,6 +7,7 @@ use App\Enums\EstadoInscripcion;
 use App\Enums\PasoInscripcion;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\PasoInscripcionRequest;
+use App\Models\Auditoria;
 use App\Models\Convocatoria;
 use App\Models\Inscripcion;
 use App\Models\Persona;
@@ -74,6 +75,11 @@ class InscripcionPresencialPasoController extends Controller
         [$estadoAnterior, $mensajeAnterior] = [$inscripcion->estado, $inscripcion->mensaje_oficina];
 
         $carga->guardar($inscripcion, $paso, $request);
+
+        Auditoria::create([
+            'actor_id' => $request->user()->id, 'evento' => $accion === 'registrar' ? 'inscripcion_registrada' : 'inscripcion_editada',
+            'sujeto_tipo' => 'inscripcion', 'sujeto_id' => $inscripcion->id, 'datos' => ['paso' => $paso->value],
+        ]);
 
         // Mientras se está cargando una presencial todavía no hay nada que avisarle a la persona.
         $avisado = $inscripcion->fecha_envio || $inscripcion->canal === CanalInscripcion::Web

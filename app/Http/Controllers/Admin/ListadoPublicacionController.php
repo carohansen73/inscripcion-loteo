@@ -20,6 +20,11 @@ class ListadoPublicacionController extends Controller
     {
         $publicar = $request->boolean('publicar');
 
+        Auditoria::create([
+            'actor_id' => $request->user()->id, 'evento' => $publicar ? 'listado_publicado' : 'listado_ocultado',
+            'sujeto_tipo' => 'convocatoria', 'sujeto_id' => $convocatoria->id,
+        ]);
+
         if (! $publicar) {
             $convocatoria->update([
                 'listado_publicado' => false,

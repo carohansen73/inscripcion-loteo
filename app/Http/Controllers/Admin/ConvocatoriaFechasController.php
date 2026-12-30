@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Auditoria;
 use App\Models\Convocatoria;
 use App\Services\AvisosPorMailService;
 use Illuminate\Http\RedirectResponse;
@@ -22,6 +23,10 @@ class ConvocatoriaFechasController extends Controller
         $convocatoria->update([
             'apertura' => $datos['apertura'],
             'cierre' => $datos['cierre'],
+        ]);
+        Auditoria::create([
+            'actor_id' => $request->user()->id, 'evento' => 'convocatoria_fechas',
+            'sujeto_tipo' => 'convocatoria', 'sujeto_id' => $convocatoria->id, 'datos' => $convocatoria->only(['apertura', 'cierre']),
         ]);
 
         return back()->with('status', 'Fechas de la convocatoria actualizadas.'.$avisos->convocatoriaCambiada($convocatoria, $estabaAbierta, $request->user()));
