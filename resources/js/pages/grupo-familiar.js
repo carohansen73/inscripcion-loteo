@@ -3,6 +3,7 @@
  * HTML: ciudadano/inscripcion/grupo-familiar.blade.php y components/inscripcion/integrante.blade.php.
  * Los controles están en el servidor (GrupoFamiliarRequest).
  */
+import { cargarDocumentos, subirDocumentos } from '../documentos';
 import { http } from '../lib/http';
 import { clearErrors, hideMessage, setBusy, setFormEnabled, showErrors, showMessage } from '../lib/form';
 import { agregarIngreso, bloquesDeIngreso, controlDeIngreso, leerIngresos, numerarIngresos } from '../lib/ingresos';
@@ -82,6 +83,7 @@ async function loadData() {
         }
 
         numerar();
+        await cargarDocumentos(formulario);
         setFormEnabled(formulario, true);
         setBusy(formulario, false);
     } catch (error) {
@@ -105,6 +107,7 @@ async function saveData(evento) {
 
     try {
         await http.put(url, { integrantes: tarjetas.map(leer) });
+        await subirDocumentos(formulario);
         window.location.href = formulario.dataset.siguiente;
     } catch (error) {
         showMessage(formulario, error.errors?.integrantes?.[0] ?? error.message, 'error');

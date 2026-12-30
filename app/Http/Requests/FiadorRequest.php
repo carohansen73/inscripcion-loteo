@@ -88,6 +88,7 @@ class FiadorRequest extends FormRequest
     public function attributes(): array
     {
         return [
+            'dni' => 'DNI',
             'cuil' => 'CUIL',
             'fecha_nacimiento' => 'fecha de nacimiento',
             'estado_civil' => 'estado civil',

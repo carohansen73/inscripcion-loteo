@@ -26,8 +26,8 @@
 
         <x-inscripcion.persona :prefijo="$base.'['" sufijo="]" :domicilio="false" />
 
-        <x-inscripcion.documentos formatos=".jpg,.jpeg,.png,.pdf"
-            :documentos="[$base.'[dni_frente]' => 'DNI (frente)', $base.'[dni_dorso]' => 'DNI (dorso)']" />
+        <x-inscripcion.documentos de="integrante" id="___i__" formatos=".jpg,.jpeg,.png,.pdf"
+            :documentos="['dni_frente' => 'DNI (frente)', 'dni_dorso' => 'DNI (dorso)']" />
 
         <label class="flex items-center gap-3 text-sm font-medium text-slate-700">
             <input type="checkbox" name="{{ $base }}[aporta_ingresos]" value="1" data-tiene-ingresos class="rounded border-slate-300 text-brand">
@@ -45,7 +45,7 @@
 
             <x-ui.button type="button" variant="outline" data-agregar-ingreso>+ Agregar otro ingreso</x-ui.button>
 
-            <x-inscripcion.documentos :documentos="[$base.'[certificacion_ingresos]' => 'Certificación de ingresos', $base.'[planilla_testigos]' => 'Planilla de testigos (solo trabajadores informales)']" />
+            <x-inscripcion.documentos de="integrante" id="___i__" :documentos="['certificacion_ingresos' => 'Certificación de ingresos', 'planilla_testigos' => 'Planilla de testigos (solo trabajadores informales)']" />
         </fieldset>
 
         <button type="button" data-quitar class="text-sm text-slate-500 underline hover:text-red-600">Quitar este integrante</button>

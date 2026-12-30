@@ -33,10 +33,7 @@
                 <x-ui.button type="button" variant="outline" data-agregar-ingreso>+ Agregar otro ingreso</x-ui.button>
             </fieldset>
 
-            {{-- Los archivos todavía no se guardan. --}}
-            <div data-no-enviar>
             <x-inscripcion.documentos :documentos="['certificacion_ingresos' => 'Certificación de ingresos', 'planilla_testigos' => 'Planilla de testigos (solo trabajadores informales)']" />
-            </div>
 
             <x-inscripcion.botones :paso="$paso" guardar />
         </form>

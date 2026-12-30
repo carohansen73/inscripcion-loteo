@@ -69,6 +69,19 @@ return [
         'foto_calidad' => 82,
         // Tope de píxeles para decodificar una foto sin quedarse sin memoria (50 megapíxeles).
         'foto_max_pixeles' => 50_000_000,
+
+        // Qué documentos admite cada persona y cuántos archivos de cada uno (código de `tipos_documento`).
+        // Lo que no está en esta lista, el servidor lo rechaza.
+        'por_persona' => [
+            'solicitante' => [
+                'dni_frente' => 1, 'dni_dorso' => 1, 'residencia' => 2,
+                'certificacion_ingresos' => 1, 'planilla_testigos' => 1,
+                'ddjj_inmuebles' => 1, 'ddjj_planes_vivienda' => 1, 'ddjj_ingresos' => 1, 'ddjj_garante' => 1,
+                'ddjj_domicilio' => 1, 'ddjj_construccion' => 1, 'ddjj_forma_de_pago' => 1,
+            ],
+            'garante' => ['dni_frente' => 1, 'dni_dorso' => 1, 'certificacion_ingresos' => 1],
+            'integrante' => ['dni_frente' => 1, 'dni_dorso' => 1, 'certificacion_ingresos' => 1, 'planilla_testigos' => 1],
+        ],
     ],
 
 ];

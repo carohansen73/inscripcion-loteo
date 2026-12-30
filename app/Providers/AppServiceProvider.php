@@ -31,6 +31,8 @@ class AppServiceProvider extends ServiceProvider
             'documento' => Documento::class,
         ]);
 
+        // Subir y quitar archivos: alcanza para un grupo familiar grande y frena a quien quiera llenar el disco.
+        RateLimiter::for('documentos', fn (Request $request) => Limit::perMinute(100)->by($request->user()?->id ?: $request->ip()));
         // Cada consulta manda un mail a la oficina.
         RateLimiter::for('contact', fn (Request $request) => Limit::perHour(5)->by($request->ip()));
         // Por IP. Las cuentas nuevas son lo que más se presta al abuso.

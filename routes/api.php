@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\DatosController;
+use App\Http\Controllers\Api\DocumentoController;
 use App\Http\Controllers\Api\FiadorController;
 use App\Http\Controllers\Api\GrupoFamiliarController;
 use App\Http\Controllers\Api\IngresosController;
@@ -19,4 +20,10 @@ Route::middleware(['auth:sanctum', 'enabled', 'verified'])->group(function () {
 
     Route::get('/inscripcion/fiador', [FiadorController::class, 'show']);
     Route::put('/inscripcion/fiador', [FiadorController::class, 'update']);
+
+    Route::get('/inscripcion/documentos', [DocumentoController::class, 'index']);
+    Route::middleware('throttle:documentos')->group(function () {
+        Route::post('/inscripcion/documentos', [DocumentoController::class, 'store']);
+        Route::delete('/inscripcion/documentos/{documento}', [DocumentoController::class, 'destroy'])->whereNumber('documento');
+    });
 });

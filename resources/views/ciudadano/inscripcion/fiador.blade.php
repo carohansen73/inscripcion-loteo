@@ -30,11 +30,11 @@
                 </section>
             </fieldset>
 
-            {{-- Los archivos todavía no se guardan. --}}
-            <div data-no-enviar>
-            <x-inscripcion.documentos formatos=".jpg,.jpeg,.png,.pdf"
-                :documentos="['fiador_dni_frente' => 'DNI (frente)', 'fiador_dni_dorso' => 'DNI (dorso)', 'fiador_ingresos' => 'Comprobante de ingresos']" />
-            </div>
+            <x-inscripcion.documentos de="garante" formatos=".jpg,.jpeg,.png,.pdf" :documentos="[
+                'dni_frente' => 'DNI (frente)',
+                'dni_dorso' => 'DNI (dorso)',
+                'certificacion_ingresos' => ['nombre' => 'Comprobante de ingresos', 'formatos' => '.pdf'],
+            ]" />
 
             <x-inscripcion.botones :paso="$paso" guardar />
         </form>

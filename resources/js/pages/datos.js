@@ -2,6 +2,7 @@
  * Paso "Tus datos": carga lo que ya está guardado y, al tocar "Continuar", lo guarda con la API.
  * HTML: ciudadano/inscripcion/datos.blade.php. Los controles están en el servidor (DatosRequest).
  */
+import { cargarDocumentos, subirDocumentos } from '../documentos';
 import { http } from '../lib/http';
 import { clearErrors, fillForm, hideMessage, readForm, setBusy, setFormEnabled, showErrors, showMessage } from '../lib/form';
 
@@ -28,6 +29,7 @@ async function loadData() {
     try {
         const { data } = await http.get(url);
         fillForm(formulario, data);
+        await cargarDocumentos(formulario);
         setFormEnabled(formulario, true);
         setBusy(formulario, false);
     } catch (error) {
@@ -52,6 +54,7 @@ async function saveData(evento) {
 
     try {
         await http.put(url, readForm(formulario));
+        await subirDocumentos(formulario);
         window.location.href = formulario.dataset.siguiente;
     } catch (error) {
         showMessage(formulario, error.message, 'error');

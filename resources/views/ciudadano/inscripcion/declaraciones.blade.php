@@ -13,7 +13,9 @@
             </x-inscripcion.ayuda>
         </x-slot:ayuda>
 
-        <form novalidate class="mt-8 space-y-8">
+        <form novalidate class="mt-8 space-y-8" data-paso-declaraciones data-siguiente="{{ route('inscripcion.paso', $paso->siguiente()) }}">
+            <p data-form-message role="alert" hidden class="rounded-lg p-3 text-sm"></p>
+
             <x-inscripcion.documentos :documentos="[
                 'ddjj_inmuebles' => 'Bienes inmuebles',
                 'ddjj_planes_vivienda' => 'No ser beneficiario de planes de vivienda',
@@ -23,7 +25,11 @@
                 'ddjj_construccion' => 'Compromiso de construcción',
                 'ddjj_forma_de_pago' => 'Aceptación de la forma de pago',
             ]" />
-            <x-inscripcion.botones :paso="$paso" />
+            <x-inscripcion.botones :paso="$paso" guardar />
         </form>
     </x-inscripcion.marco>
+
+    @push('scripts')
+        @vite('resources/js/pages/declaraciones.js')
+    @endpush
 </x-app-layout>

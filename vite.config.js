@@ -9,6 +9,7 @@ export default defineConfig({
                 'resources/scss/app.scss',
                 'resources/js/app.js',
                 'resources/js/pages/datos.js',
+                'resources/js/pages/declaraciones.js',
                 'resources/js/pages/fiador.js',
                 'resources/js/pages/grupo-familiar.js',
                 'resources/js/pages/ingresos.js',

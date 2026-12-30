@@ -2,6 +2,7 @@
  * Paso "Ingresos": carga y guarda con la API los ingresos de quien se inscribe.
  * HTML: ciudadano/inscripcion/ingresos.blade.php. Los controles están en el servidor (IngresosRequest).
  */
+import { cargarDocumentos, subirDocumentos } from '../documentos';
 import { http } from '../lib/http';
 import { clearErrors, hideMessage, setBusy, setFormEnabled, showErrors, showMessage } from '../lib/form';
 import { activarIngresos, agregarIngreso, erroresDeIngresos, leerIngresos } from '../lib/ingresos';
@@ -31,6 +32,7 @@ async function loadData() {
             agregarIngreso(formulario);
         }
 
+        await cargarDocumentos(formulario);
         setFormEnabled(formulario, true);
         setBusy(formulario, false);
     } catch (error) {
@@ -51,6 +53,7 @@ async function saveData(evento) {
 
     try {
         await http.put(url, { ingresos: leerIngresos(formulario) });
+        await subirDocumentos(formulario);
         window.location.href = formulario.dataset.siguiente;
     } catch (error) {
         showMessage(formulario, error.errors?.ingresos?.[0] ?? error.message, 'error');

@@ -2,6 +2,7 @@
  * Paso "Fiador": carga y guarda con la API sus datos y sus ingresos.
  * HTML: ciudadano/inscripcion/fiador.blade.php. Los controles están en el servidor (FiadorRequest).
  */
+import { cargarDocumentos, subirDocumentos } from '../documentos';
 import { http } from '../lib/http';
 import { clearErrors, fillForm, hideMessage, readForm, setBusy, setFormEnabled, showErrors, showMessage } from '../lib/form';
 import { activarIngresos, agregarIngreso, erroresDeIngresos, leerIngresos } from '../lib/ingresos';
@@ -31,6 +32,7 @@ async function loadData() {
             agregarIngreso(formulario);
         }
 
+        await cargarDocumentos(formulario);
         setFormEnabled(formulario, true);
         setBusy(formulario, false);
     } catch (error) {
@@ -51,6 +53,7 @@ async function saveData(evento) {
 
     try {
         await http.put(url, { ...readForm(formulario), ingresos: leerIngresos(formulario) });
+        await subirDocumentos(formulario);
         window.location.href = formulario.dataset.siguiente;
     } catch (error) {
         const errores = error.errors ?? {};
