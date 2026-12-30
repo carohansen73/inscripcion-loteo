@@ -12,9 +12,7 @@
         </x-slot:ayuda>
 
         <form novalidate class="space-y-8">
-            <x-inscripcion.persona prefijo="fiador_" />
-            <x-inscripcion.documentos formatos=".jpg,.jpeg,.png,.pdf"
-                :documentos="['fiador_dni_frente' => 'DNI (frente)', 'fiador_dni_dorso' => 'DNI (dorso)', 'fiador_ingresos' => 'Comprobante de ingresos']" />
+            <x-inscripcion.pasos.fiador />
             <x-inscripcion.botones :paso="$paso" />
         </form>
     </x-inscripcion.marco>

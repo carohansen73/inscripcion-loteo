@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Convocatoria;
 use App\Models\Inscripcion;
+use App\Models\Persona;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -21,7 +22,19 @@ class CiudadanoController extends Controller
         $desde = (string) $request->query('desde', '');
         $hasta = (string) $request->query('hasta', '');
 
+        // Quienes se inscribieron en papel y todavía no tienen cuenta web.
+        if ($request->query('cuenta') === 'sin') {
+            return view('admin.ciudadanos.index', [
+                'sinCuenta' => true,
+                'ciudadanos' => $this->personasSinCuenta($busqueda, $desde, $hasta)->latest('id')->paginate(20)->withQueryString(),
+                'busqueda' => $busqueda,
+                'desde' => $desde,
+                'hasta' => $hasta,
+            ]);
+        }
+
         $ciudadanos = $this->consultaFiltrada($busqueda, $desde, $hasta)
+            ->with('persona')
             ->latest('id')
             ->paginate(20)
             ->withQueryString();
@@ -29,6 +42,7 @@ class CiudadanoController extends Controller
         $inscripcionesPorUsuario = $this->mapearInscripcionesPorUsuario($ciudadanos->items(), $convocatoriaVigente);
 
         return view('admin.ciudadanos.index', [
+            'sinCuenta' => false,
             'ciudadanos' => $ciudadanos,
             'inscripcionesPorUsuario' => $inscripcionesPorUsuario,
             'busqueda' => $busqueda,
@@ -47,7 +61,7 @@ public function show(User $ciudadano): View
             ->latest('id')
             ->get();
 
-        $persona = $inscripciones->first()?->solicitante;
+        $persona = $ciudadano->persona;
 
         return view('admin.ciudadanos.show', [
             'ciudadano' => $ciudadano,
@@ -106,6 +120,19 @@ public function show(User $ciudadano): View
         }, $nombreArchivo, [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
+    }
+
+    private function personasSinCuenta(string $busqueda, string $desde, string $hasta): Builder
+    {
+        return Persona::query()
+            ->with(['inscripciones' => fn ($query) => $query->latest('id')])
+            ->whereNull('usuario_id')
+            ->has('inscripciones')
+            ->when($busqueda !== '', function (Builder $query) use ($busqueda) {
+                $query->whereAny(['nombre', 'apellido', 'dni', 'email'], 'like', '%'.$busqueda.'%');
+            })
+            ->when($desde !== '', fn (Builder $query) => $query->whereDate('created_at', '>=', $desde))
+            ->when($hasta !== '', fn (Builder $query) => $query->whereDate('created_at', '<=', $hasta));
     }
 
   private function consultaFiltrada(string $busqueda, string $desde, string $hasta): Builder

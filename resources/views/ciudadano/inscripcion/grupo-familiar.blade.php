@@ -18,15 +18,7 @@
         </x-slot:ayuda>
 
         <form novalidate class="mt-8 space-y-6" data-grupo-familiar data-obligatorio="{{ config('loteo.grupo_familiar_obligatorio') ? 1 : 0 }}">
-            <p data-sin-integrantes class="text-sm text-slate-500">Todavía no cargaste integrantes.</p>
-
-            <div data-lista class="space-y-4"></div>
-
-            <template data-plantilla>
-                <x-inscripcion.integrante />
-            </template>
-
-            <x-ui.button type="button" variant="outline" data-agregar>+ Agregar integrante</x-ui.button>
+            <x-inscripcion.pasos.grupo-familiar />
 
             <x-inscripcion.botones :paso="$paso" />
         </form>

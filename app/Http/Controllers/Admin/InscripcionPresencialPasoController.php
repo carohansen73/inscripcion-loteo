@@ -1,124 +1,99 @@
 <?php
 
 namespace App\Http\Controllers\Admin;
+
+use App\Enums\CanalInscripcion;
 use App\Enums\EstadoInscripcion;
 use App\Enums\PasoInscripcion;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\PasoInscripcionRequest;
 use App\Models\Convocatoria;
 use App\Models\Inscripcion;
 use App\Models\Persona;
+use App\Services\CargaInscripcionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
+/** El formulario por pasos, usado por la oficina: carga presencial y edición de cualquier inscripción (web o presencial). */
 class InscripcionPresencialPasoController extends Controller
 {
-   public function crear(): RedirectResponse
+    /** Empieza una inscripción, o retoma la que haya. Con `?persona=ID` la inicia para alguien ya cargado. */
+    public function crear(Request $request): RedirectResponse
     {
         $convocatoria = Convocatoria::vigente();
         abort_unless($convocatoria, 422, 'No hay una convocatoria vigente.');
 
-        $inscripcion = Inscripcion::firstOrCreate(
-            [
-                'convocatoria_id' => $convocatoria->id,
-                'canal'           => 'presencial',
-                'estado'          => 'incompleta',
-                'solicitante_id'  => null,
-            ],
-            [
-                'cargada_por' => auth()->id(),
-            ]
-        );
+        $persona = $request->filled('persona') ? Persona::findOrFail($request->integer('persona')) : null;
+        $nueva = ['canal' => CanalInscripcion::Presencial, 'estado' => EstadoInscripcion::Incompleta, 'cargada_por' => $request->user()->id];
 
-        $primerPaso = PasoInscripcion::cases()[0];
+        // Sin persona se retoma el borrador vacío propio: el de otra persona de la oficina puede estar en uso.
+        $inscripcion = $persona
+            ? Inscripcion::firstOrCreate(['convocatoria_id' => $convocatoria->id, 'solicitante_id' => $persona->id], $nueva)
+            : Inscripcion::firstOrCreate(['convocatoria_id' => $convocatoria->id, 'solicitante_id' => null] + $nueva);
 
-        return redirect()->route('admin.inscripciones.presencial.paso', [$inscripcion, $primerPaso]);
+        return redirect()->route('admin.inscripciones.presencial.paso', [$inscripcion, PasoInscripcion::Datos]);
     }
 
-    public function show(Inscripcion $inscripcion, PasoInscripcion $paso): View
+    public function show(Inscripcion $inscripcion, PasoInscripcion $paso, CargaInscripcionService $carga): View|RedirectResponse
     {
-        $inscripcion->load([
-            'solicitante',
-            'garante',
-            'integrantes',
-            'ingresos',
-            'documentos',
-        ]);
+        if ($this->faltaSolicitante($inscripcion, $paso)) {
+            return $this->volverADatos($inscripcion);
+        }
+
+        $inscripcion->load(['solicitante', 'garante', 'integrantes.persona', 'ingresos', 'documentos.tipo']);
 
         return view('admin.inscripciones.presencial.pasos', [
             'inscripcion' => $inscripcion,
-            'paso'        => $paso,
-            'pasos'       => PasoInscripcion::cases(),
+            'paso' => $paso,
+            'pendientes' => $paso === PasoInscripcion::Revisar ? $carga->pendientes($inscripcion) : [],
         ]);
     }
 
-    public function update(Request $request, Inscripcion $inscripcion, PasoInscripcion $paso): RedirectResponse
+    public function update(PasoInscripcionRequest $request, Inscripcion $inscripcion, PasoInscripcion $paso, CargaInscripcionService $carga): RedirectResponse
     {
-        $avisoPersona = null;
-
-        DB::transaction(function () use ($request, $inscripcion, &$avisoPersona) {
-            $camposPersona = [
-                'dni', 'cuil', 'nombre', 'apellido',
-                'fecha_nacimiento', 'nacionalidad', 'estado_civil',
-                'telefono', 'email', 'calle', 'numero', 'piso',
-                'departamento', 'localidad',
-            ];
-
-            $datosSolicitante = collect($request->only($camposPersona))
-                ->map(fn ($v) => is_string($v) && trim($v) === '' ? null : $v)
-                ->all();
-
-            $hayAlgoDePersona = collect($datosSolicitante)
-                ->filter(fn ($v) => ! is_null($v))
-                ->isNotEmpty();
-
-            if ($hayAlgoDePersona) {
-                if ($inscripcion->solicitante) {
-                    $inscripcion->solicitante->update($datosSolicitante);
-                } elseif (! empty($datosSolicitante['dni'])) {
-                    $persona = Persona::create($datosSolicitante);
-                    $inscripcion->update(['solicitante_id' => $persona->id]);
-                } else {
-                    $avisoPersona = 'Se guardaron las observaciones, pero para crear el solicitante necesitás cargar al menos el DNI.';
-                }
-            }
-
-            if ($request->has('mensaje_oficina')) {
-                $mensaje = $request->input('mensaje_oficina');
-                $inscripcion->update([
-                    'mensaje_oficina' => is_string($mensaje) && trim($mensaje) === '' ? null : $mensaje,
-                ]);
-            }
-
-            foreach ($request->file('documentos', []) as $tipoDocumentoId => $archivo) {
-                if (! $archivo) {
-                    continue;
-                }
-
-                $ruta = $archivo->store("inscripciones/{$inscripcion->id}", 'local');
-
-                $inscripcion->documentos()->updateOrCreate(
-                    ['tipo_documento_id' => $tipoDocumentoId],
-                    [
-                        'disco'           => 'local',
-                        'ruta'            => $ruta,
-                        'nombre_original' => $archivo->getClientOriginalName(),
-                        'tamano_kb'       => (int) ceil($archivo->getSize() / 1024),
-                    ]
-                );
-            }
-        });
-
-        $mensajeFlash = $avisoPersona ?? 'Borrador guardado correctamente.';
-        $tipoFlash    = $avisoPersona ? 'error' : 'status';
-
-        if ($request->input('accion') === 'continuar' && $paso->siguiente()) {
-            return redirect()
-                ->route('admin.inscripciones.presencial.paso', [$inscripcion, $paso->siguiente()])
-                ->with($tipoFlash, $avisoPersona ?? 'Paso guardado. Podés continuar o retomar más tarde.');
+        if ($this->faltaSolicitante($inscripcion, $paso)) {
+            return $this->volverADatos($inscripcion);
         }
 
-        return back()->with($tipoFlash, $mensajeFlash);
+        $accion = $request->input('accion');
+
+        if ($accion === 'registrar') {
+            $solicitante = $inscripcion->solicitante;
+
+            if (! $inscripcion->estado->admiteCambios()) {
+                return back()->with('error', 'Esta inscripción ya está registrada.');
+            }
+
+            if (blank($solicitante->nombre) || blank($solicitante->apellido)) {
+                return back()->with('error', 'Para registrarla hacen falta el nombre y el apellido del solicitante.');
+            }
+        }
+
+        $carga->guardar($inscripcion, $paso, $request);
+
+        if ($accion === 'registrar') {
+            return redirect()->route('admin.inscripciones.show', $inscripcion)
+                ->with('status', 'Inscripción registrada. Quedó en revisión.');
+        }
+
+        if ($accion === 'continuar' && $paso->siguiente()) {
+            return redirect()
+                ->route('admin.inscripciones.presencial.paso', [$inscripcion, $paso->siguiente()])
+                ->with('status', 'Paso guardado. Podés continuar o retomar más tarde.');
+        }
+
+        return back()->with('status', $request->quitaFiador() ? 'Se quitó el fiador.' : 'Cambios guardados.');
+    }
+
+    private function faltaSolicitante(Inscripcion $inscripcion, PasoInscripcion $paso): bool
+    {
+        return $inscripcion->solicitante_id === null && $paso !== PasoInscripcion::Datos;
+    }
+
+    private function volverADatos(Inscripcion $inscripcion): RedirectResponse
+    {
+        return redirect()->route('admin.inscripciones.presencial.paso', [$inscripcion, PasoInscripcion::Datos])
+            ->with('error', 'Primero cargá los datos del solicitante (al menos el DNI).');
     }
 }

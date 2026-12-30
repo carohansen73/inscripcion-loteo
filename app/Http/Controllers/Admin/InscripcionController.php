@@ -8,6 +8,7 @@ use App\Models\Convocatoria;
 use App\Models\Documento;
 use App\Models\Inscripcion;
 use App\Services\AsignacionNumeroSorteoService;
+use App\Services\CargaInscripcionService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -53,37 +54,35 @@ class InscripcionController extends Controller
         'convocatoria',
         'solicitante.usuario',
         'garante',
-        'integrantes',
-        'ingresos',
-        'documentos',
+        'integrantes.persona',
+        'ingresos.persona',
+        'documentos.tipo',
+        'documentos.persona',
         'eventos' => fn ($query) => $query->latest(),
     ]);
 
     return view('admin.inscripciones.show', [
         'inscripcion' => $inscripcion,
         'estados' => EstadoInscripcion::cases(),
+        'pendientes' => app(CargaInscripcionService::class)->pendientes($inscripcion),
     ]);
 }
 
+/** Estado y observaciones de la oficina. Los datos de la inscripción se editan en el formulario por pasos. */
 public function update(Request $request, Inscripcion $inscripcion): RedirectResponse
 {
     $datos = $request->validate([
         'estado' => ['required', Rule::enum(EstadoInscripcion::class)],
         'mensaje_oficina' => ['nullable', 'string', 'max:2000'],
         'revisar_duplicado' => ['boolean'],
-        'solicitante.nombre' => ['required', 'string', 'max:120'],
-        'solicitante.apellido' => ['required', 'string', 'max:120'],
-        'solicitante.dni' => ['required', 'string', 'max:20'],
-        'solicitante.cuil' => ['nullable', 'string', 'max:20'],
-        'solicitante.telefono' => ['nullable', 'string', 'max:40'],
-        'solicitante.email' => ['nullable', 'email', 'max:150'],
-        'solicitante.localidad' => ['nullable', 'string', 'max:120'],
-        'solicitante.calle' => ['nullable', 'string', 'max:120'],
-        'solicitante.numero' => ['nullable', 'string', 'max:20'],
     ]);
 
     $nuevoEstado = EstadoInscripcion::from($datos['estado']);
     $seQuitoNumero = false;
+
+    if ($inscripcion->solicitante_id === null && ! $nuevoEstado->admiteCambios()) {
+        return back()->with('error', 'Primero cargá los datos del solicitante.');
+    }
 
     DB::transaction(function () use ($inscripcion, $datos, $request, $nuevoEstado, &$seQuitoNumero) {
         $inscripcion->fill([
@@ -92,7 +91,7 @@ public function update(Request $request, Inscripcion $inscripcion): RedirectResp
             'revisar_duplicado' => $request->boolean('revisar_duplicado'),
         ]);
 
-       if (
+        if (
             in_array($nuevoEstado, [EstadoInscripcion::Rechazada, EstadoInscripcion::Incompleta], true)
             && $inscripcion->numero_sorteo !== null
         ) {
@@ -105,10 +104,6 @@ public function update(Request $request, Inscripcion $inscripcion): RedirectResp
         }
 
         $inscripcion->save();
-
-        if ($inscripcion->solicitante) {
-            $inscripcion->solicitante->update($datos['solicitante']);
-        }
     });
 
     $mensaje = $seQuitoNumero
@@ -130,7 +125,7 @@ public function asignarNumero(
 
 public function pdf(Inscripcion $inscripcion)
 {
-    $inscripcion->load(['convocatoria', 'solicitante', 'garante', 'integrantes', 'ingresos', 'documentos']);
+    $inscripcion->load(['convocatoria', 'solicitante', 'garante', 'integrantes.persona', 'ingresos.persona', 'documentos.tipo', 'documentos.persona']);
 
     return \Barryvdh\DomPDF\Facade\Pdf::loadView('admin.inscripciones.pdf', [
         'inscripcion' => $inscripcion,

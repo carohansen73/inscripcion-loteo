@@ -16,10 +16,7 @@
 @php
     $listaBloqueados = is_array($bloqueados) ? $bloqueados : [];
 
-    $nombre = function (string $campo) use ($prefijo, $sufijo): string {
-        $base = $prefijo !== '' ? $prefijo . '_' . $campo : $campo;
-        return $sufijo !== '' ? $base . '_' . $sufijo : $base;
-    };
+    $nombre = fn (string $campo): string => $prefijo.$campo.$sufijo;
 
     $bloqueado = fn (string $campo): bool => in_array($campo, $listaBloqueados, true);
 
@@ -29,6 +26,13 @@
     );
 
     $valor = fn (string $campo) => old($claveOld($campo), $persona?->{$campo});
+
+    // Hubo cargas con el estado civil escrito a mano ("Casada"): se reconoce la opción que corresponde.
+    $estadoCivil = mb_strtolower((string) $valor('estado_civil'));
+    $estadoCivil = ['soltera' => 'soltero', 'casada' => 'casado', 'viuda' => 'viudo'][$estadoCivil] ?? $estadoCivil;
+
+    // Tope de números de DNI (8) y CUIL (11). No es un maxlength porque cortaría un CUIL pegado con guiones.
+    $soloNumeros = fn (int $maximo): string => "const v = this.value.replace(/\\D/g, '').slice(0, {$maximo}); if (v !== this.value) this.value = v";
 
     $avisoBloqueado = 'Este campo no se puede modificar desde este formulario.';
 
@@ -51,13 +55,13 @@
             </div>
         </x-ui.field>
     @else
-        <x-ui.field :name="$nombre('dni')" label="DNI" required hint="Solo números, sin puntos.">
-            <x-ui.input :id="$nombre('dni')" :name="$nombre('dni')" :value="$valor('dni')" inputmode="numeric" maxlength="10" />
+        <x-ui.field :name="$nombre('dni')" label="DNI" required hint="Hasta 8 números, sin puntos.">
+            <x-ui.input :id="$nombre('dni')" :name="$nombre('dni')" :value="$valor('dni')" inputmode="numeric" :oninput="$soloNumeros(8)" />
         </x-ui.field>
     @endif
 
-    <x-ui.field :name="$nombre('cuil')" label="CUIL" required hint="Con o sin guiones. Tiene que coincidir con el DNI.">
-        <x-ui.input :id="$nombre('cuil')" :name="$nombre('cuil')" :value="$valor('cuil')" inputmode="numeric" maxlength="13" placeholder="20-12345678-6" />
+    <x-ui.field :name="$nombre('cuil')" label="CUIL" required hint="11 números, sin guiones. Tiene que coincidir con el DNI.">
+        <x-ui.input :id="$nombre('cuil')" :name="$nombre('cuil')" :value="$valor('cuil')" inputmode="numeric" :oninput="$soloNumeros(11)" placeholder="20123456786" />
     </x-ui.field>
 
     <x-ui.field :name="$nombre('nombre')" label="Nombre" required>
@@ -80,7 +84,7 @@
         <x-ui.select :id="$nombre('estado_civil')" :name="$nombre('estado_civil')">
             <option value="">Seleccioná una opción</option>
             @foreach (\App\Enums\EstadoCivil::cases() as $estado)
-                <option value="{{ $estado->value }}" @selected($valor('estado_civil') === $estado->value)>{{ $estado->etiqueta() }}</option>
+                <option value="{{ $estado->value }}" @selected($estadoCivil === $estado->value)>{{ $estado->etiqueta() }}</option>
             @endforeach
         </x-ui.select>
     </x-ui.field>

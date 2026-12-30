@@ -10,6 +10,11 @@
     'hint' => null,
 ])
 
+@php
+    // Error que mandó el servidor: "integrantes[0][dni]" se busca como "integrantes.0.dni".
+    $error = isset($errors) ? $errors->first(str_replace(['][', '[', ']'], ['.', '.', ''], $name)) : '';
+@endphp
+
 <div {{ $attributes }}>
     <label for="{{ $name }}" class="block text-sm font-medium text-slate-700 mb-1">
         {{ $label }}@if ($required)<span class="text-brand" aria-hidden="true"> *</span>@endif
@@ -21,5 +26,5 @@
         <p id="{{ $name }}-hint" class="mt-1 text-xs text-slate-500">{{ $hint }}</p>
     @endif
 
-    <p data-error-for="{{ $name }}" id="{{ $name }}-error" class="mt-1 text-xs text-red-600" hidden></p>
+    <p data-error-for="{{ $name }}" id="{{ $name }}-error" class="mt-1 text-xs text-red-600" @if ($error === '') hidden @endif>{{ $error }}</p>
 </div>

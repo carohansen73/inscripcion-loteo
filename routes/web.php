@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\ConvocatoriaEstadoController;
 use App\Http\Controllers\Admin\ConvocatoriaFechasController;
 use App\Http\Controllers\Admin\InscripcionController as AdminInscripcionController;
-use App\Http\Controllers\Admin\InscripcionPresencialController;
+use App\Http\Controllers\Admin\PersonaController;
 use App\Http\Controllers\Admin\ListadoPublicacionController;
 use App\Http\Controllers\Admin\CiudadanoController as AdminCiudadanoController;
 use App\Http\Controllers\Admin\InscripcionController;
@@ -63,16 +63,22 @@ Route::middleware(['auth', 'verified', 'permission:'.UserPermission::AccederAlPa
             ->middleware('permission:'.UserPermission::VerInscripciones->value)
             ->name('ciudadanos.show');
 
-        /* Inscripciones — carga presencial (flujo clásico en 1 vista) */
-        Route::get('/inscripciones/presencial/crear', [InscripcionPresencialController::class, 'create'])
-            ->middleware('permission:'.UserPermission::CargarPresenciales->value)
+        /* Personas: el ciudadano por sus datos, tenga o no cuenta web */
+        Route::get('/personas/{persona}', [PersonaController::class, 'show'])
+            ->middleware('permission:'.UserPermission::VerInscripciones->value)
+            ->name('personas.show');
+
+        Route::middleware('permission:'.UserPermission::CargarPresenciales->value)->group(function () {
+            Route::get('/personas/{persona}/editar', [PersonaController::class, 'edit'])->name('personas.edit');
+            Route::patch('/personas/{persona}', [PersonaController::class, 'update'])->name('personas.update');
+            Route::post('/personas/{persona}/cuenta', [PersonaController::class, 'crearCuenta'])->name('personas.cuenta');
+        });
+
+        /* La carga en una sola pantalla se reemplazó por el formulario por pasos: la dirección vieja lleva ahí. */
+        Route::redirect('/inscripciones/presencial/crear', '/admin/inscripciones/presencial/pasos/crear')
             ->name('inscripciones.presencial.create');
 
-        Route::post('/inscripciones/presencial', [InscripcionPresencialController::class, 'store'])
-            ->middleware('permission:'.UserPermission::CargarPresenciales->value)
-            ->name('inscripciones.presencial.store');
-
-        /* Inscripciones — carga presencial por pasos (borrador incremental) */
+        /* Inscripciones — formulario por pasos: carga presencial y edición de cualquier inscripción */
 
            Route::prefix('inscripciones/presencial/pasos')
     ->name('inscripciones.presencial.')

@@ -8,7 +8,7 @@
 
     Qué pasos hay, su título y su ícono: App\Enums\PasoInscripcion.
 --}}
-@props(['paso', 'ayuda' => null, 'volverUrl' => null, 'volverTexto' => 'Volver a Mi panel', 'inscripcion' => null])
+@props(['paso', 'ayuda' => null, 'volverUrl' => null, 'volverTexto' => 'Volver a Mi panel', 'inscripcion' => null, 'titulo' => null])
 
 @php
     $pasos = \App\Enums\PasoInscripcion::cases();
@@ -20,7 +20,7 @@
     <div class="bg-secondary pb-20 pt-8 text-white">
         <div class="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8">
 <a href="{{ $volverUrl ?? route('panel') }}" class="text-sm text-blue-200 underline-offset-4 hover:text-white hover:underline">{{ $volverTexto }}</a>
-            <h1 class="mt-4 font-display text-3xl font-extrabold sm:text-4xl">{{ $paso->titulo() }}</h1>
+            <h1 class="mt-4 font-display text-3xl font-extrabold sm:text-4xl">{{ $titulo ?? $paso->titulo() }}</h1>
         </div>
     </div>
 

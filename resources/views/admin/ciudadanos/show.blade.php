@@ -4,21 +4,21 @@
     <x-slot name="header">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-                <a href="{{ route('admin.ciudadanos.index') }}"
+                <a href="{{ route('admin.ciudadanos.index', $ciudadano ? [] : ['cuenta' => 'sin']) }}"
                    class="text-sm text-gray-500 hover:text-gray-800 transition">
                     ← Volver a Ciudadanos
                 </a>
                 <h2 class="mt-1 font-semibold text-xl text-gray-800 leading-tight">
-                    {{ $persona?->nombre_completo ?? ($ciudadano->name ?: $ciudadano->email) }}
+                    {{ $persona?->nombre_completo ?? $ciudadano?->email ?? 'DNI '.$persona->dni }}
                 </h2>
                 <p class="mt-0.5 text-sm text-gray-600">
                     Perfil del ciudadano y sus inscripciones
                 </p>
             </div>
 
-            @if ($convocatoriaVigente && $inscripciones->isEmpty())
+            @if ($persona && $convocatoriaVigente && $inscripciones->where('convocatoria_id', $convocatoriaVigente->id)->isEmpty())
                 @can(UserPermission::CargarPresenciales->value)
-                    <a href="{{ route('admin.inscripciones.presencial.create', ['email' => $ciudadano->email, 'usuario_id' => $ciudadano->id]) }}"
+                    <a href="{{ route('admin.inscripciones.presencial.pasos.crear', ['persona' => $persona->id]) }}"
                        class="inline-flex items-center px-4 py-2 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 transition">
                         Crear inscripción
                     </a>
@@ -30,68 +30,23 @@
     <div class="py-8">
         <div class="max-w-5xl mx-auto px-5 sm:px-6 lg:px-8 space-y-6">
 
-            {{-- Datos de cuenta --}}
-            <div class="bg-white rounded-xl shadow-sm p-6">
-                <h3 class="text-base font-semibold text-gray-900 mb-4">Datos de la cuenta</h3>
-                <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
-                    <div>
-                        <dt class="text-gray-500">Email</dt>
-                        <dd class="font-medium text-gray-900">{{ $ciudadano->email }}</dd>
-                    </div>
-                    <div>
-                        <dt class="text-gray-500">Verificación</dt>
-                        <dd class="mt-0.5">
-                            @if ($ciudadano->email_verified_at)
-                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                                    Verificado ({{ $ciudadano->email_verified_at->format('d/m/Y') }})
-                                </span>
-                            @else
-                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
-                                    Pendiente
-                                </span>
-                            @endif
-                        </dd>
-                    </div>
-                    <div>
-                        <dt class="text-gray-500">Fecha de registro</dt>
-                        <dd class="font-medium text-gray-900">{{ $ciudadano->created_at?->format('d/m/Y H:i') ?? '—' }}</dd>
-                    </div>
-                </dl>
-            </div>
+            <x-admin.avisos />
 
-            {{-- Datos personales (si tiene inscripción cargada) --}}
             @if ($persona)
-                <div class="bg-white rounded-xl shadow-sm p-6">
-                    <h3 class="text-base font-semibold text-gray-900 mb-4">Información personal</h3>
-                    <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
-                        <div>
-                            <dt class="text-gray-500">Apellido y nombre</dt>
-                            <dd class="font-medium text-gray-900">{{ $persona->nombre_completo }}</dd>
-                        </div>
-                        <div>
-                            <dt class="text-gray-500">DNI</dt>
-                            <dd class="font-medium text-gray-900">{{ $persona->dni ?? '—' }}</dd>
-                        </div>
-                        <div>
-                            <dt class="text-gray-500">CUIL</dt>
-                            <dd class="font-medium text-gray-900">{{ $persona->cuil ?? '—' }}</dd>
-                        </div>
-                        <div>
-                            <dt class="text-gray-500">Teléfono</dt>
-                            <dd class="font-medium text-gray-900">{{ $persona->telefono ?? '—' }}</dd>
-                        </div>
-                        <div>
-                            <dt class="text-gray-500">Localidad</dt>
-                            <dd class="font-medium text-gray-900">{{ $persona->localidad ?? '—' }}</dd>
-                        </div>
-                        <div>
-                            <dt class="text-gray-500">Dirección</dt>
-                            <dd class="font-medium text-gray-900">
-                                {{ trim(($persona->calle ?? '').' '.($persona->numero ?? '')) ?: '—' }}
-                            </dd>
-                        </div>
-                    </dl>
-                </div>
+                <section class="space-y-4 rounded-lg bg-white p-6 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <h3 class="font-semibold text-gray-900">Información personal</h3>
+                        @can(UserPermission::CargarPresenciales->value)
+                            <a href="{{ route('admin.personas.edit', $persona) }}"
+                               class="rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-800 transition hover:bg-gray-50">Editar datos</a>
+                        @endcan
+                    </div>
+                    <x-admin.ficha-persona :persona="$persona" />
+                </section>
+
+                <x-admin.cuenta-web :persona="$persona" />
+            @else
+                <p class="rounded-lg bg-white p-6 text-sm text-gray-600 shadow-sm">La cuenta {{ $ciudadano->email }} no tiene datos personales cargados.</p>
             @endif
 
             {{-- Inscripciones relacionadas --}}
@@ -106,9 +61,9 @@
                             Este ciudadano todavía no tiene inscripciones registradas.
                         </p>
 
-                        @if ($convocatoriaVigente)
+                        @if ($persona && $convocatoriaVigente)
                             @can(UserPermission::CargarPresenciales->value)
-                                <a href="{{ route('admin.inscripciones.presencial.create', ['email' => $ciudadano->email, 'usuario_id' => $ciudadano->id]) }}"
+                                <a href="{{ route('admin.inscripciones.presencial.pasos.crear', ['persona' => $persona->id]) }}"
                                    class="inline-flex items-center px-4 py-2 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 transition">
                                     Crear inscripción
                                 </a>
@@ -160,48 +115,3 @@
         </div>
     </div>
 </x-app-layout>
-<form id="form-liberar-numero"
-      action="{{ route('admin.inscripciones.liberar-numero', $inscripcion) }}"
-      method="POST"
-      class="inline">
-    @csrf
-
-    <button type="button"
-            onclick="document.getElementById('modal-liberar-numero').showModal()"
-            class="inline-flex items-center gap-2 rounded-lg bg-amber-100 px-3.5 py-2 text-sm font-medium text-amber-900 hover:bg-amber-200 transition">
-        Liberar número
-    </button>
-</form>
-
-<dialog id="modal-liberar-numero"
-        class="m-auto w-full max-w-md rounded-2xl border border-slate-200 bg-white p-0 shadow-2xl backdrop:bg-slate-900/50 backdrop:backdrop-blur-xs">
-    <div class="p-6">
-        <div class="flex items-start gap-3.5">
-            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700 font-semibold">
-                !
-            </div>
-            <div>
-                <h3 class="text-base font-semibold text-slate-900">
-                    Liberar N.° de sorteo {{ $inscripcion->numero_sorteo ?? 1 }}
-                </h3>
-                <p class="mt-1.5 text-sm leading-relaxed text-slate-600">
-                    El número quedará disponible para reasignar a otra inscripción. Esta acción se registrará en el panel.
-                </p>
-            </div>
-        </div>
-
-        <div class="mt-6 flex items-center justify-end gap-2.5">
-            <button type="button"
-                    onclick="document.getElementById('modal-liberar-numero').close()"
-                    class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition">
-                Cancelar
-            </button>
-
-            <button type="submit"
-                    form="form-liberar-numero"
-                    class="rounded-lg bg-amber-600 px-4 py-2 text-sm font-medium text-white hover:bg-amber-700 transition">
-                Sí, liberar número
-            </button>
-        </div>
-    </div>
-</dialog>

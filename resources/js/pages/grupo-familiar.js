@@ -1,5 +1,5 @@
 /**
- * Paso "Grupo familiar": agrega y quita tarjetas de integrantes. Todavía no guarda.
+ * Paso "Grupo familiar": agrega y quita tarjetas de integrantes.
  * HTML: ciudadano/inscripcion/grupo-familiar.blade.php y components/inscripcion/integrante.blade.php.
  */
 const formulario = document.querySelector('[data-grupo-familiar]');
@@ -8,7 +8,7 @@ if (formulario) {
     const lista = formulario.querySelector('[data-lista]');
     const plantilla = formulario.querySelector('[data-plantilla]');
     const sinIntegrantes = formulario.querySelector('[data-sin-integrantes]');
-    let proximo = 0;
+    let proximo = Number(formulario.dataset.proximo ?? 0); // en el panel ya puede haber integrantes cargados
 
     formulario.querySelector('[data-agregar]').addEventListener('click', () => {
         lista.querySelectorAll('[data-integrante]').forEach((tarjeta) => (tarjeta.open = false));
@@ -44,7 +44,9 @@ if (formulario) {
         resumir(tarjeta);
     });
 
-    if (formulario.dataset.obligatorio === '1') {
+    lista.querySelectorAll('[data-integrante]').forEach(resumir);
+
+    if (formulario.dataset.obligatorio === '1' && !lista.querySelector('[data-integrante]')) {
         agregar();
     } else {
         numerar();

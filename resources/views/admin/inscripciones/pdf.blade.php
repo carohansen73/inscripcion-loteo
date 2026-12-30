@@ -25,28 +25,53 @@
         @endif
     </p>
 
-    <h2>Datos del solicitante</h2>
-    <table>
-        <tr>
-            <th>Apellido y nombre</th>
-            <td>{{ $inscripcion->solicitante?->nombre_completo ?? '—' }}</td>
-        </tr>
-        <tr>
-            <th>DNI / CUIL</th>
-            <td>{{ $inscripcion->solicitante?->dni ?? '—' }} / {{ $inscripcion->solicitante?->cuil ?? '—' }}</td>
-        </tr>
-        <tr>
-            <th>Teléfono / Email</th>
-            <td>{{ $inscripcion->solicitante?->telefono ?? '—' }} / {{ $inscripcion->solicitante?->email ?? '—' }}</td>
-        </tr>
-        <tr>
-            <th>Domicilio</th>
-            <td>
-                {{ trim(($inscripcion->solicitante?->calle ?? '').' '.($inscripcion->solicitante?->numero ?? '')) ?: '—' }}
-                ({{ $inscripcion->solicitante?->localidad ?? '—' }})
-            </td>
-        </tr>
-    </table>
+    @php
+        $filas = fn ($persona, $domicilio = true) => [
+            'Apellido y nombre' => trim($persona?->apellido.' '.$persona?->nombre),
+            'DNI / CUIL' => ($persona?->dni ?: '—').' / '.($persona?->cuil ?: '—'),
+            'Fecha de nacimiento' => $persona?->fecha_nacimiento?->format('d/m/Y'),
+            'Nacionalidad' => $persona?->nacionalidad,
+            'Estado civil' => \App\Enums\EstadoCivil::tryFrom((string) $persona?->estado_civil)?->etiqueta() ?? $persona?->estado_civil,
+            'Teléfono / Email' => ($persona?->telefono ?: '—').' / '.($persona?->email ?: '—'),
+        ] + ($domicilio ? [
+            'Domicilio' => trim($persona?->calle.' '.$persona?->numero),
+            'Piso / Depto.' => trim($persona?->piso.' '.$persona?->departamento),
+            'Localidad' => $persona?->localidad,
+        ] : []);
+
+        $ingreso = function ($personaId) use ($inscripcion) {
+            $ingreso = $inscripcion->ingresos->firstWhere('persona_id', $personaId);
+
+            return $ingreso
+                ? $ingreso->tipo->etiqueta().' — $ '.number_format((float) $ingreso->monto_mensual, 2, ',', '.').' por mes'
+                    .($ingreso->antiguedad_meses !== null ? " — {$ingreso->antiguedad_meses} meses de antigüedad" : '')
+                : null;
+        };
+
+        $secciones = ['Datos del solicitante' => $filas($inscripcion->solicitante) + ['Ingresos' => $ingreso($inscripcion->solicitante_id)]];
+
+        foreach ($inscripcion->integrantes as $i => $integrante) {
+            $secciones['Grupo familiar: integrante '.($i + 1)] = ['Vínculo' => $integrante->vinculo->etiqueta()]
+                + $filas($integrante->persona, false)
+                + ['Ingresos' => $integrante->aporta_ingresos ? $ingreso($integrante->persona_id) : 'No aporta'];
+        }
+
+        if ($inscripcion->garante) {
+            $secciones['Fiador'] = $filas($inscripcion->garante);
+        }
+    @endphp
+
+    @foreach ($secciones as $titulo => $datos)
+        <h2>{{ $titulo }}</h2>
+        <table>
+            @foreach ($datos as $etiqueta => $dato)
+                <tr>
+                    <th>{{ $etiqueta }}</th>
+                    <td>{{ filled($dato) ? $dato : '—' }}</td>
+                </tr>
+            @endforeach
+        </table>
+    @endforeach
 
     <h2>Documentación adjunta ({{ $inscripcion->documentos->count() }})</h2>
     <table>
@@ -60,7 +85,7 @@
        <tbody>
     @forelse ($inscripcion->documentos as $documento)
         <tr>
-            <td>{{ $documento->nombre_original }}</td>
+            <td>{{ $documento->tipo?->nombre ?? 'Documento' }} ({{ $documento->persona?->nombre_completo ?? '—' }})<br>{{ $documento->nombre_original }}</td>
             <td>{{ $documento->tamano_kb }} KB</td>
             <td>Adjunto en sistema</td>
         </tr>
