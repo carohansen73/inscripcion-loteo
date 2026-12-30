@@ -2,6 +2,7 @@
 
 use App\Enums\UserPermission;
 use App\Http\Controllers\Admin\InicioController as AdminInicioController;
+use App\Http\Controllers\BuscadoresController;
 use App\Http\Controllers\ContactoController;
 use App\Http\Controllers\InicioController;
 use App\Http\Controllers\InscripcionPasoController;
@@ -20,6 +21,13 @@ use App\Http\Controllers\Admin\InscripcionPresencialPasoController;
 
 /* Página pública (con sesión redirige a "Mi inscripción") */
 Route::get('/', InicioController::class)->name('home');
+
+Route::view('/privacidad', 'legales.privacidad')->name('legales.privacidad');
+Route::view('/terminos', 'legales.terminos')->name('legales.terminos');
+
+/* Para los buscadores */
+Route::get('/robots.txt', [BuscadoresController::class, 'robots'])->name('robots');
+Route::get('/sitemap.xml', [BuscadoresController::class, 'sitemap'])->name('sitemap');
 
 /* ----------------------  CIUDADANO  --------------------- */
 

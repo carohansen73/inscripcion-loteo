@@ -61,6 +61,11 @@
             <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
         </div>
 
+        <p class="mt-4 text-sm text-gray-600">
+            Antes de registrarte, leé los <a class="underline hover:text-gray-900" href="{{ route('legales.terminos') }}" target="_blank">términos y condiciones</a>
+            y la <a class="underline hover:text-gray-900" href="{{ route('legales.privacidad') }}" target="_blank">política de privacidad</a>.
+        </p>
+
         <div class="flex items-center justify-end mt-4">
             <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-500" href="{{ route('login') }}">
                 {{ __('Already registered?') }}

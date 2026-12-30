@@ -5,7 +5,7 @@
 
     DÓNDE TOCAR:
       · Textos          -> el bloque "TEXTOS" de acá abajo.
-      · Foto            -> public/img/hero-panorama.jpg
+      · Foto            -> public/img/hero-panorama.jpg y sus versiones livianas hero-panorama-{800,1280,2000}.webp (si se cambia, cambiar todas)
       · Diseño          -> las clases de Tailwind del bloque "DISEÑO".
 --}}
 
@@ -42,6 +42,9 @@
 
     {{-- El borde de arriba de la foto (cielo) y el de abajo se funden con el fondo --}}
     <img src="{{ asset('img/hero-panorama.jpg') }}" alt="Plaza San Martín de Tres Arroyos, con el monumento ecuestre"
+        srcset="{{ asset('img/hero-panorama-800.webp') }} 800w, {{ asset('img/hero-panorama-1280.webp') }} 1280w, {{ asset('img/hero-panorama-2000.webp') }} 2000w"
+        sizes="(min-width: 1024px) max(100vw, 1320px), (min-width: 640px) max(100vw, 735px), max(100vw, 590px)"
+        width="2000" height="874" fetchpriority="high"
         class="mt-2 h-64 w-full object-cover object-bottom sm:h-80 lg:h-[36rem] [mask-image:linear-gradient(to_bottom,transparent,black_22%,black_92%,transparent)]">
 
     <div class="relative mx-auto max-w-5xl px-5 sm:px-8">

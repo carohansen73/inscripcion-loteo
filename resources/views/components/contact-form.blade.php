@@ -84,6 +84,7 @@
                 <x-ui.button variant="gradient" type="submit" class="w-full" shine>
                     Enviar mensaje
                 </x-ui.button>
+                <p class="text-xs text-blue-200">Usamos tus datos solo para responderte. Más en la <a href="{{ route('legales.privacidad') }}" class="underline hover:text-white">política de privacidad</a>.</p>
             </form>
         @endif
     </div>

@@ -137,11 +137,11 @@
                                                         Sorteo: {{ $inscripcion->numero_sorteo }}
                                                     </span>
                                                 @else
-                                                    <span class="text-gray-400">Sorteo: Sin asignar</span>
+                                                    <span class="text-gray-600">Sorteo: Sin asignar</span>
                                                 @endif
                                             </div>
                                         @else
-                                            <span class="text-xs text-gray-400">Sin inscripción</span>
+                                            <span class="text-xs text-gray-600">Sin inscripción</span>
                                         @endif
                                     </td>
                                     <td class="px-6 py-4 whitespace-nowrap">

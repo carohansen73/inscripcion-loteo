@@ -30,9 +30,8 @@
 
             <!-- Links -->
             <nav class="flex gap-5">
-                <a href="#" class="text-xs text-blue-300 hover:text-blue-100 transition-colors">Privacidad</a>
-                <a href="#" class="text-xs text-blue-300 hover:text-blue-100 transition-colors">Términos</a>
-                <a href="#" class="text-xs text-blue-300 hover:text-blue-100 transition-colors">Accesibilidad</a>
+                <a href="{{ route('legales.privacidad') }}" class="text-xs text-blue-300 hover:text-blue-100 transition-colors">Privacidad</a>
+                <a href="{{ route('legales.terminos') }}" class="text-xs text-blue-300 hover:text-blue-100 transition-colors">Términos</a>
             </nav>
 
             <!-- Social -->

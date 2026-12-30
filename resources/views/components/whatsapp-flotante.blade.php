@@ -53,7 +53,7 @@
 
             <div class="p-3">
                 <a href="{{ $link }}" target="_blank" rel="noopener noreferrer"
-                   class="flex w-full items-center justify-center gap-2 rounded-full bg-[#25d366] px-4 py-2.5 font-semibold text-white hover:bg-[#1ebe5b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25d366]">
+                   class="flex w-full items-center justify-center gap-2 rounded-full bg-[#075e54] px-4 py-2.5 font-semibold text-white hover:bg-[#054d44] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#075e54]">
                     <x-icons.whatsapp class="size-5" />
                     Abrir chat
                 </a>
@@ -63,7 +63,7 @@
         <button type="button" @click="abierto = ! abierto"
                 :aria-expanded="abierto.toString()" aria-expanded="false" aria-controls="whatsapp-popup"
                 aria-label="Consultas por WhatsApp"
-                class="flex size-14 items-center justify-center rounded-full bg-[#25d366] text-white shadow-lg transition hover:scale-105 hover:bg-[#1ebe5b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25d366]">
+                class="flex size-14 items-center justify-center rounded-full bg-[#128c7e] text-white shadow-lg transition hover:scale-105 hover:bg-[#075e54] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#075e54]">
             <x-icons.whatsapp class="size-8" x-show="! abierto" />
             <svg x-show="abierto" x-cloak class="size-7" aria-hidden="true" viewBox="0 0 20 20" fill="currentColor"><path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z"/></svg>
         </button>

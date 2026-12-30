@@ -39,6 +39,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Páginas legales
+    |--------------------------------------------------------------------------
+    |
+    | Privacidad y términos (resources/views/legales). En false muestran el aviso de "borrador" y no aparecen en los
+    | buscadores. Pasar a true cuando Legales apruebe los textos.
+    |
+    */
+
+    'legales_aprobados' => (bool) env('LOTEO_LEGALES_APROBADOS', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Datos de contacto
     |--------------------------------------------------------------------------
     |

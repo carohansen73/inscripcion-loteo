@@ -21,7 +21,8 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <x-favicon />
-        <title>{{ $titulo }} — {{ config('app.name') }}</title>
+        <title>{{ $titulo }} | {{ config('loteo.mails.nombre') }}</title>
+        <meta name="robots" content="noindex">
 
         {{-- Si todavía no se compilaron los estilos (npm run build), la pantalla igual se muestra, sin diseño. --}}
         @if (file_exists(public_path('hot')) || file_exists(public_path('build/manifest.json')))
