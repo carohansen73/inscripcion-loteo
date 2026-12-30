@@ -8,8 +8,11 @@ use App\Models\Convocatoria;
 use App\Models\Documento;
 use App\Models\Inscripcion;
 use App\Services\AsignacionNumeroSorteoService;
+use App\Services\AvisosPorMailService;
 use App\Services\CargaInscripcionService;
+use App\Services\EliminacionService;
 use Barryvdh\DomPDF\Facade\Pdf;
+use DomainException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -69,7 +72,7 @@ class InscripcionController extends Controller
 }
 
 /** Estado y observaciones de la oficina. Los datos de la inscripción se editan en el formulario por pasos. */
-public function update(Request $request, Inscripcion $inscripcion): RedirectResponse
+public function update(Request $request, Inscripcion $inscripcion, AvisosPorMailService $avisos): RedirectResponse
 {
     $datos = $request->validate([
         'estado' => ['required', Rule::enum(EstadoInscripcion::class)],
@@ -79,6 +82,7 @@ public function update(Request $request, Inscripcion $inscripcion): RedirectResp
 
     $nuevoEstado = EstadoInscripcion::from($datos['estado']);
     $seQuitoNumero = false;
+    [$estadoAnterior, $mensajeAnterior] = [$inscripcion->estado, $inscripcion->mensaje_oficina];
 
     if ($inscripcion->solicitante_id === null && ! $nuevoEstado->admiteCambios()) {
         return back()->with('error', 'Primero cargá los datos del solicitante.');
@@ -110,7 +114,19 @@ public function update(Request $request, Inscripcion $inscripcion): RedirectResp
         ? 'Inscripción actualizada correctamente. Se quitó el número de sorteo asignado.'
         : 'Inscripción actualizada correctamente.';
 
-    return back()->with('status', $mensaje);
+    return back()->with('status', $mensaje.$avisos->inscripcionActualizada($inscripcion, $estadoAnterior, $mensajeAnterior));
+}
+
+/** Borrado definitivo. Solo de las rechazadas. */
+public function destroy(Request $request, Inscripcion $inscripcion, EliminacionService $eliminacion): RedirectResponse
+{
+    try {
+        $eliminacion->inscripcion($inscripcion, $request->user());
+    } catch (DomainException $motivo) {
+        return back()->with('error', $motivo->getMessage());
+    }
+
+    return redirect()->route('admin.inscripciones.index')->with('status', "Inscripción #{$inscripcion->id} eliminada.");
 }
 
 public function asignarNumero(

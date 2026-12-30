@@ -112,6 +112,27 @@ img {
     text-decoration: none;
 }
 
+.header .organismo {
+    color: #64748b;
+    display: block;
+    font-size: 13px;
+    font-weight: normal;
+    margin-top: 2px;
+}
+
+/* Mensaje destacado (emails/*.blade.php) */
+
+.mensaje {
+    background-color: #eff6ff;
+    border-left: #155dfc solid 4px;
+    border-radius: 4px;
+    color: #1e293b;
+    font-size: 16px;
+    line-height: 1.5em;
+    margin: 21px 0;
+    padding: 16px;
+}
+
 /* Logo */
 
 .logo {
@@ -179,13 +200,13 @@ img {
 }
 
 .footer p {
-    color: #a1a1aa;
+    color: #64748b;
     font-size: 12px;
     text-align: center;
 }
 
 .footer a {
-    color: #a1a1aa;
+    color: #64748b;
     text-decoration: underline;
 }
 

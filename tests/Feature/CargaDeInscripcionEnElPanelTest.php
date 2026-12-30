@@ -9,9 +9,9 @@ use App\Models\Convocatoria;
 use App\Models\Inscripcion;
 use App\Models\Persona;
 use App\Models\User;
+use App\Notifications\CuentaCreada;
 use App\Rules\Cuil;
 use Database\Seeders\TipoDocumentoSeeder;
-use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
@@ -242,7 +242,7 @@ class CargaDeInscripcionEnElPanelTest extends TestCase
         $this->assertSame('vecina@example.com', $usuario->email);
         $this->assertTrue($usuario->hasRole('ciudadano'));
         $this->assertFalse(Hash::check($persona->dni, $usuario->password));
-        Notification::assertSentTo($usuario, ResetPassword::class);
+        Notification::assertSentTo($usuario, CuentaCreada::class, fn ($aviso) => $aviso->token !== null);
         $this->get(route('admin.ciudadanos.index'))->assertOk()->assertSee('vecina@example.com')->assertSee($persona->dni);
         $this->get(route('admin.ciudadanos.show', $usuario))->assertOk();
         $this->actingAs($usuario)->get(route('panel'))->assertOk();
@@ -259,7 +259,7 @@ class CargaDeInscripcionEnElPanelTest extends TestCase
         $this->post($url, ['email' => 'v@example.com', 'modo' => 'clave', 'password' => 'lote-seguro-9'])->assertSessionHasNoErrors();
 
         $this->assertTrue(Hash::check('lote-seguro-9', $persona->refresh()->usuario->password));
-        Notification::assertNothingSent();
+        Notification::assertSentTo($persona->usuario, CuentaCreada::class, fn ($aviso) => $aviso->token === null);
         $this->post($url, ['email' => 'otra@example.com', 'modo' => 'enlace'])->assertSessionHas('error');
     }
 

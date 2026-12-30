@@ -27,6 +27,8 @@
 
     <div class="py-8">
         <div class="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 space-y-6">
+            <x-admin.avisos />
+
 
             <nav aria-label="Tipo de ciudadano" class="flex flex-wrap gap-2 text-sm font-medium">
                 <a href="{{ route('admin.ciudadanos.index') }}" @if (! $sinCuenta) aria-current="page" @endif

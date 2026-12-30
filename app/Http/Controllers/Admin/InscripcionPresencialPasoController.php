@@ -10,6 +10,7 @@ use App\Http\Requests\Admin\PasoInscripcionRequest;
 use App\Models\Convocatoria;
 use App\Models\Inscripcion;
 use App\Models\Persona;
+use App\Services\AvisosPorMailService;
 use App\Services\CargaInscripcionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -50,7 +51,7 @@ class InscripcionPresencialPasoController extends Controller
         ]);
     }
 
-    public function update(PasoInscripcionRequest $request, Inscripcion $inscripcion, PasoInscripcion $paso, CargaInscripcionService $carga): RedirectResponse
+    public function update(PasoInscripcionRequest $request, Inscripcion $inscripcion, PasoInscripcion $paso, CargaInscripcionService $carga, AvisosPorMailService $avisos): RedirectResponse
     {
         if ($this->faltaSolicitante($inscripcion, $paso)) {
             return $this->volverADatos($inscripcion);
@@ -70,20 +71,27 @@ class InscripcionPresencialPasoController extends Controller
             }
         }
 
+        [$estadoAnterior, $mensajeAnterior] = [$inscripcion->estado, $inscripcion->mensaje_oficina];
+
         $carga->guardar($inscripcion, $paso, $request);
+
+        // Mientras se está cargando una presencial todavía no hay nada que avisarle a la persona.
+        $avisado = $inscripcion->fecha_envio || $inscripcion->canal === CanalInscripcion::Web
+            ? $avisos->inscripcionActualizada($inscripcion, $estadoAnterior, $mensajeAnterior)
+            : '';
 
         if ($accion === 'registrar') {
             return redirect()->route('admin.inscripciones.show', $inscripcion)
-                ->with('status', 'Inscripción registrada. Quedó en revisión.');
+                ->with('status', 'Inscripción registrada. Quedó en revisión.'.$avisado);
         }
 
         if ($accion === 'continuar' && $paso->siguiente()) {
             return redirect()
                 ->route('admin.inscripciones.presencial.paso', [$inscripcion, $paso->siguiente()])
-                ->with('status', 'Paso guardado. Podés continuar o retomar más tarde.');
+                ->with('status', 'Paso guardado. Podés continuar o retomar más tarde.'.$avisado);
         }
 
-        return back()->with('status', $request->quitaFiador() ? 'Se quitó el fiador.' : 'Cambios guardados.');
+        return back()->with('status', ($request->quitaFiador() ? 'Se quitó el fiador.' : 'Cambios guardados.').$avisado);
     }
 
     private function faltaSolicitante(Inscripcion $inscripcion, PasoInscripcion $paso): bool

@@ -33,6 +33,8 @@ return [
         'organismo' => 'Municipalidad de Tres Arroyos',
         'firma' => 'Oficina de Desarrollo Territorial',
         'contacto' => env('LOTEO_MAIL_CONTACTO', 'desarrolloterritorial@tresarroyos.gov.ar'),
+        // Tope de mails por minuto en los avisos de apertura y cierre, que van a todos los ciudadanos.
+        'por_minuto' => (int) env('LOTEO_MAILS_POR_MINUTO', 30),
     ],
 
     /*

@@ -63,10 +63,18 @@ Route::middleware(['auth', 'verified', 'permission:'.UserPermission::AccederAlPa
             ->middleware('permission:'.UserPermission::VerInscripciones->value)
             ->name('ciudadanos.show');
 
+        Route::delete('/ciudadanos/{ciudadano}', [AdminCiudadanoController::class, 'destroy'])
+            ->middleware('permission:'.UserPermission::RevisarInscripciones->value)
+            ->name('ciudadanos.destroy');
+
         /* Personas: el ciudadano por sus datos, tenga o no cuenta web */
         Route::get('/personas/{persona}', [PersonaController::class, 'show'])
             ->middleware('permission:'.UserPermission::VerInscripciones->value)
             ->name('personas.show');
+
+        Route::delete('/personas/{persona}', [PersonaController::class, 'destroy'])
+            ->middleware('permission:'.UserPermission::RevisarInscripciones->value)
+            ->name('personas.destroy');
 
         Route::middleware('permission:'.UserPermission::CargarPresenciales->value)->group(function () {
             Route::get('/personas/{persona}/editar', [PersonaController::class, 'edit'])->name('personas.edit');
@@ -106,6 +114,10 @@ Route::middleware(['auth', 'verified', 'permission:'.UserPermission::AccederAlPa
             ->middleware('permission:'.UserPermission::RevisarInscripciones->value)
             ->name('inscripciones.update');
 
+        Route::delete('/inscripciones/{inscripcion}', [AdminInscripcionController::class, 'destroy'])
+            ->middleware('permission:'.UserPermission::RevisarInscripciones->value)
+            ->name('inscripciones.destroy');
+
         Route::post('/inscripciones/{inscripcion}/asignar-numero', [AdminInscripcionController::class, 'asignarNumero'])
             ->middleware('permission:'.UserPermission::RevisarInscripciones->value)
             ->name('inscripciones.asignar-numero');
@@ -142,4 +154,6 @@ require __DIR__.'/auth.php';
 if (app()->environment('local')) {
     Route::get('/errores/{codigo}', fn (int $codigo) => abort($codigo, headers: $codigo === 429 ? ['Retry-After' => 3000] : []))
         ->whereNumber('codigo');
+
+    require __DIR__.'/mails.php'; // /mails: cómo se ven los mails
 }

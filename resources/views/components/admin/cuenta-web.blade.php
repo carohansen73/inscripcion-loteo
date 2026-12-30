@@ -2,7 +2,12 @@
 @use('App\Enums\UserPermission')
 @props(['persona'])
 
-@php($usuario = $persona->usuario)
+@php
+    $usuario = $persona->usuario;
+
+    // La clave pide 8 caracteres: un DNI de 7 números se sugiere con un 0 adelante.
+    $dniComoClave = str_pad((string) $persona->dni, 8, '0', STR_PAD_LEFT);
+@endphp
 
 <section class="rounded-lg bg-white p-6 shadow-sm">
     <h3 class="font-semibold text-gray-900">Cuenta web</h3>
@@ -58,8 +63,8 @@
                 </fieldset>
 
                 <div x-show="modo === 'clave'" x-cloak>
-                    <x-ui.field name="password" label="Clave inicial" required class="max-w-md" hint="Al menos 8 caracteres. No uses el DNI.">
-                        <x-ui.input id="password" name="password" autocomplete="off" x-bind:disabled="modo !== 'clave'" />
+                    <x-ui.field name="password" label="Clave inicial" required class="max-w-md" hint="Al menos 8 caracteres. Podés poner su DNI; pedile que la cambie cuando entre.">
+                        <x-ui.input id="password" name="password" autocomplete="off" :placeholder="'Su DNI: '.$dniComoClave" x-bind:disabled="modo !== 'clave'" />
                     </x-ui.field>
                 </div>
 

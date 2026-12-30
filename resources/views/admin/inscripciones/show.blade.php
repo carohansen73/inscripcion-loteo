@@ -131,6 +131,7 @@
                     <label class="block text-sm font-medium text-gray-700">Mensaje / observaciones de la oficina</label>
                     <textarea name="mensaje_oficina" rows="3"
                               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">{{ old('mensaje_oficina', $inscripcion->mensaje_oficina) }}</textarea>
+                    <p class="mt-1 text-xs text-gray-500">Si cambia el estado o la observación, se le avisa por mail con este texto.</p>
                 </div>
 
                 @can(UserPermission::RevisarInscripciones->value)
@@ -206,6 +207,19 @@
             <x-admin.seccion-inscripcion :inscripcion="$inscripcion" :paso="PasoInscripcion::Declaraciones" titulo="Documentación cargada" :pendientes="$pendientes">
                 <x-admin.documentos :inscripcion="$inscripcion" />
             </x-admin.seccion-inscripcion>
+
+            @if ($inscripcion->estado === EstadoInscripcion::Rechazada)
+                @can(UserPermission::RevisarInscripciones->value)
+                    <section class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-white p-6">
+                        <p class="text-sm text-gray-600">Está rechazada: se puede eliminar del sistema.</p>
+                        <x-admin.eliminar :action="route('admin.inscripciones.destroy', $inscripcion)" boton="Eliminar inscripción"
+                                          titulo="¿Eliminar la inscripción #{{ $inscripcion->id }}?">
+                            <p>Se borran sus datos, ingresos, grupo familiar y documentos. <strong>No se puede deshacer.</strong></p>
+                            <p>El ciudadano y su cuenta web no se borran, y podría volver a inscribirse.</p>
+                        </x-admin.eliminar>
+                    </section>
+                @endcan
+            @endif
         </div>
     </div>
 </x-app-layout>

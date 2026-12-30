@@ -22,7 +22,9 @@
 {{-- Footer --}}
 <x-slot:footer>
 <x-mail::footer>
-{{ config('loteo.mails.firma') }} · {{ config('loteo.mails.organismo') }}
+**{{ config('loteo.mails.firma') }}** · {{ config('loteo.mails.organismo') }}<br>
+{{ implode(' · ', array_filter([config('loteo.datos_de_contacto.direccion'), config('loteo.datos_de_contacto.horario')])) }}<br>
+{{ config('loteo.datos_de_contacto.whatsapp') ? 'WhatsApp '.config('loteo.datos_de_contacto.whatsapp').' · ' : '' }}[{{ config('loteo.mails.contacto') }}](mailto:{{ config('loteo.mails.contacto') }})
 </x-mail::footer>
 </x-slot:footer>
 </x-mail::layout>

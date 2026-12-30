@@ -8,6 +8,9 @@ use App\Http\Requests\Admin\PersonaRequest;
 use App\Models\Convocatoria;
 use App\Models\Persona;
 use App\Models\User;
+use App\Notifications\CuentaCreada;
+use App\Services\EliminacionService;
+use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -49,6 +52,18 @@ class PersonaController extends Controller
         return redirect()->route('admin.personas.show', $persona)->with('status', 'Datos del ciudadano actualizados.');
     }
 
+    /** Borrado definitivo de la persona, su cuenta web y sus inscripciones rechazadas. */
+    public function destroy(Request $request, Persona $persona, EliminacionService $eliminacion): RedirectResponse
+    {
+        try {
+            $eliminacion->ciudadano($persona, $persona->usuario, $request->user());
+        } catch (DomainException $motivo) {
+            return back()->with('error', $motivo->getMessage());
+        }
+
+        return redirect()->route('admin.ciudadanos.index')->with('status', 'Ciudadano eliminado.');
+    }
+
     /**
      * Le crea la cuenta web. `enlace`: elige su clave desde un mail. `clave`: la oficina le da una clave inicial.
      * El email queda verificado porque lo confirma la oficina.
@@ -76,15 +91,20 @@ class PersonaController extends Controller
             $persona->usuario()->associate($usuario)->save();
         });
 
-        if ($datos['modo'] === 'clave') {
-            return back()->with('status', 'Cuenta creada. Ya puede ingresar con su email y la clave inicial.');
-        }
+        $conClave = $datos['modo'] === 'clave';
+        $usuario = $persona->usuario;
 
         try {
-            $enviado = Password::sendResetLink(['email' => $datos['email']]) === Password::RESET_LINK_SENT;
+            $usuario->notify(new CuentaCreada($conClave ? null : Password::createToken($usuario)));
+            $enviado = true;
         } catch (Throwable $error) {
             report($error);
             $enviado = false;
+        }
+
+        if ($conClave) {
+            return back()->with('status', 'Cuenta creada. Ya puede ingresar con su email y la clave inicial.'
+                .($enviado ? " Le mandamos la bienvenida a {$datos['email']}." : ' No se pudo mandar el mail de bienvenida.'));
         }
 
         return $enviado

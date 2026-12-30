@@ -87,25 +87,65 @@
                             </div>
                         </div>
 
-                        <form method="POST"
-                              action="{{ route('admin.convocatoria.estado', $estadisticas['convocatoria_id']) }}"
-                              class="flex flex-wrap items-center justify-end gap-2">
-                            @csrf
-                            @method('PATCH')
-                            <input type="hidden" name="habilitar" value="{{ $estadisticas['convocatoria_abierta'] ? 0 : 1 }}">
-
-                            @if (! $estadisticas['convocatoria_abierta'] && (! $estadisticas['convocatoria_cierre'] || now()->greaterThan($estadisticas['convocatoria_cierre'])))
-                                <input type="datetime-local"
-                                       name="cierre"
-                                       required
-                                       class="rounded-lg border-gray-300 text-sm shadow-sm">
-                            @endif
-
-                            <button type="submit"
-                                    class="inline-flex items-center px-4 py-2 text-sm font-medium rounded-lg transition {{ $estadisticas['convocatoria_abierta'] ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-green-700 text-white hover:bg-green-800' }}">
-                                {{ $estadisticas['convocatoria_abierta'] ? 'Cerrar inscripciones web' : 'Habilitar inscripciones web' }}
+                        @php $abierta = $estadisticas['convocatoria_abierta']; @endphp
+                        <div>
+                            <button type="button" onclick="this.nextElementSibling.showModal()"
+                                    class="inline-flex items-center px-4 py-2 text-sm font-medium rounded-lg transition {{ $abierta ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-green-700 text-white hover:bg-green-800' }}">
+                                {{ $abierta ? 'Cerrar inscripciones web' : 'Habilitar inscripciones web' }}
                             </button>
-                        </form>
+
+                            <dialog aria-labelledby="titulo-estado-web" onclick="if (event.target === this) this.close()"
+                                    class="m-auto w-full max-w-md rounded-2xl border border-slate-200 bg-white p-0 shadow-2xl backdrop:bg-slate-900/50 backdrop:backdrop-blur-xs">
+                                <form method="POST"
+                                      action="{{ route('admin.convocatoria.estado', $estadisticas['convocatoria_id']) }}"
+                                      onsubmit="this.querySelector('[type=submit]').disabled = true"
+                                      class="p-6 text-left">
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="hidden" name="habilitar" value="{{ $abierta ? 0 : 1 }}">
+
+                                    <div class="flex items-start gap-3.5">
+                                        <div aria-hidden="true" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-semibold {{ $abierta ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-800' }}">
+                                            {{ $abierta ? '!' : '✓' }}
+                                        </div>
+                                        <div class="min-w-0 flex-1">
+                                            <h3 id="titulo-estado-web" class="text-base font-semibold text-slate-900">
+                                                {{ $abierta ? '¿Cerrar las inscripciones web?' : '¿Habilitar las inscripciones web?' }}
+                                            </h3>
+                                            <p class="mt-1.5 text-sm leading-relaxed text-slate-600">
+                                                {{ $abierta ? 'Podés volver a habilitarlas cuando quieras.' : 'Los ciudadanos van a poder inscribirse desde la página.' }}
+                                            </p>
+
+                                            @if (! $abierta && (! $estadisticas['convocatoria_cierre'] || now()->greaterThan($estadisticas['convocatoria_cierre'])))
+                                                <label for="cierre-web" class="mt-4 block text-sm font-medium text-slate-700">Nueva fecha de cierre</label>
+                                                <input id="cierre-web" type="datetime-local" name="cierre" required
+                                                       class="mt-1 block w-full rounded-lg border-gray-300 text-sm shadow-sm">
+                                            @endif
+
+                                            @php $destinatarios = app(\App\Services\AvisosPorMailService::class)->cantidadDeCiudadanos(); @endphp
+                                            <p class="mt-4 rounded-lg bg-slate-50 px-3 py-2.5 text-sm text-slate-700">
+                                                @if ($destinatarios > 0)
+                                                    Se les avisa por mail a los ciudadanos con cuenta: <strong>{{ $destinatarios }}</strong>.
+                                                @else
+                                                    No hay ciudadanos con cuenta para avisar por mail.
+                                                @endif
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div class="mt-6 flex justify-end gap-2.5">
+                                        <button type="button" @if ($abierta) autofocus @endif onclick="this.closest('dialog').close()"
+                                                class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50">
+                                            Cancelar
+                                        </button>
+                                        <button type="submit"
+                                                class="rounded-lg px-4 py-2 text-sm font-medium text-white transition disabled:opacity-60 {{ $abierta ? 'bg-red-600 hover:bg-red-700' : 'bg-green-700 hover:bg-green-800' }}">
+                                            {{ $abierta ? 'Sí, cerrar' : 'Sí, habilitar' }}
+                                        </button>
+                                    </div>
+                                </form>
+                            </dialog>
+                        </div>
                     @endcan
                 @endif
 

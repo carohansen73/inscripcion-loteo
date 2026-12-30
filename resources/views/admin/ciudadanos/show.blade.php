@@ -112,6 +112,16 @@
                     </div>
                 @endif
             </div>
+
+            @can(UserPermission::RevisarInscripciones->value)
+                <section class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-white p-6">
+                    <p class="max-w-xl text-sm text-gray-600">Solo se puede eliminar si no tiene inscripciones o si están todas rechazadas, y si no figura en la inscripción de otra persona.</p>
+                    <x-admin.eliminar :action="$ciudadano ? route('admin.ciudadanos.destroy', $ciudadano) : route('admin.personas.destroy', $persona)"
+                                      boton="Eliminar ciudadano" titulo="¿Eliminar a {{ $persona?->nombre_completo ?? $ciudadano?->email ?? 'DNI '.$persona->dni }}?">
+                        <p>Se borran sus datos, su cuenta web y sus inscripciones rechazadas, con los documentos. <strong>No se puede deshacer.</strong></p>
+                    </x-admin.eliminar>
+                </section>
+            @endcan
         </div>
     </div>
 </x-app-layout>

@@ -107,6 +107,8 @@
 
     <div class="py-12">
         <div class="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 space-y-6">
+            <x-admin.avisos />
+
             @unless ($convocatoriaVigente)
                 <div class="p-4 bg-yellow-50 border border-yellow-200 rounded-lg text-sm text-yellow-800">
                     Todavía no hay una convocatoria vigente cargada.

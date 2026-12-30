@@ -8,7 +8,10 @@ use App\Models\Convocatoria;
 use App\Models\Inscripcion;
 use App\Models\Persona;
 use App\Models\User;
+use App\Services\EliminacionService;
+use DomainException;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -69,6 +72,18 @@ public function show(User $ciudadano): View
             'inscripciones' => $inscripciones,
             'convocatoriaVigente' => $convocatoriaVigente,
         ]);
+    }
+
+    /** Borrado definitivo de la persona, su cuenta web y sus inscripciones rechazadas. */
+    public function destroy(Request $request, User $ciudadano, EliminacionService $eliminacion): RedirectResponse
+    {
+        try {
+            $eliminacion->ciudadano($ciudadano->persona, $ciudadano, $request->user());
+        } catch (DomainException $motivo) {
+            return back()->with('error', $motivo->getMessage());
+        }
+
+        return redirect()->route('admin.ciudadanos.index')->with('status', 'Ciudadano eliminado.');
     }
 
     public function exportar(Request $request): StreamedResponse
