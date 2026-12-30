@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\EstadoInscripcion;
 use App\Http\Controllers\Controller;
+use App\Models\Auditoria;
 use App\Models\Convocatoria;
 use App\Models\Documento;
 use App\Models\Inscripcion;
@@ -139,8 +140,13 @@ public function asignarNumero(
     return back()->with('status', 'Número de sorteo asignado: '.$inscripcion->fresh()->numero_sorteo);
 }
 
-public function pdf(Inscripcion $inscripcion)
+public function pdf(Request $request, Inscripcion $inscripcion)
 {
+    Auditoria::create([
+        'actor_id' => $request->user()->id, 'evento' => 'planilla_descargada',
+        'sujeto_tipo' => 'inscripcion', 'sujeto_id' => $inscripcion->id,
+    ]);
+
     $inscripcion->load(['convocatoria', 'solicitante', 'garante', 'integrantes.persona', 'ingresos.persona', 'documentos.tipo', 'documentos.persona']);
 
     return \Barryvdh\DomPDF\Facade\Pdf::loadView('admin.inscripciones.pdf', [
@@ -215,6 +221,13 @@ public function exportar(Request $request): StreamedResponse
             : implode('-', array_map(fn (EstadoInscripcion $e) => $e->value, $estados));
 
         $nombreArchivo = "inscripciones-{$sufijo}-".now()->format('Y-m-d-His').'.csv';
+
+        // El texto buscado no se guarda: puede ser un nombre o un DNI.
+        Auditoria::create([
+            'actor_id' => $request->user()->id, 'evento' => 'inscripciones_exportadas',
+            'sujeto_tipo' => 'convocatoria', 'sujeto_id' => $convocatoria?->id,
+            'datos' => ['cantidad' => $inscripciones->count(), 'estados' => $sufijo, 'con_busqueda' => $busqueda !== ''],
+        ]);
 
         return response()->streamDownload(function () use ($inscripciones) {
             $salida = fopen('php://output', 'w');

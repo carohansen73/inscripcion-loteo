@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
+use App\Models\Auditoria;
 use App\Models\Convocatoria;
 use App\Models\Inscripcion;
 use App\Models\Persona;
@@ -100,6 +101,12 @@ public function show(User $ciudadano): View
         $inscripcionesPorUsuario = $this->mapearInscripcionesPorUsuario($ciudadanos->all(), $convocatoriaVigente);
 
         $nombreArchivo = 'ciudadanos-'.now()->format('Y-m-d-His').'.csv';
+
+        // El texto buscado no se guarda: puede ser un nombre o un DNI.
+        Auditoria::create([
+            'actor_id' => $request->user()->id, 'evento' => 'ciudadanos_exportados',
+            'datos' => ['cantidad' => $ciudadanos->count(), 'con_busqueda' => $busqueda !== ''],
+        ]);
 
         return response()->streamDownload(function () use ($ciudadanos, $inscripcionesPorUsuario) {
             $salida = fopen('php://output', 'w');

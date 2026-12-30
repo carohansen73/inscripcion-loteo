@@ -213,6 +213,11 @@
                     </div>
 
                     @if ($estadisticas['convocatoria_id'])
+                        <a href="{{ route('admin.convocatoria.aprobados', $estadisticas['convocatoria_id']) }}"
+                           class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 text-gray-800 text-sm font-medium rounded-lg hover:bg-gray-50 transition">
+                            Descargar aprobados (PDF)
+                        </a>
+
                         @if ($estadisticas['listado_publicado'])
                             <form method="POST"
                                   action="{{ route('admin.convocatoria.publicacion', $estadisticas['convocatoria_id']) }}">
@@ -278,6 +283,13 @@
                     @endif
                 @endcan
 
+                @can(UserPermission::RevisarInscripciones->value)
+                    <a href="{{ route('admin.formularios.index') }}"
+                       class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 text-gray-800 text-sm font-medium rounded-lg hover:bg-gray-50 transition">
+                        Formularios
+                    </a>
+                @endcan
+
                 @can(UserPermission::VerInscripciones->value)
                     <a href="{{ route('admin.inscripciones.index') }}"
                        class="inline-flex items-center px-4 py-2 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 transition">
@@ -290,6 +302,10 @@
 
     <div class="py-12">
         <div class="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 space-y-6">
+            @if (session('error'))
+                <div role="alert" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">{{ session('error') }}</div>
+            @endif
+
             @if (session('status'))
                 <div class="p-4 bg-green-50 border border-green-200 rounded-lg text-sm text-green-800">
                     {{ session('status') }}

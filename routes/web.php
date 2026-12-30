@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\ConvocatoriaEstadoController;
 use App\Http\Controllers\Admin\ConvocatoriaFechasController;
 use App\Http\Controllers\Admin\InscripcionController as AdminInscripcionController;
+use App\Http\Controllers\Admin\FormularioController;
 use App\Http\Controllers\Admin\PersonaController;
 use App\Http\Controllers\Admin\ListadoPublicacionController;
 use App\Http\Controllers\Admin\CiudadanoController as AdminCiudadanoController;
@@ -49,6 +50,19 @@ Route::middleware(['auth', 'verified', 'permission:'.UserPermission::AccederAlPa
         Route::patch('/convocatoria/{convocatoria}/publicacion', ListadoPublicacionController::class)
             ->middleware('permission:'.UserPermission::ExportarListados->value)
             ->name('convocatoria.publicacion');
+
+        Route::get('/convocatoria/{convocatoria}/aprobados', [ListadoPublicacionController::class, 'descargar'])
+            ->middleware('permission:'.UserPermission::ExportarListados->value)
+            ->name('convocatoria.aprobados');
+
+        /* Formularios en blanco de las declaraciones juradas */
+        Route::middleware('permission:'.UserPermission::RevisarInscripciones->value)
+            ->controller(FormularioController::class)->prefix('formularios')->name('formularios.')
+            ->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('/{tipo:codigo}', 'store')->name('store');
+                Route::delete('/{tipo:codigo}', 'destroy')->name('destroy');
+            });
 
         /* Ciudadanos */
         Route::get('/ciudadanos', [AdminCiudadanoController::class, 'index'])
@@ -145,15 +159,5 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
 });
 
-require __DIR__.'/auth.php';
+//require __DIR__.'/auth.php';
 
-/*
- * Solo en tu máquina (APP_ENV=local): /errores/404, /errores/429, /errores/500... para ver y retocar las pantallas de
- * error de resources/views/errors/ sin tener que provocar el error. En el servidor esta ruta no existe.
- */
-if (app()->environment('local')) {
-    Route::get('/errores/{codigo}', fn (int $codigo) => abort($codigo, headers: $codigo === 429 ? ['Retry-After' => 3000] : []))
-        ->whereNumber('codigo');
-
-    require __DIR__.'/mails.php'; // /mails: cómo se ven los mails
-}
